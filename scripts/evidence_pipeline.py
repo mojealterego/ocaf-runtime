@@ -90,6 +90,9 @@ def collect(out: Path) -> dict[str, Any]:
         "agents": agent_rows,
         "swarms": swarm_rows,
     }
+    errors = validate(record)
+    if errors:
+        raise ValueError("invalid collected evidence: " + "; ".join(errors))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n")
     return record
@@ -98,6 +101,22 @@ def collect(out: Path) -> dict[str, Any]:
 def _present_text(value: Any) -> bool:
     return (isinstance(value, str) and bool(value.strip())
             and value.strip().upper() not in {"NOT_RUN", "N/A", "NONE", "UNKNOWN", "PENDING", "BLOCKED", "FAIL"})
+
+
+def _canonical_topology() -> tuple[dict[str, str], dict[str, set[str]]]:
+    """Fleet v1 contract: groups 01-12 have four agents, 13-33 have three."""
+    agent_groups: dict[str, str] = {}
+    swarm_members: dict[str, set[str]] = {}
+    index = 1
+    for group in range(1, 34):
+        members = set()
+        for _ in range(4 if group <= 12 else 3):
+            agent_id = f"OCAF-AGENT-{index:03d}"
+            agent_groups[agent_id] = f"G{group:02d}"
+            members.add(agent_id)
+            index += 1
+        swarm_members[f"OCAF-SWARM-{group:02d}"] = members
+    return agent_groups, swarm_members
 
 
 def validate(record: dict[str, Any]) -> list[str]:
@@ -113,6 +132,7 @@ def validate(record: dict[str, Any]) -> list[str]:
     counts = record.get("counts")
     if not isinstance(counts, dict):
         return errors + ["counts must be an object"]
+    agent_groups, swarm_members = _canonical_topology()
     for kind, identity, prefix, width, count in (
         ("agents", "agent_id", "OCAF-AGENT-", 3, 111),
         ("swarms", "swarm_id", "OCAF-SWARM-", 2, 33),
@@ -133,6 +153,16 @@ def validate(record: dict[str, Any]) -> list[str]:
                 errors.append(f"{kind}[{index}]: unknown or duplicate identity")
                 continue
             seen.add(rid)
+            if kind == "agents":
+                if row.get("swarm_id") != agent_groups[rid]:
+                    errors.append(f"{rid}: canonical group mismatch")
+            else:
+                members = row.get("members")
+                expected_members = swarm_members[rid]
+                if (not isinstance(members, list) or len(members) != len(expected_members)
+                        or not all(isinstance(member, str) for member in members)
+                        or set(members) != expected_members):
+                    errors.append(f"{rid}: canonical membership mismatch")
             row_status = row.get("evidence_status")
             if row_status not in ("PENDING_EVIDENCE", "COMPLETE_VERIFIED"):
                 errors.append(f"{rid}: invalid evidence status")
@@ -187,7 +217,11 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
     if args.command == "collect":
-        record = collect(args.output)
+        try:
+            record = collect(args.output)
+        except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
+            print(f"evidence_pipeline: cannot collect evidence: {exc}", file=sys.stderr)
+            return 1
         print(json.dumps({"status": record["status"], "agents": 111, "swarms": 33, "output": str(args.output)}, ensure_ascii=False))
         return 0
     try:

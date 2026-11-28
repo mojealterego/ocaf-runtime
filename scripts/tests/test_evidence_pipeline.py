@@ -24,10 +24,18 @@ def pending():
 
 
 def record():
+    agents, swarms = [], []
+    index = 1
+    for group in range(1, 34):
+        members = []
+        for _ in range(4 if group <= 12 else 3):
+            agent_id = f'OCAF-AGENT-{index:03d}'
+            agents.append(dict(pending(), agent_id=agent_id, swarm_id=f'G{group:02d}'))
+            members.append(agent_id)
+            index += 1
+        swarms.append(dict(pending(), swarm_id=f'OCAF-SWARM-{group:02d}', members=members))
     return {'schema_version': 1, 'status': 'PENDING_EVIDENCE',
-            'counts': {'agents': 111, 'swarms': 33},
-            'agents': [dict(pending(), agent_id=f'OCAF-AGENT-{i:03d}') for i in range(1, 112)],
-            'swarms': [dict(pending(), swarm_id=f'OCAF-SWARM-{i:02d}') for i in range(1, 34)]}
+            'counts': {'agents': 111, 'swarms': 33}, 'agents': agents, 'swarms': swarms}
 
 
 def completed():
