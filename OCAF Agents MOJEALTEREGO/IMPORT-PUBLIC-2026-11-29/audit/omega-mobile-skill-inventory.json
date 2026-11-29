@@ -189,98 +189,98 @@
       "team": "code-lifecycle",
       "path": "omega-mobile/skills/omega-code-test-generation-agent/SKILL.md",
       "blob": "e0c3b1b361eb1821622c31e2af42be6f9ab46c3a",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-code-static-analysis-agent",
       "team": "code-lifecycle",
       "path": "omega-mobile/skills/omega-code-static-analysis-agent/SKILL.md",
       "blob": "5e8cce919098372ec977588bb4e05155db67c893",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-code-dependency-upgrade-agent",
       "team": "code-lifecycle",
       "path": "omega-mobile/skills/omega-code-dependency-upgrade-agent/SKILL.md",
       "blob": "b37a7e6568c57f5ee8f3884818b4b6dbcf39a2bb",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-code-review-agent",
       "team": "code-lifecycle",
       "path": "omega-mobile/skills/omega-code-review-agent/SKILL.md",
       "blob": "adbf8d4b431bc387f3e8fa5261fbec2cae11e1e1",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-code-migration-agent",
       "team": "code-lifecycle",
       "path": "omega-mobile/skills/omega-code-migration-agent/SKILL.md",
       "blob": "9d30345fc2f8c20a7cab495ae0e02ecad7e3c65d",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-android-device-test-matrix",
       "team": "android-native",
       "path": "omega-mobile/skills/omega-android-device-test-matrix/SKILL.md",
       "blob": "b665aa8ad2017546756177c040ec7ec2dbdbe87c",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-android-e2e-application-engineer",
       "team": "android-native",
       "path": "omega-mobile/skills/omega-android-e2e-application-engineer/SKILL.md",
       "blob": "97824cb2535b64bff06445241ae16724f95aadba",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-android-performance-quality-engineer",
       "team": "android-native",
       "path": "omega-mobile/skills/omega-android-performance-quality-engineer/SKILL.md",
       "blob": "f4b3483a32ff26b985b9f754a0347dbaab99ef21",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-android-release-build-engineer",
       "team": "android-native",
       "path": "omega-mobile/skills/omega-android-release-build-engineer/SKILL.md",
       "blob": "6cc76c23134e76413901e68e012b61ea9eb8a64a",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-android-termux-runtime",
       "team": "android-native",
       "path": "omega-mobile/skills/omega-android-termux-runtime/SKILL.md",
       "blob": "4ebcf7afb048863eb33951b5eff10e19c69b5267",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-chatgpt-android-cloud-runtime",
       "team": "android-native",
       "path": "omega-mobile/skills/omega-chatgpt-android-cloud-runtime/SKILL.md",
       "blob": "73f2a4e4978801a04571d287f65ee6e713c14691",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-google-play-developer-automation",
       "team": "android-native",
       "path": "omega-mobile/skills/omega-google-play-developer-automation/SKILL.md",
       "blob": "575275293fa3ce01b22fb7f6c42f93fd0cbcb9e8",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-mobile-release-orchestrator",
       "team": "android-native",
       "path": "omega-mobile/skills/omega-mobile-release-orchestrator/SKILL.md",
       "blob": "d56be955a6dcd578403549b064f36a7e71ce6ffd",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-android-product-architect",
       "team": "android-native",
       "path": "omega-mobile/skills/omega-android-product-architect/SKILL.md",
       "blob": "8d2732dc93dcda2e55b423deb9e6d0b9094ca6c2",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-android-kotlin-language-engineer",
