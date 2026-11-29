@@ -80,85 +80,85 @@
       "path": "plugins/application-performance/agents/observability-engineer.md",
       "blob": "a454fcb91ae1d87e7e10819d4312503e609867c6",
       "bytes": 12545,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/application-performance/agents/performance-engineer.md",
       "blob": "18d056d909d41a96d8d1628a4463c1b048cf11c7",
       "bytes": 10384,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/arm-cortex-microcontrollers/agents/arm-cortex-expert.md",
       "blob": "edc85e1a0842029f74860db65186170f77fedc18",
       "bytes": 12457,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/backend-api-security/agents/backend-architect.md",
       "blob": "f1b48cf66e8a925434c68e2e7809b352b66f66ee",
       "bytes": 18357,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/backend-api-security/agents/backend-security-coder.md",
       "blob": "92d6860d66e5faa0add75e417a9083d7367ec21d",
       "bytes": 9453,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/backend-development/agents/backend-architect.md",
       "blob": "9458d181e01418a29804994877a52d735075c03d",
       "bytes": 18356,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/backend-development/agents/event-sourcing-architect.md",
       "blob": "556c6e7acd89131780e7887eb4ac375d579f7976",
       "bytes": 1861,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/backend-development/agents/graphql-architect.md",
       "blob": "1343a9f25580eb144a74efd863042d295769cb7e",
       "bytes": 6819,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/backend-development/agents/performance-engineer.md",
       "blob": "be915564e51985994cbcb81442e1a6fa43c03209",
       "bytes": 2587,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/backend-development/agents/security-auditor.md",
       "blob": "c8ff11472a000b0fed2181986f43da3cdc1d3feb",
       "bytes": 2121,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/backend-development/agents/tdd-orchestrator.md",
       "blob": "d4f333e8450cf9a87bfc91774482c4ea3f9583d5",
       "bytes": 9862,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/backend-development/agents/temporal-python-pro.md",
       "blob": "4e5173b42722c33c8d22ff57330e091d3d4b564d",
       "bytes": 10088,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/backend-development/agents/test-automator.md",
       "blob": "e8d094e36f1c4da55ef8225d2c8c21ff7a6eb1df",
       "bytes": 2291,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/blockchain-web3/agents/blockchain-developer.md",
       "blob": "bcc2ae005fabd11481c7fc3ed6d8a75bd43306cb",
       "bytes": 9281,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/business-analytics/agents/business-analyst.md",
