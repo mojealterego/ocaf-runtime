@@ -351,5 +351,33 @@
       "transport_identity_data_and_secret_protection_unchanged": true,
       "existing_executable_admission_unchanged": true
     }
+  },
+  "evolution_engine_selection": {
+    "id": "OCAF-OMEGA-X-EVOLUTION-2026-11-29",
+    "effective_date": "2026-11-29",
+    "status": "OWNER_DECISION_RECORDED_INTEGRATION_OPEN",
+    "engine": "OMEGA-X Evolution",
+    "source_repository": "mojealterego/Omega-X-Evolution-",
+    "reference_revision": "e33df08418ff3ccdd71c85c0c71a57d04dfb4202",
+    "source_readme_blob": "62aae19b5185d1a3a1411ac5edf15bc673e151fb",
+    "scope": [
+      "agents",
+      "swarms",
+      "OM Engine",
+      "OM Architect",
+      "OCAF Agents Builder",
+      "tools and extensions"
+    ],
+    "legacy_standalone_engines": [
+      "DGM",
+      "RSI",
+      "AlphaEvolve"
+    ],
+    "legacy_runtime_policy": "retain historical implementation until tested migration; no new standalone evolution engines or automatic fallback",
+    "execution_authority": "OM Engine",
+    "proposal_authority": "OMEGA-X Evolution",
+    "release_authority": "existing independent OCAF verification and approval gates",
+    "native_adapter_status": "NOT_IMPLEMENTED",
+    "active_runtime_change": false
   }
 }

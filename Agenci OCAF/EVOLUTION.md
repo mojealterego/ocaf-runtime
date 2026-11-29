@@ -1,4 +1,6 @@
-# Common evolution contract — DGM / RSI
+# Common evolution contract — DGM / RSI (historical implementation)
+
+**2026-11-29:** Target architecture superseded by [OMEGA-X Evolution integration decision](../docs/om-engine/OMEGA_X_EVOLUTION_INTEGRATION_DECISION_2026_11_29.md). This file describes the existing legacy implementation, not an active OMEGA-X adapter.
 
 The shared Rust core maintains a bounded lineage of candidate proposals, SHA-256 parent-linked identifiers, separately evaluated safety/regression flags, a retained archive and strict-score RSI selection. DGM-style exploration uses alternate archive parents; RSI refines the current incumbent. Maximum 32 rounds, 16 KiB proposal, scoring 0–1000, baseline and hard safety gates. Failed evaluations cannot win; rejected proposals remain inspectable. No candidate is deployed.
 

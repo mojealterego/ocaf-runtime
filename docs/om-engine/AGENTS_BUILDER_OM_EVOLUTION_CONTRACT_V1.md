@@ -79,3 +79,8 @@ Dowody: ../audits/AB_OM_PINNED_HTTPS_SOURCE_FETCH_2026_11_24.md.
 Operator-owned pinned HTTPS source fetch saves actual response BLOB and digest to tenant-scoped SQLite. ResearchEvidenceGate.submit_with_archive verifies that source references resolve to retained exact bytes; finalize_due_with_archive and ocaf-architect-finalizer --once-archived revalidate those bytes before sealing SUCCEEDED. Old modes remain for compatibility and must not serve as the production source-backed admission path. Test results: 788 and 829 full Rust PASS, 0 FAIL, real HTTPS archive smoke PASS. Research agents, OMAt execution, authentic benchmarking and release gate remain OPEN_UNVERIFIED.
 
 Evidence: ../audits/AB_OM_SOURCE_ARCHIVE_PROVENANCE_2026_11_24.md.
+
+
+## Decyzja właściciela 2026-11-29 — wybór silnika ewolucji
+
+[OMEGA-X Evolution](OMEGA_X_EVOLUTION_INTEGRATION_DECISION_2026_11_29.md) zastępuje odrębne DGM/RSI/AlphaEvolve jako docelowy silnik ewolucji. Wszystkie wymagania AB-OM, dotychczasowe statusy i bramki pozostają bez zmian. Integracja wykonawcza pozostaje otwarta.

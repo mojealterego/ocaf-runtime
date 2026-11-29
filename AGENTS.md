@@ -1,6 +1,8 @@
 # OCAF Runtime — AGENTS.md
 ## Repository Steward · Agent Foundry · Tool Engineering · Evidence-Driven Delivery
 
+**Decyzja właściciela 2026-11-29:** [OMEGA-X Evolution — obowiązujący kierunek integracji](docs/om-engine/OMEGA_X_EVOLUTION_INTEGRATION_DECISION_2026_11_29.md). Nie tworzyć nowych odrębnych silników DGM/RSI/AlphaEvolve; zachować istniejące bramki i historyczny kod do zweryfikowanej migracji.
+
 **WIAZACA DYREKTYWA 2026-11-26 — dla kazdego asystenta i kolejnej sesji:** [docs/OWNER_EXECUTION_DIRECTIVE_2026-11-26.md](docs/OWNER_EXECUTION_DIRECTIVE_2026-11-26.md). Audyt zewnetrzny NIE jest wymagany. Niedostepna zewnetrzna infrastruktura → realny kod + odtwarzalne deterministyczne testy inzynieryjno-symulacyjne. Dostarczony przez wlasciciela kod → wdrozenie i testy na `main`, nie plan. Nie falszuj PASS, wydan, natywnych buildow ani produkcji.
 
 
