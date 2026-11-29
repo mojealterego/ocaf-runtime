@@ -248,85 +248,85 @@
       "path": "plugins/cloud-infrastructure/agents/network-engineer.md",
       "blob": "e6baec7226b159da9fb004ef04b0ec759720efb9",
       "bytes": 9607,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cloud-infrastructure/agents/service-mesh-expert.md",
       "blob": "5a0716f3fd966d6431430b8f3c5da36a41b2a933",
       "bytes": 2109,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cloud-infrastructure/agents/terraform-specialist.md",
       "blob": "25ce1c125be9e0c16fac9697167ee49f0bc90aed",
       "bytes": 8787,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/code-documentation/agents/code-reviewer.md",
       "blob": "7972beb0d273d258c463ab30a78601701f76fb5a",
       "bytes": 8434,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/code-documentation/agents/docs-architect.md",
       "blob": "f00cb829cdc3f3121adc28f10622ade6ff4c3cf1",
       "bytes": 3687,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/code-documentation/agents/tutorial-engineer.md",
       "blob": "a7d47c7724fa2730cb51ad353506297f8622c6f0",
       "bytes": 4380,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/code-refactoring/agents/code-reviewer.md",
       "blob": "a8977c0448eea85222e0921b8a1b789d23928d81",
       "bytes": 8432,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/code-refactoring/agents/legacy-modernizer.md",
       "blob": "206b20a2ed72f25c530dc0dcbd980a61eb679993",
       "bytes": 1242,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/codebase-cleanup/agents/code-reviewer.md",
       "blob": "577c2cfa58d8b9187de425d706183236732b45e5",
       "bytes": 8432,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/codebase-cleanup/agents/test-automator.md",
       "blob": "9115918863ea45c3066b002441893339e7103eea",
       "bytes": 10657,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/comprehensive-review/agents/architect-review.md",
       "blob": "fad7a966fa6141d441cb1b37235d08d4033e8e70",
       "bytes": 7781,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/comprehensive-review/agents/code-reviewer.md",
       "blob": "96198d04a6d10be9d8d5f77fdbd39db1f896dad3",
       "bytes": 8436,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/comprehensive-review/agents/security-auditor.md",
       "blob": "5fb27114dc5db414c47e4c2f33f83ee32ce4ac3b",
       "bytes": 9615,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/conductor/agents/conductor-validator.md",
       "blob": "f314781b513fe93a1fee8a590ea25fdba3c255bd",
       "bytes": 6834,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/content-marketing/agents/content-marketer.md",
