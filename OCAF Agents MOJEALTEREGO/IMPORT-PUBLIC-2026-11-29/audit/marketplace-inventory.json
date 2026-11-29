@@ -668,85 +668,85 @@
       "path": "plugins/incident-response/agents/error-detective.md",
       "blob": "96276c3275d514d6473b1ec10744ed95d469bf08",
       "bytes": 1617,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/incident-response/agents/incident-responder.md",
       "blob": "0cae96d50a3ca24134d73b522bc70cc5ae4f50b4",
       "bytes": 9930,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/incident-response/agents/test-automator.md",
       "blob": "e2ca7361f2d22843c3326998226ccd128cfc8358",
       "bytes": 1576,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/javascript-typescript/agents/javascript-pro.md",
       "blob": "908ec2515dd93beda3b9a686d724e947f5901fd2",
       "bytes": 1209,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/javascript-typescript/agents/typescript-pro.md",
       "blob": "3cc2a5a53fc7c3aff8773c19a6492e68e70a8ed1",
       "bytes": 1574,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/julia-development/agents/julia-pro.md",
       "blob": "67c98835d369f7d442ba34bf1af2c5ad7e2b3261",
       "bytes": 8249,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/jvm-languages/agents/csharp-pro.md",
       "blob": "e74a546be939449831ba556396312f2418c3156b",
       "bytes": 1688,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/jvm-languages/agents/java-pro.md",
       "blob": "3737c89c7c071de848e746717654a64431489562",
       "bytes": 7770,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/jvm-languages/agents/scala-pro.md",
       "blob": "7ec496cf96b45959de706995ce161d7cd15bbd87",
       "bytes": 5093,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/kubernetes-operations/agents/kubernetes-architect.md",
       "blob": "54e43f6f123d38b838f70239da43662b40a8150f",
       "bytes": 9355,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/llm-application-dev/agents/ai-engineer.md",
       "blob": "df9c4952c910c713c8abdaa419208d5f30ae62b1",
       "bytes": 8144,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/llm-application-dev/agents/prompt-engineer.md",
       "blob": "9af15d3f0ad515ea3b1c81628320f4d8f81d6803",
       "bytes": 11020,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/llm-application-dev/agents/vector-database-engineer.md",
       "blob": "65319a9209387753cda60a06e106303db47832e2",
       "bytes": 4904,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/machine-learning-ops/agents/data-scientist.md",
       "blob": "afa7c912c207df2c59e02266164b5c1dd729bc1a",
       "bytes": 9988,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/machine-learning-ops/agents/ml-engineer.md",
