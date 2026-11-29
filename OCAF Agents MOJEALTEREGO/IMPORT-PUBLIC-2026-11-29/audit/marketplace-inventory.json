@@ -1088,73 +1088,73 @@
       "path": "plugins/systems-programming/agents/golang-pro.md",
       "blob": "071a29c86ceffa5881402a90ab3489a5590c2913",
       "bytes": 7000,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/systems-programming/agents/rust-pro.md",
       "blob": "78dd8db88ec8c09d017d7e9040f394d1e4ba7215",
       "bytes": 7034,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/tdd-workflows/agents/code-reviewer.md",
       "blob": "9cebbdbfe2553076dcc90bdc2dac5102dc94a5f2",
       "bytes": 8429,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/tdd-workflows/agents/tdd-orchestrator.md",
       "blob": "89e9318fc38c5da9e5a03089518477a753f93e63",
       "bytes": 9856,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/team-collaboration/agents/dx-optimizer.md",
       "blob": "2bf137c694623c7df9e219f495b0d84e2acdcc36",
       "bytes": 1798,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/ui-design/agents/accessibility-expert.md",
       "blob": "9c2952c891160e8653f7fd341f227298ca90236e",
       "bytes": 6862,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/ui-design/agents/design-system-architect.md",
       "blob": "78e28f13a85a6154caf612358b234c1377c6aba8",
       "bytes": 6862,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/ui-design/agents/ui-designer.md",
       "blob": "ac9acd0f20552ad3470ae8c7e9094f8a8528ac70",
       "bytes": 6302,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/unit-testing/agents/debugger.md",
       "blob": "bc261a5d4efc021c90fcf3f161833c7c403b1cae",
       "bytes": 797,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/unit-testing/agents/test-automator.md",
       "blob": "a4a78a78e316f88b1a44bd3e1d525762e8090505",
       "bytes": 10653,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/web-scripting/agents/php-pro.md",
       "blob": "3dd8ac137429d2532cbdbcde0c59ee768643116c",
       "bytes": 2064,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/web-scripting/agents/ruby-pro.md",
       "blob": "f122f293a4e5cd65d22acd557daaefa7c8eb5fa2",
       "bytes": 1308,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     }
   ]
 }
