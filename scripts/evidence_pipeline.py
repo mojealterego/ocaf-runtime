@@ -92,9 +92,15 @@ def _snapshot_version(out: Path) -> tuple[int, int, int, int, int, str] | None:
     return (*identity(after), hashlib.sha256(raw).hexdigest())
 
 
-def collect(out: Path) -> dict[str, Any]:
+def collect(out: Path, *, archive_dir: Path | None = None) -> dict[str, Any]:
     with _writer_lock(out):
         expected = _snapshot_version(out)
+        if archive_dir is not None:
+            if archive_dir.resolve() == out.parent.resolve():
+                raise ValueError("archive directory must differ from output directory")
+            if expected is not None:
+                from fleet_evidence_storage import archive_snapshot
+                archive_snapshot(out, archive_dir, expected[-1])
         return _collect_locked(out, expected)
 
 
@@ -306,10 +312,13 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=("collect", "validate"))
     parser.add_argument("--output", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--archive-dir", type=Path, help="existing directory for previous snapshot bytes")
     args = parser.parse_args()
+    if args.archive_dir is not None and args.command != "collect":
+        parser.error("--archive-dir requires collect")
     if args.command == "collect":
         try:
-            record = collect(args.output)
+            record = collect(args.output, archive_dir=args.archive_dir)
         except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
             print(f"evidence_pipeline: cannot collect evidence: {exc}", file=sys.stderr)
             return 1
