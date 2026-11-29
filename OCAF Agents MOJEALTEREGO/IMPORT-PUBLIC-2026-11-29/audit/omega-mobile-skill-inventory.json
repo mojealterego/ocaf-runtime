@@ -1071,98 +1071,98 @@
       "team": "aaa-game",
       "path": "omega-mobile/skills/omega-game-build-release-engineer/SKILL.md",
       "blob": "386bb6b3a6c3170d6f3612e9e7df91741f6d3a5e",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-game-unity-test-framework-engineer",
       "team": "aaa-game",
       "path": "omega-mobile/skills/omega-game-unity-test-framework-engineer/SKILL.md",
       "blob": "c9ae76b20d420b8559a3b2274d31407a94b10074",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-game-automated-gameplay-tester",
       "team": "aaa-game",
       "path": "omega-mobile/skills/omega-game-automated-gameplay-tester/SKILL.md",
       "blob": "ed053987e6e222e6709bfe278d186c4eec17e9e9",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-game-regression-qa-engineer",
       "team": "aaa-game",
       "path": "omega-mobile/skills/omega-game-regression-qa-engineer/SKILL.md",
       "blob": "c608876b4700f7ac06ab7cb65f05b709c7b0d404",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-game-soak-stability-engineer",
       "team": "aaa-game",
       "path": "omega-mobile/skills/omega-game-soak-stability-engineer/SKILL.md",
       "blob": "e4e6302720546fc1b36fbc6216a328984dfd2556",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-game-store-listing-release-manager",
       "team": "aaa-game",
       "path": "omega-mobile/skills/omega-game-store-listing-release-manager/SKILL.md",
       "blob": "4f7df7908c6ed242cf53a992a7d798ec0b05bc50",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-game-live-release-verifier",
       "team": "aaa-game",
       "path": "omega-mobile/skills/omega-game-live-release-verifier/SKILL.md",
       "blob": "4d0da139a4b7b151d0cab08c50a106551352d0ce",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-multicloud-autonomy-orchestrator",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-multicloud-autonomy-orchestrator/SKILL.md",
       "blob": "85b9a31b7817c036964160706d795590da14dcbf",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-google-cloud-platform-automation",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-google-cloud-platform-automation/SKILL.md",
       "blob": "cd21aa91a854ed0370b417edcae5953b33af60f5",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-gemini-vertex-ai-agent",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-gemini-vertex-ai-agent/SKILL.md",
       "blob": "920dde29a799a65ad07cef3f14d9839d7407478a",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-google-cloud-build-release-agent",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-google-cloud-build-release-agent/SKILL.md",
       "blob": "1af3c81eb208abd3d40370ffc8b6b06936bcb849",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-ibm-cloud-platform-automation",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-ibm-cloud-platform-automation/SKILL.md",
       "blob": "900bbc0cbd0df523771de7bb35c3821dd586ef11",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-watsonx-ai-agent",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-watsonx-ai-agent/SKILL.md",
       "blob": "9e5e9162dd09051e151d697010e9c7e755e5e92a",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-google-cloud-resource-fabric",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-google-cloud-resource-fabric/SKILL.md",
       "blob": "5b6f435e6bdf798e1e95a9ca87176d4351be5f50",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-connected-services-fabric",
