@@ -1,0 +1,1203 @@
+{
+  "repository": "mojealterego/Agent-God-Level-Omega",
+  "ref": "77db6539735f90d6749f6509e4697a223b2b3e0b",
+  "entries": [
+    {
+      "name": "omega-adversarial-review",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-adversarial-review/SKILL.md",
+      "blob": "61405acbfbd4423450a67198b3ad4eece86f0ce4",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-artifact-completion-gate",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-artifact-completion-gate/SKILL.md",
+      "blob": "d884732b4cc62a27b20bc5b8fbf9dbf141f07cff",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-capability-discovery-router",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-capability-discovery-router/SKILL.md",
+      "blob": "39fa38715a6f0cbd96eda04b84c3017b22604d98",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-checkpoint-resume-engine",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-checkpoint-resume-engine/SKILL.md",
+      "blob": "2d39a451d27d8fdd4355212300b2fb85e2872824",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-ci-cd-release-controller",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-ci-cd-release-controller/SKILL.md",
+      "blob": "b584401ff949b00a4477c444bf146d70442a1de8",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-cloud-devops-control-plane",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-cloud-devops-control-plane/SKILL.md",
+      "blob": "7bb57700b37bdeb024bb27a1b9736cee78409351",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-code-world-model",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-code-world-model/SKILL.md",
+      "blob": "f426ead94cb41e9604676690ad478e60fb4b463a",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-context-compiler",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-context-compiler/SKILL.md",
+      "blob": "15f85725bc9176c98078224c56fd17f54e361228",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-evolutionary-optimization",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-evolutionary-optimization/SKILL.md",
+      "blob": "b2d955e97a0322f0093b6fcf8826ac9ccb8f9d80",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-mcp-control-plane",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-mcp-control-plane/SKILL.md",
+      "blob": "2e79f9d2e3ff2fd93dcf7a3dbe2a0a29723fe325",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-multi-agent-orchestration",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-multi-agent-orchestration/SKILL.md",
+      "blob": "aaef378c0d8137ab859c5f485cf284e8c6d84932",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-neuro-symbolic-verification",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-neuro-symbolic-verification/SKILL.md",
+      "blob": "e9cabb65a32fe25b38bf19c80005ac459ec069d0",
+      "status": "ARCHIVED"
+    },
+    {
+      "name": "omega-omni-orchestrator",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-omni-orchestrator/SKILL.md",
+      "blob": "8bee6c12f9f1a1bb1095f6665eae195008cf5537",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-openai-developer-platform",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-openai-developer-platform/SKILL.md",
+      "blob": "cedf3de7167893bf2bfe7cf4f711d6d4dcd25d2c",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-performance-resource-governor",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-performance-resource-governor/SKILL.md",
+      "blob": "cf2a2d978d10e2adffc5e791ed391cd0fc741be9",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-repository-cartographer",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-repository-cartographer/SKILL.md",
+      "blob": "a1ed311e873f0528f7cd7e6a4f50a00af2866b15",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-sasos-context-memory",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-sasos-context-memory/SKILL.md",
+      "blob": "bbcc03398b7008a0c7dc58a96592db66871d62d7",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-security-trust-kernel",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-security-trust-kernel/SKILL.md",
+      "blob": "85d5b567533b3ab3f27219d8b842d6b158df5d4f",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-self-healing-debugger",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-self-healing-debugger/SKILL.md",
+      "blob": "c01f8312c8aadc6538cfaf5e25505f1625ca80c8",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-source-of-truth-verifier",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-source-of-truth-verifier/SKILL.md",
+      "blob": "63516d24fbda0813667033e6d543576d1c8685f6",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-tool-autonomy",
+      "team": "core-control-plane",
+      "path": "omega-mobile/skills/omega-tool-autonomy/SKILL.md",
+      "blob": "80ef28626b8de56cb897e3bfcb1c832d64211a2a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-code-requirements-compiler",
+      "team": "code-lifecycle",
+      "path": "omega-mobile/skills/omega-code-requirements-compiler/SKILL.md",
+      "blob": "d0faa16d97ee8b087bb24c609c605d56d699d403",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-code-architecture-agent",
+      "team": "code-lifecycle",
+      "path": "omega-mobile/skills/omega-code-architecture-agent/SKILL.md",
+      "blob": "d4100113e615e0ae92e2dd6bb0b28f313770c948",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-code-implementation-agent",
+      "team": "code-lifecycle",
+      "path": "omega-mobile/skills/omega-code-implementation-agent/SKILL.md",
+      "blob": "b7c181c4ffa667697daccf604c595eb389e6e02d",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-code-refactoring-agent",
+      "team": "code-lifecycle",
+      "path": "omega-mobile/skills/omega-code-refactoring-agent/SKILL.md",
+      "blob": "fd18ad045711729d5384895645d44920588cbbce",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-code-debugging-agent",
+      "team": "code-lifecycle",
+      "path": "omega-mobile/skills/omega-code-debugging-agent/SKILL.md",
+      "blob": "c6c66c46109f7c1ab543ee449a05872384dcb23a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-code-test-generation-agent",
+      "team": "code-lifecycle",
+      "path": "omega-mobile/skills/omega-code-test-generation-agent/SKILL.md",
+      "blob": "e0c3b1b361eb1821622c31e2af42be6f9ab46c3a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-code-static-analysis-agent",
+      "team": "code-lifecycle",
+      "path": "omega-mobile/skills/omega-code-static-analysis-agent/SKILL.md",
+      "blob": "5e8cce919098372ec977588bb4e05155db67c893",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-code-dependency-upgrade-agent",
+      "team": "code-lifecycle",
+      "path": "omega-mobile/skills/omega-code-dependency-upgrade-agent/SKILL.md",
+      "blob": "b37a7e6568c57f5ee8f3884818b4b6dbcf39a2bb",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-code-review-agent",
+      "team": "code-lifecycle",
+      "path": "omega-mobile/skills/omega-code-review-agent/SKILL.md",
+      "blob": "adbf8d4b431bc387f3e8fa5261fbec2cae11e1e1",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-code-migration-agent",
+      "team": "code-lifecycle",
+      "path": "omega-mobile/skills/omega-code-migration-agent/SKILL.md",
+      "blob": "9d30345fc2f8c20a7cab495ae0e02ecad7e3c65d",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-device-test-matrix",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-device-test-matrix/SKILL.md",
+      "blob": "b665aa8ad2017546756177c040ec7ec2dbdbe87c",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-e2e-application-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-e2e-application-engineer/SKILL.md",
+      "blob": "97824cb2535b64bff06445241ae16724f95aadba",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-performance-quality-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-performance-quality-engineer/SKILL.md",
+      "blob": "f4b3483a32ff26b985b9f754a0347dbaab99ef21",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-release-build-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-release-build-engineer/SKILL.md",
+      "blob": "6cc76c23134e76413901e68e012b61ea9eb8a64a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-termux-runtime",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-termux-runtime/SKILL.md",
+      "blob": "4ebcf7afb048863eb33951b5eff10e19c69b5267",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-chatgpt-android-cloud-runtime",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-chatgpt-android-cloud-runtime/SKILL.md",
+      "blob": "73f2a4e4978801a04571d287f65ee6e713c14691",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-google-play-developer-automation",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-google-play-developer-automation/SKILL.md",
+      "blob": "575275293fa3ce01b22fb7f6c42f93fd0cbcb9e8",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-mobile-release-orchestrator",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-mobile-release-orchestrator/SKILL.md",
+      "blob": "d56be955a6dcd578403549b064f36a7e71ce6ffd",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-product-architect",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-product-architect/SKILL.md",
+      "blob": "8d2732dc93dcda2e55b423deb9e6d0b9094ca6c2",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-kotlin-language-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-kotlin-language-engineer/SKILL.md",
+      "blob": "8fdf192e61c92a7d10402df22eebdfa5371d3290",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-compose-ui-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-compose-ui-engineer/SKILL.md",
+      "blob": "9ed946e4ca5e482c6b71dcb1387a18315558942a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-view-system-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-view-system-engineer/SKILL.md",
+      "blob": "f5d0bbdc626e7dfcfddf5b89e9d8d6bf2c0a8dd6",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-design-system-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-design-system-engineer/SKILL.md",
+      "blob": "3e1afdfb6e534eb3ce883a6e8cb6a0002a724ad7",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-clean-architecture-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-clean-architecture-engineer/SKILL.md",
+      "blob": "2585ca5d2b940192c64ae211d9bab3ebb5b469b1",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-modularization-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-modularization-engineer/SKILL.md",
+      "blob": "55cab2264ad13dd5d2053a2d3688863fbb19e4e2",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-gradle-build-architect",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-gradle-build-architect/SKILL.md",
+      "blob": "8f6009f2b5a926478da66363f0576559ecf5b4fa",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-dependency-governor",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-dependency-governor/SKILL.md",
+      "blob": "c9186a8756c327f3264fdf8d61bf6b7a2667d757",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-di-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-di-engineer/SKILL.md",
+      "blob": "4795aa32b70f7a07185967bf30ba82d8444ff00f",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-networking-api-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-networking-api-engineer/SKILL.md",
+      "blob": "ca399fe1c2d257908b8a4a955fc891f6115c094e",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-offline-first-sync-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-offline-first-sync-engineer/SKILL.md",
+      "blob": "4d008e88be55d45bcb78bfd4b83accf5bcb7eb35",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-database-persistence-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-database-persistence-engineer/SKILL.md",
+      "blob": "a3c1e02e401ee457c11502072d554895b3d5a02f",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-auth-identity-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-auth-identity-engineer/SKILL.md",
+      "blob": "044211e387466b161065aa2e8a9dbb2a26741f37",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-background-work-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-background-work-engineer/SKILL.md",
+      "blob": "8db7dd089d4bbcc6d049ecc461a6d6a3e336e94a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-notification-deeplink-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-notification-deeplink-engineer/SKILL.md",
+      "blob": "cd362c80f25db189b3f72570bd928d8617c46ce3",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-media-camera-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-media-camera-engineer/SKILL.md",
+      "blob": "cbf46ebd9daf62ac4fd35e87c22caf52231abfa8",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-accessibility-localization-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-accessibility-localization-engineer/SKILL.md",
+      "blob": "197f9e0ec39d92dea6467e452091c91d7e78e1a8",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-security-hardening-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-security-hardening-engineer/SKILL.md",
+      "blob": "c43f24d77d5fa8d9bb03cbcc25b7ef072726589d",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-instrumentation-e2e-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-instrumentation-e2e-engineer/SKILL.md",
+      "blob": "a0ca4d701d58a2a9a5f4241ea6c57183476e45c4",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-benchmark-profile-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-benchmark-profile-engineer/SKILL.md",
+      "blob": "68eca852b07fe38bf3bbb91850dc3692ab4dc296",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-android-crash-anr-observability-engineer",
+      "team": "android-native",
+      "path": "omega-mobile/skills/omega-android-crash-anr-observability-engineer/SKILL.md",
+      "blob": "aadbba7e2297a6c9c11aa60236acbd7935d87b13",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-product-architect",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-product-architect/SKILL.md",
+      "blob": "825449ae2ad1381a8ba75c206ef840f60e276921",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-frontend-architect",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-frontend-architect/SKILL.md",
+      "blob": "a775c2b61d965b64fead3b9093e42eaebaed5a08",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-design-system-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-design-system-engineer/SKILL.md",
+      "blob": "72721c7eacc37dde9a8866fd0bb01ec787204be0",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-react-next-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-react-next-engineer/SKILL.md",
+      "blob": "432291afadba5f06fb71ffd240338319e8174009",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-vue-nuxt-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-vue-nuxt-engineer/SKILL.md",
+      "blob": "65ada587c6173b55951e4dc74243c54669cd2ca4",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-sveltekit-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-sveltekit-engineer/SKILL.md",
+      "blob": "2575b1ee0eda875689655a164909551120534d80",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-typescript-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-typescript-engineer/SKILL.md",
+      "blob": "b585095bc9a44d001de5c45841ab304b45299218",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-css-responsive-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-css-responsive-engineer/SKILL.md",
+      "blob": "3ea84422d49c10288b286686bdd1cc56e9d71767",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-accessibility-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-accessibility-engineer/SKILL.md",
+      "blob": "47f3d707e695a6453eb6baa7e0d1b0aca63a3ed1",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-performance-core-vitals-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-performance-core-vitals-engineer/SKILL.md",
+      "blob": "a8360241a5eb5cd5cfa113d7a98583c4fd2de43f",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-pwa-offline-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-pwa-offline-engineer/SKILL.md",
+      "blob": "a56b98067a0be45ad0a596628b0770d3ef47f666",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-seo-metadata-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-seo-metadata-engineer/SKILL.md",
+      "blob": "fbe4c021c5c0fa5c16d35a57211a984f80e85474",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-backend-api-architect",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-backend-api-architect/SKILL.md",
+      "blob": "ffecea345d9bc816f71d47a05600fa422393ef55",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-node-backend-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-node-backend-engineer/SKILL.md",
+      "blob": "c36130707723cf63277b430f262fe84123ba458a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-python-backend-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-python-backend-engineer/SKILL.md",
+      "blob": "cfb44790ff1743ac97974771604cf8f97dfe68a7",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-go-backend-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-go-backend-engineer/SKILL.md",
+      "blob": "cc7196593f43d884de79ad14473bfbd13a1551fa",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-java-dotnet-backend-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-java-dotnet-backend-engineer/SKILL.md",
+      "blob": "7f577d13f2492391ca70dd2b210764918b9173b6",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-database-data-model-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-database-data-model-engineer/SKILL.md",
+      "blob": "a624d4b7e12963db31b1eaeb45fd017ca056ab6e",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-cache-queue-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-cache-queue-engineer/SKILL.md",
+      "blob": "6ad0ea1622e8a5921a95c62f0b62bd6175c5309b",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-auth-session-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-auth-session-engineer/SKILL.md",
+      "blob": "3499b5791e9bb56f1c06c2b0cf96916dee461c55",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-payments-billing-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-payments-billing-engineer/SKILL.md",
+      "blob": "0bed5a60f01c6d790323253c4afdb12c8489f457",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-realtime-websocket-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-realtime-websocket-engineer/SKILL.md",
+      "blob": "75b489de655b0047342c4356d6d1be0ef4f1ea3f",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-security-appsec-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-security-appsec-engineer/SKILL.md",
+      "blob": "691064fae3d08630e9f645f599733b5bfb06d15b",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-api-contract-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-api-contract-engineer/SKILL.md",
+      "blob": "44399307093dd9bc75f78f0a525d8c37ad65c00b",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-unit-integration-test-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-unit-integration-test-engineer/SKILL.md",
+      "blob": "ab994090ec81e3e9753d07fe1d313d5a5a07981f",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-playwright-e2e-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-playwright-e2e-engineer/SKILL.md",
+      "blob": "c8722b7509245de2a13cae3ff448d1dfde92420f",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-visual-regression-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-visual-regression-engineer/SKILL.md",
+      "blob": "bd6b9431d527aa86fb666ede571d14575137e5f9",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-observability-sre-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-observability-sre-engineer/SKILL.md",
+      "blob": "1e65f973742ab67c2f2d938bf73a49d797bf914a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-cloud-deployment-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-cloud-deployment-engineer/SKILL.md",
+      "blob": "158600efd1ef813ca0e5ab38077b3ee867da9ee5",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-web-release-verification-engineer",
+      "team": "web-e2e",
+      "path": "omega-mobile/skills/omega-web-release-verification-engineer/SKILL.md",
+      "blob": "b798a7e099f5602f529edd1a2fb7b3ecd55f1b13",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-aaa-android-game-studio",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-aaa-android-game-studio/SKILL.md",
+      "blob": "3f9e4e45303565cc651698f6badc137aa7d96271",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-unity-cloud-automation",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-unity-cloud-automation/SKILL.md",
+      "blob": "bb2886f9216140efdec8a584938384215cb0710b",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-creative-director",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-creative-director/SKILL.md",
+      "blob": "7674b230a714b9ecd502ec3cc702edc3a991655e",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-executive-producer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-executive-producer/SKILL.md",
+      "blob": "c54017200df55b9812c7870f3bc8a6b668423428",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-technical-director",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-technical-director/SKILL.md",
+      "blob": "36e66f04b9be41e32487cb2f2008b6cc295a851b",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-gameplay-architect",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-gameplay-architect/SKILL.md",
+      "blob": "db9e6b62e1324513defa37a3efc60ccff6bc9ac9",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-core-loop-designer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-core-loop-designer/SKILL.md",
+      "blob": "c80c8918f21faa3aad4c980236fb2020de8183ac",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-systems-designer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-systems-designer/SKILL.md",
+      "blob": "779145b6f12b3f15ced39923ed8f603eb46b2aa8",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-progression-economy-designer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-progression-economy-designer/SKILL.md",
+      "blob": "ec8197a085743162c7882fdc426161a1f78b4a00",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-combat-designer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-combat-designer/SKILL.md",
+      "blob": "a74c5bd2e8d5a9184248c981ec0431719c085cbe",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-level-design-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-level-design-engineer/SKILL.md",
+      "blob": "d588ec42fa18ef566145212d6dfe8a8d9e0ddb60",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-mission-quest-designer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-mission-quest-designer/SKILL.md",
+      "blob": "2429622494a5de0bbed3b521d70ad7cb4244fe7c",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-player-controller-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-player-controller-engineer/SKILL.md",
+      "blob": "57ef9d4983cb27003d6f35cb7bcea3211c9b9f12",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-camera-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-camera-engineer/SKILL.md",
+      "blob": "3140d1e2f298de95499a95d637904aed85b68cc1",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-input-haptics-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-input-haptics-engineer/SKILL.md",
+      "blob": "c7cce611235418f20a9e6e0800111fb339117739",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-ai-behavior-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-ai-behavior-engineer/SKILL.md",
+      "blob": "68a6479e9c11b421c126bfefe17ff1dcdc3a60f9",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-navigation-pathfinding-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-navigation-pathfinding-engineer/SKILL.md",
+      "blob": "598c0b17ed98ab4d7c297a616d732d9763d56c1e",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-npc-simulation-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-npc-simulation-engineer/SKILL.md",
+      "blob": "cb87e5023497a2c3c08704a7654d05d329b82c01",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-physics-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-physics-engineer/SKILL.md",
+      "blob": "2c26551e395ac4454a0bea51704edf79bfba30ba",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-animation-systems-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-animation-systems-engineer/SKILL.md",
+      "blob": "fccb364bd4587c17677b9aa1c108355efc0921c7",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-character-rigging-integration",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-character-rigging-integration/SKILL.md",
+      "blob": "bd3eeecde8a508e836ecd25508b9418f367222ac",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-rendering-architect",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-rendering-architect/SKILL.md",
+      "blob": "3f744e93c56a0ab824d6f86ffe63cd05ae4691a4",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-urp-hdrp-rendering-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-urp-hdrp-rendering-engineer/SKILL.md",
+      "blob": "84d22d51102e1821900f641901192c397b8bcef7",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-shader-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-shader-engineer/SKILL.md",
+      "blob": "3d80631e684f7e255ae3314b06d6b74d03c4ea76",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-lighting-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-lighting-engineer/SKILL.md",
+      "blob": "61e39e2a47ebd221992c6aabf95a58f586b070b2",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-vfx-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-vfx-engineer/SKILL.md",
+      "blob": "73972daf98553968cceef7f16fc3d3c7a87cfb65",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-post-processing-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-post-processing-engineer/SKILL.md",
+      "blob": "b92af2c8a5bbf05dd02c97eeb70184e23eb269ec",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-texture-material-pipeline",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-texture-material-pipeline/SKILL.md",
+      "blob": "c472ed1cf8f0a5fc7b2fdaa19edc5e8f91231a82",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-mesh-lod-optimization",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-mesh-lod-optimization/SKILL.md",
+      "blob": "fc4f13e15e06650db9242946e7076340e284e25f",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-addressables-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-addressables-engineer/SKILL.md",
+      "blob": "1f6d61efff1eef2a22e36d8f2af412dcaa7be87c",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-asset-bundle-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-asset-bundle-engineer/SKILL.md",
+      "blob": "a8919b971729d1e0ec125ff241deb28782536b71",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-play-asset-delivery-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-play-asset-delivery-engineer/SKILL.md",
+      "blob": "8557706bbe4546dec524a41e0270a348965dd8b6",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-audio-systems-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-audio-systems-engineer/SKILL.md",
+      "blob": "5f5be692703eff0b1d99ec131ec410887761e0c8",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-spatial-audio-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-spatial-audio-engineer/SKILL.md",
+      "blob": "ada6550ade2c8ad25bde264ae55afdc484e57170",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-cutscene-cinematics-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-cutscene-cinematics-engineer/SKILL.md",
+      "blob": "feea79265578ccfde0d28c9476c487ff71110969",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-ui-hud-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-ui-hud-engineer/SKILL.md",
+      "blob": "ec383f14b6b455128a5705d2f3269b43657689ac",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-ux-flow-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-ux-flow-engineer/SKILL.md",
+      "blob": "0cf8e49a6ff0fbdd47e14456366f854252206515",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-accessibility-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-accessibility-engineer/SKILL.md",
+      "blob": "67a87a29a3724933722b86f63eb06f5787862edc",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-localization-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-localization-engineer/SKILL.md",
+      "blob": "5d042a99e6b7cca56aef7180378d1a855b9beb88",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-save-state-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-save-state-engineer/SKILL.md",
+      "blob": "42fc1bb7570a9f7ef2a65d2cdae19ffc7072800a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-cloud-save-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-cloud-save-engineer/SKILL.md",
+      "blob": "39a407a61a7ded42a66764bffbfa398a627cdfd9",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-networking-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-networking-engineer/SKILL.md",
+      "blob": "6a7ae4d00b8abd5e2b4af67578ad5fd4ca76b751",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-multiplayer-authority-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-multiplayer-authority-engineer/SKILL.md",
+      "blob": "aa2f7b1838806d1728e9dea0e6f1a9aad652e753",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-matchmaking-session-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-matchmaking-session-engineer/SKILL.md",
+      "blob": "e99d87a51e1450a624f34d32faf1c2f2867904ba",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-backend-services-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-backend-services-engineer/SKILL.md",
+      "blob": "9153c7fb612b3f682c3ff171bfb59516f58a1eed",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-telemetry-analytics-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-telemetry-analytics-engineer/SKILL.md",
+      "blob": "1c56db0402e74e680b6a8644a5e671bb7f94bdd5",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-liveops-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-liveops-engineer/SKILL.md",
+      "blob": "84661fac1d3fb120efa79f2d5cf396840d493521",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-remote-config-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-remote-config-engineer/SKILL.md",
+      "blob": "a91b8696f438fd779ba39dfccdbccb1c20ff9660",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-iap-billing-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-iap-billing-engineer/SKILL.md",
+      "blob": "cf12e213532478522874301efc46b37cef92fb67",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-ads-monetization-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-ads-monetization-engineer/SKILL.md",
+      "blob": "54c97e522ea3fb5ace9a127d923d2b3fc9ea1da0",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-play-games-services-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-play-games-services-engineer/SKILL.md",
+      "blob": "8f01db278901c413858f2c101ba2dc666d6b7711",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-play-integrity-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-play-integrity-engineer/SKILL.md",
+      "blob": "c6d16b4e964e0ab0931f4f1fc9d63510054dcb65",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-anti-cheat-security-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-anti-cheat-security-engineer/SKILL.md",
+      "blob": "52533aee201d419d1adb63272a4ba534ad0bf240",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-privacy-compliance-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-privacy-compliance-engineer/SKILL.md",
+      "blob": "572c75e4e53b1ee316605635f5797a01bd8adca3",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-crash-anr-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-crash-anr-engineer/SKILL.md",
+      "blob": "d7d6e27d77bdfe3b4f4969c89810ded7a96c950c",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-memory-profiler",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-memory-profiler/SKILL.md",
+      "blob": "cf1de92c4d5809924ec952102cde2c3f559336aa",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-cpu-performance-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-cpu-performance-engineer/SKILL.md",
+      "blob": "ff5518d3270b2561210420379018217641726d5d",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-gpu-performance-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-gpu-performance-engineer/SKILL.md",
+      "blob": "847f857df3f59b078de3ed4d08064858263f2832",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-frame-pacing-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-frame-pacing-engineer/SKILL.md",
+      "blob": "eee54fddad86733c417854ed3ce916d6b1aaa144",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-thermal-battery-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-thermal-battery-engineer/SKILL.md",
+      "blob": "dfae6ec9cb72cb91dc7b03fbd138138f6e37b0a4",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-device-tier-optimizer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-device-tier-optimizer/SKILL.md",
+      "blob": "ab318b56848ff13241ec7e07ce69c29c338cc52b",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-build-release-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-build-release-engineer/SKILL.md",
+      "blob": "386bb6b3a6c3170d6f3612e9e7df91741f6d3a5e",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-unity-test-framework-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-unity-test-framework-engineer/SKILL.md",
+      "blob": "c9ae76b20d420b8559a3b2274d31407a94b10074",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-automated-gameplay-tester",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-automated-gameplay-tester/SKILL.md",
+      "blob": "ed053987e6e222e6709bfe278d186c4eec17e9e9",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-regression-qa-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-regression-qa-engineer/SKILL.md",
+      "blob": "c608876b4700f7ac06ab7cb65f05b709c7b0d404",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-soak-stability-engineer",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-soak-stability-engineer/SKILL.md",
+      "blob": "e4e6302720546fc1b36fbc6216a328984dfd2556",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-store-listing-release-manager",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-store-listing-release-manager/SKILL.md",
+      "blob": "4f7df7908c6ed242cf53a992a7d798ec0b05bc50",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-game-live-release-verifier",
+      "team": "aaa-game",
+      "path": "omega-mobile/skills/omega-game-live-release-verifier/SKILL.md",
+      "blob": "4d0da139a4b7b151d0cab08c50a106551352d0ce",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-multicloud-autonomy-orchestrator",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-multicloud-autonomy-orchestrator/SKILL.md",
+      "blob": "85b9a31b7817c036964160706d795590da14dcbf",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-google-cloud-platform-automation",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-google-cloud-platform-automation/SKILL.md",
+      "blob": "cd21aa91a854ed0370b417edcae5953b33af60f5",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-gemini-vertex-ai-agent",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-gemini-vertex-ai-agent/SKILL.md",
+      "blob": "920dde29a799a65ad07cef3f14d9839d7407478a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-google-cloud-build-release-agent",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-google-cloud-build-release-agent/SKILL.md",
+      "blob": "1af3c81eb208abd3d40370ffc8b6b06936bcb849",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-ibm-cloud-platform-automation",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-ibm-cloud-platform-automation/SKILL.md",
+      "blob": "900bbc0cbd0df523771de7bb35c3821dd586ef11",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-watsonx-ai-agent",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-watsonx-ai-agent/SKILL.md",
+      "blob": "9e5e9162dd09051e151d697010e9c7e755e5e92a",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-google-cloud-resource-fabric",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-google-cloud-resource-fabric/SKILL.md",
+      "blob": "5b6f435e6bdf798e1e95a9ca87176d4351be5f50",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-connected-services-fabric",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-connected-services-fabric/SKILL.md",
+      "blob": "4a9da440c05033ed055a1a44a0262522cc8c51aa",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-product-synthesis-director",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-product-synthesis-director/SKILL.md",
+      "blob": "3b8bfc3086154a189559b7121e0e7bc1bdcf49f2",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-remote-mcp-gateway",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-remote-mcp-gateway/SKILL.md",
+      "blob": "2f92089ea46f70dd3ed3f035e671fd4b71586109",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-oauth-resource-server",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-oauth-resource-server/SKILL.md",
+      "blob": "dbe38d4c87d58da8ed0058bfcd9147a99aa8d22f",
+      "status": "PENDING"
+    },
+    {
+      "name": "omega-cross-client-runtime-router",
+      "team": "multicloud-ai",
+      "path": "omega-mobile/skills/omega-cross-client-runtime-router/SKILL.md",
+      "blob": "440f2063147d2e2e514a6c464c4aeb099e7dd6ef",
+      "status": "PENDING"
+    }
+  ]
+}
