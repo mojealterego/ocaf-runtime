@@ -836,85 +836,85 @@
       "path": "plugins/observability-monitoring/agents/performance-engineer.md",
       "blob": "daa7ab9f9d0f115b1e46c048e12618586a84e22c",
       "bytes": 10385,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/payment-processing/agents/payment-integration.md",
       "blob": "0d89c08b785f88be0f7fc4e528f48394c423e256",
       "bytes": 3125,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/performance-testing-review/agents/performance-engineer.md",
       "blob": "7cb7f3134b971653e23f964217c137918e6f0866",
       "bytes": 10387,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/performance-testing-review/agents/test-automator.md",
       "blob": "fede4373aa3945068bd85a55e20ab667d6d4a980",
       "bytes": 10667,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/plugin-eval/agents/eval-judge.md",
       "blob": "1f488ac4b280c1773a2d28bb22d2a1b8a72c4999",
       "bytes": 3070,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/plugin-eval/agents/eval-orchestrator.md",
       "blob": "afdc8a06ef24a69f774f0fc065e91558f3edd57f",
       "bytes": 2320,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/protect-mcp/agents/policy-enforcer.md",
       "blob": "b29115e29e535969b40edf4c8aa7f8a64d31c1b0",
       "bytes": 5416,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/protect-mcp/agents/receipt-verifier.md",
       "blob": "4c41aa2e1814708fbe0606f1620f53778d0e5172",
       "bytes": 5387,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/python-development/agents/django-pro.md",
       "blob": "8af90115901b4412f1fde7c0e520bff4caca1c06",
       "bytes": 6562,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/python-development/agents/fastapi-pro.md",
       "blob": "6e21de070483dcea8416ec111e135332bf085dc9",
       "bytes": 5978,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/python-development/agents/python-pro.md",
       "blob": "e03c788f034f57e85d19e061ca66443b8908edd7",
       "bytes": 6744,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/quantitative-trading/agents/quant-analyst.md",
       "blob": "de9e36b9aba1c5799fa28558e25cad2dbf3a9b5d",
       "bytes": 1296,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/quantitative-trading/agents/risk-manager.md",
       "blob": "c7a35cd478bf2aef6f39c570af004cac4d69e301",
       "bytes": 1389,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/reverse-engineering/agents/firmware-analyst.md",
       "blob": "5e6cc20e756415a35e98472c2f339ba6633c8e66",
       "bytes": 8764,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/reverse-engineering/agents/malware-analyst.md",
