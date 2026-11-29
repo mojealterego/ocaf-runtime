@@ -1,0 +1,1160 @@
+{
+  "repository": "mojealterego/agents",
+  "ref": "cc37bfdd292ce520ba1c44df7a3a70d5f8137236",
+  "license_blob": "326f0a55c96e672fedf9d807ca043c00df05ba0e",
+  "total": 192,
+  "entries": [
+    {
+      "path": "plugins/accessibility-compliance/agents/ui-visual-validator.md",
+      "blob": "05b1404acdcc4623c1d1fe18a63c539eda8c7e57",
+      "bytes": 9423,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/agent-orchestration/agents/context-manager.md",
+      "blob": "a2c6d973bdc4061f674450700e065aba1e75b48a",
+      "bytes": 7888,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/agent-teams/agents/team-debugger.md",
+      "blob": "07dbeb8128cf50f1c85fbc6c1630f42bed4bbfe0",
+      "bytes": 3830,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/agent-teams/agents/team-implementer.md",
+      "blob": "ee75eaada7d63aac123e750022daa2802da167da",
+      "bytes": 3811,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/agent-teams/agents/team-lead.md",
+      "blob": "d0b0e0fc3b8f60c62d8c46af34d8703e6d5b8771",
+      "bytes": 4300,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/agent-teams/agents/team-reviewer.md",
+      "blob": "3b555e7634bf4cb5c6debedf882e31185b95dbf8",
+      "bytes": 3457,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/api-scaffolding/agents/backend-architect.md",
+      "blob": "7936315029d76b9a28f6b55ab7b74e0d22f55813",
+      "bytes": 18352,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/api-scaffolding/agents/django-pro.md",
+      "blob": "5dd49c5897f0bcf5eea2e11cf5f51996423b073e",
+      "bytes": 6526,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/api-scaffolding/agents/fastapi-pro.md",
+      "blob": "4fdf86ec37fd11390ac157512f3a1142cea7b79a",
+      "bytes": 5975,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/api-scaffolding/agents/graphql-architect.md",
+      "blob": "084e1bab3b214e38ae51781b9d199310d0f0e699",
+      "bytes": 6815,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/api-testing-observability/agents/api-documenter.md",
+      "blob": "c86bf0d0e8c1bd068c830d860f5c23fbe7f064d6",
+      "bytes": 7471,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/application-performance/agents/frontend-developer.md",
+      "blob": "4fe5e046d56771e88e8ae33afd195298cccdbb21",
+      "bytes": 6784,
+      "status": "ARCHIVED"
+    },
+    {
+      "path": "plugins/application-performance/agents/observability-engineer.md",
+      "blob": "a454fcb91ae1d87e7e10819d4312503e609867c6",
+      "bytes": 12545,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/application-performance/agents/performance-engineer.md",
+      "blob": "18d056d909d41a96d8d1628a4463c1b048cf11c7",
+      "bytes": 10384,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/arm-cortex-microcontrollers/agents/arm-cortex-expert.md",
+      "blob": "edc85e1a0842029f74860db65186170f77fedc18",
+      "bytes": 12457,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/backend-api-security/agents/backend-architect.md",
+      "blob": "f1b48cf66e8a925434c68e2e7809b352b66f66ee",
+      "bytes": 18357,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/backend-api-security/agents/backend-security-coder.md",
+      "blob": "92d6860d66e5faa0add75e417a9083d7367ec21d",
+      "bytes": 9453,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/backend-development/agents/backend-architect.md",
+      "blob": "9458d181e01418a29804994877a52d735075c03d",
+      "bytes": 18356,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/backend-development/agents/event-sourcing-architect.md",
+      "blob": "556c6e7acd89131780e7887eb4ac375d579f7976",
+      "bytes": 1861,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/backend-development/agents/graphql-architect.md",
+      "blob": "1343a9f25580eb144a74efd863042d295769cb7e",
+      "bytes": 6819,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/backend-development/agents/performance-engineer.md",
+      "blob": "be915564e51985994cbcb81442e1a6fa43c03209",
+      "bytes": 2587,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/backend-development/agents/security-auditor.md",
+      "blob": "c8ff11472a000b0fed2181986f43da3cdc1d3feb",
+      "bytes": 2121,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/backend-development/agents/tdd-orchestrator.md",
+      "blob": "d4f333e8450cf9a87bfc91774482c4ea3f9583d5",
+      "bytes": 9862,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/backend-development/agents/temporal-python-pro.md",
+      "blob": "4e5173b42722c33c8d22ff57330e091d3d4b564d",
+      "bytes": 10088,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/backend-development/agents/test-automator.md",
+      "blob": "e8d094e36f1c4da55ef8225d2c8c21ff7a6eb1df",
+      "bytes": 2291,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/blockchain-web3/agents/blockchain-developer.md",
+      "blob": "bcc2ae005fabd11481c7fc3ed6d8a75bd43306cb",
+      "bytes": 9281,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/business-analytics/agents/business-analyst.md",
+      "blob": "23f3398c904ed7f2c534482393bcb5e990fdee9a",
+      "bytes": 7276,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/c4-architecture/agents/c4-code.md",
+      "blob": "1176c620f571edc4b0f6ff977a077ad2d85860be",
+      "bytes": 12898,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/c4-architecture/agents/c4-component.md",
+      "blob": "1787215c5a7282c3cccc5f0def5e2e1e40e48ea5",
+      "bytes": 9723,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/c4-architecture/agents/c4-container.md",
+      "blob": "8f8a7b05b5f94005be6def55c5823deb7170341f",
+      "bytes": 11258,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/c4-architecture/agents/c4-context.md",
+      "blob": "f373e44c9e6ddd877c4e6f84a26a1df34b986922",
+      "bytes": 10968,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cicd-automation/agents/cloud-architect.md",
+      "blob": "68235b57d830858f63a4362070f013c86287d55a",
+      "bytes": 7740,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cicd-automation/agents/deployment-engineer.md",
+      "blob": "01c550bf9eac7a66c812e39232a9160b6d916aad",
+      "bytes": 8891,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cicd-automation/agents/devops-troubleshooter.md",
+      "blob": "3c65e1752dc977e694a6f908bc4bf524cca8161a",
+      "bytes": 9532,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cicd-automation/agents/kubernetes-architect.md",
+      "blob": "66a46df37e5681fc29accaf1392e5f089e46467e",
+      "bytes": 9349,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cicd-automation/agents/terraform-specialist.md",
+      "blob": "025cf96beb2c210f8be9cc540e7df8f7bd5a9d1a",
+      "bytes": 8782,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cloud-infrastructure/agents/cloud-architect.md",
+      "blob": "4505772ae550f40d570e9d9b0aaa4f2c2abbc94e",
+      "bytes": 7745,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cloud-infrastructure/agents/deployment-engineer.md",
+      "blob": "6f597495970a8ad060d0a401b1703c0758b86fc7",
+      "bytes": 9022,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cloud-infrastructure/agents/hybrid-cloud-architect.md",
+      "blob": "63abe804eaa1e22842b22959270181ddb1637775",
+      "bytes": 9555,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cloud-infrastructure/agents/kubernetes-architect.md",
+      "blob": "45f47d4386059b05cc034473288639d6ab2cfe96",
+      "bytes": 9354,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cloud-infrastructure/agents/network-engineer.md",
+      "blob": "e6baec7226b159da9fb004ef04b0ec759720efb9",
+      "bytes": 9607,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cloud-infrastructure/agents/service-mesh-expert.md",
+      "blob": "5a0716f3fd966d6431430b8f3c5da36a41b2a933",
+      "bytes": 2109,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/cloud-infrastructure/agents/terraform-specialist.md",
+      "blob": "25ce1c125be9e0c16fac9697167ee49f0bc90aed",
+      "bytes": 8787,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/code-documentation/agents/code-reviewer.md",
+      "blob": "7972beb0d273d258c463ab30a78601701f76fb5a",
+      "bytes": 8434,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/code-documentation/agents/docs-architect.md",
+      "blob": "f00cb829cdc3f3121adc28f10622ade6ff4c3cf1",
+      "bytes": 3687,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/code-documentation/agents/tutorial-engineer.md",
+      "blob": "a7d47c7724fa2730cb51ad353506297f8622c6f0",
+      "bytes": 4380,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/code-refactoring/agents/code-reviewer.md",
+      "blob": "a8977c0448eea85222e0921b8a1b789d23928d81",
+      "bytes": 8432,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/code-refactoring/agents/legacy-modernizer.md",
+      "blob": "206b20a2ed72f25c530dc0dcbd980a61eb679993",
+      "bytes": 1242,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/codebase-cleanup/agents/code-reviewer.md",
+      "blob": "577c2cfa58d8b9187de425d706183236732b45e5",
+      "bytes": 8432,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/codebase-cleanup/agents/test-automator.md",
+      "blob": "9115918863ea45c3066b002441893339e7103eea",
+      "bytes": 10657,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/comprehensive-review/agents/architect-review.md",
+      "blob": "fad7a966fa6141d441cb1b37235d08d4033e8e70",
+      "bytes": 7781,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/comprehensive-review/agents/code-reviewer.md",
+      "blob": "96198d04a6d10be9d8d5f77fdbd39db1f896dad3",
+      "bytes": 8436,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/comprehensive-review/agents/security-auditor.md",
+      "blob": "5fb27114dc5db414c47e4c2f33f83ee32ce4ac3b",
+      "bytes": 9615,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/conductor/agents/conductor-validator.md",
+      "blob": "f314781b513fe93a1fee8a590ea25fdba3c255bd",
+      "bytes": 6834,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/content-marketing/agents/content-marketer.md",
+      "blob": "60af65e1d74303b965587f7d43ed7beb53e84d84",
+      "bytes": 8215,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/content-marketing/agents/search-specialist.md",
+      "blob": "91fc6a121cefa0426a57bf72561f788932a3e444",
+      "bytes": 1862,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/context-management/agents/context-manager.md",
+      "blob": "c9ef5d5cc2d45c06802045725724a4f33dd8dac2",
+      "bytes": 7887,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/customer-sales-automation/agents/customer-support.md",
+      "blob": "f2a7ac6689f5e3857e297f9f57ff570a2fe910ba",
+      "bytes": 8207,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/customer-sales-automation/agents/sales-automator.md",
+      "blob": "f308cd5011c1b5a676a50c69de883b114014ad28",
+      "bytes": 937,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/data-engineering/agents/backend-architect.md",
+      "blob": "eca8e76c42f412de0ca0a093ef2ac828acafed1b",
+      "bytes": 18353,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/data-engineering/agents/data-engineer.md",
+      "blob": "d38ac20b997d46bb981175b444fc5f5f4115df6a",
+      "bytes": 11337,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/data-validation-suite/agents/backend-security-coder.md",
+      "blob": "e7ef83d978a7a41df53661546533595ce8206ad9",
+      "bytes": 9454,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/database-cloud-optimization/agents/backend-architect.md",
+      "blob": "2b543d4d2fd76be1ae17c139cbcf4213094830f3",
+      "bytes": 18364,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/database-cloud-optimization/agents/cloud-architect.md",
+      "blob": "fbff5551fd2ee2632f256af78de67b929d9a0c32",
+      "bytes": 7754,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/database-cloud-optimization/agents/database-architect.md",
+      "blob": "d8971062db1326b321beb068149f701de8436784",
+      "bytes": 16794,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/database-cloud-optimization/agents/database-optimizer.md",
+      "blob": "3785e05d27796caa609a0e79b4157ba5779fbe0c",
+      "bytes": 10030,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/database-design/agents/database-architect.md",
+      "blob": "021342c90e7cee85d76167b1d33b45e96540bcd2",
+      "bytes": 16779,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/database-design/agents/sql-pro.md",
+      "blob": "8aa6329247fec487a75d74e8d890a46e206794ef",
+      "bytes": 7171,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/database-migrations/agents/database-admin.md",
+      "blob": "45268b7b81c02b141c7b6b9e955b31367b716dd2",
+      "bytes": 9760,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/database-migrations/agents/database-optimizer.md",
+      "blob": "c894d46037a1eb436285c21f02ae1cd93b47ec71",
+      "bytes": 10022,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/debugging-toolkit/agents/debugger.md",
+      "blob": "621f8d246a8ca1abc9b6e6c19a41f901a806bc41",
+      "bytes": 802,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/debugging-toolkit/agents/dx-optimizer.md",
+      "blob": "0cb53d788020fefc97056a867b073b410429f25d",
+      "bytes": 1797,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/dependency-management/agents/legacy-modernizer.md",
+      "blob": "2ed5c9863c5a1361221de8f9e392cd8d88f29603",
+      "bytes": 1247,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/deployment-strategies/agents/deployment-engineer.md",
+      "blob": "b8a06c565843b51088d03c751301669924030c7d",
+      "bytes": 9023,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/deployment-strategies/agents/terraform-specialist.md",
+      "blob": "36e39f4208904c7cfb49cea308b7b0f27ddccc22",
+      "bytes": 8788,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/deployment-validation/agents/cloud-architect.md",
+      "blob": "8917d3ba0b62fb138956c3f20f33825c29f63e7c",
+      "bytes": 7748,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/developer-essentials/agents/monorepo-architect.md",
+      "blob": "b384ffbfd9a3ddbbb8fbb596d489aa54a27f20d0",
+      "bytes": 1795,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/distributed-debugging/agents/devops-troubleshooter.md",
+      "blob": "de6a921bd5cb037c1669f6456f9152962edc9bf6",
+      "bytes": 9538,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/distributed-debugging/agents/error-detective.md",
+      "blob": "39f5dc91e0fd3e8568422cedd7ac66791cb948ec",
+      "bytes": 1226,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/documentation-generation/agents/api-documenter.md",
+      "blob": "5791aa1fa07b0a5e97be991e650b92597257732e",
+      "bytes": 7470,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/documentation-generation/agents/docs-architect.md",
+      "blob": "2148658140b88c4a3b6d4eaeed056074a43c4984",
+      "bytes": 3693,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/documentation-generation/agents/mermaid-expert.md",
+      "blob": "6c91070240aadc747d21ad823917b4d0a897f8d4",
+      "bytes": 1250,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/documentation-generation/agents/reference-builder.md",
+      "blob": "162f158a3d5f5cb840111ddc86c0a95fdf5c1067",
+      "bytes": 4765,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/documentation-generation/agents/tutorial-engineer.md",
+      "blob": "d134ffeeb85365be4a9250de3350dca030a91a8b",
+      "bytes": 4386,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/dotnet-contribution/agents/dotnet-architect.md",
+      "blob": "4879b099baee85eab2e030a86f2f9d226b136c17",
+      "bytes": 6728,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/error-debugging/agents/debugger.md",
+      "blob": "f47e5d28a7d339b6d242050201624882433189e6",
+      "bytes": 800,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/error-debugging/agents/error-detective.md",
+      "blob": "252a7e6e835a66f6db9196581815fbc15d2e5e10",
+      "bytes": 1220,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/error-diagnostics/agents/debugger.md",
+      "blob": "b5399c40c15f4d9444c221cf766929e109a1a455",
+      "bytes": 802,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/error-diagnostics/agents/error-detective.md",
+      "blob": "d3d6f6a87bd23e7f6960a9acdee055b7273bdaf0",
+      "bytes": 1222,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/framework-migration/agents/architect-review.md",
+      "blob": "475ea402c4868159cf4b74299f8e9f90e1e53c2d",
+      "bytes": 7780,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/framework-migration/agents/legacy-modernizer.md",
+      "blob": "f6c953b72c1ff0efb2502ac496c61664f06444eb",
+      "bytes": 1245,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/frontend-mobile-development/agents/frontend-developer.md",
+      "blob": "01b212677f075d1cc1fed742272fbefd6e02b4c1",
+      "bytes": 6788,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/frontend-mobile-development/agents/mobile-developer.md",
+      "blob": "937e4c382b907f71d2d83e31683cd68ffd25282f",
+      "bytes": 8231,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/frontend-mobile-security/agents/frontend-developer.md",
+      "blob": "0f344bc6952a64a025ed6667db12b4c479ba887a",
+      "bytes": 6785,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/frontend-mobile-security/agents/frontend-security-coder.md",
+      "blob": "846c2085ef500e4d837dad9460e52b8d6f68eccc",
+      "bytes": 11004,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/frontend-mobile-security/agents/mobile-security-coder.md",
+      "blob": "e137ab598c9cce2cefe8d321faba60c5880d7749",
+      "bytes": 12170,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/full-stack-orchestration/agents/deployment-engineer.md",
+      "blob": "d5fbc929f07b1af97a140d456a1c34dc2c0cb144",
+      "bytes": 9026,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/full-stack-orchestration/agents/performance-engineer.md",
+      "blob": "ba0193181e1e3096e90a83b22f3504cbf58010ac",
+      "bytes": 10385,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/full-stack-orchestration/agents/security-auditor.md",
+      "blob": "82fbb13d97516ba1eb3fdccb2732fc4a2ff423ed",
+      "bytes": 9619,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/full-stack-orchestration/agents/test-automator.md",
+      "blob": "6c27ef72e32b61b1b012e186602ff5f5e9824018",
+      "bytes": 10665,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/functional-programming/agents/elixir-pro.md",
+      "blob": "c01beffd876c2a8395dc1a4ece939f733e11ebd9",
+      "bytes": 1473,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/functional-programming/agents/haskell-pro.md",
+      "blob": "95163053c03e7153f24913b85c61cec51eec5b3f",
+      "bytes": 1783,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/game-development/agents/minecraft-bukkit-pro.md",
+      "blob": "2aba2836d358ba2695750a8eedb5b75fe94a228a",
+      "bytes": 4502,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/game-development/agents/unity-developer.md",
+      "blob": "d2399eafd9bcb54a7e0d67dd33e05f6c0ef4c2d7",
+      "bytes": 10342,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/git-pr-workflows/agents/code-reviewer.md",
+      "blob": "108bc26e8b3ac799b91cf7af7c099103ff276a98",
+      "bytes": 8432,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/hr-legal-compliance/agents/hr-pro.md",
+      "blob": "9822b55fd42b0ee233743612e0a5b5ff6da28edb",
+      "bytes": 7865,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/hr-legal-compliance/agents/legal-advisor.md",
+      "blob": "37fe9b2848f7bc8797244898fa20950e63f71dd6",
+      "bytes": 1925,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/incident-response/agents/code-reviewer.md",
+      "blob": "edf3c276e949f35dadc120d57e194894d6b21a95",
+      "bytes": 1529,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/incident-response/agents/debugger.md",
+      "blob": "f6a432922d9897fbbb97a39314582e39021876b3",
+      "bytes": 1546,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/incident-response/agents/devops-troubleshooter.md",
+      "blob": "14dafee94e4bc1e7e9fdfa01ccd8263240bf5035",
+      "bytes": 9534,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/incident-response/agents/error-detective.md",
+      "blob": "96276c3275d514d6473b1ec10744ed95d469bf08",
+      "bytes": 1617,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/incident-response/agents/incident-responder.md",
+      "blob": "0cae96d50a3ca24134d73b522bc70cc5ae4f50b4",
+      "bytes": 9930,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/incident-response/agents/test-automator.md",
+      "blob": "e2ca7361f2d22843c3326998226ccd128cfc8358",
+      "bytes": 1576,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/javascript-typescript/agents/javascript-pro.md",
+      "blob": "908ec2515dd93beda3b9a686d724e947f5901fd2",
+      "bytes": 1209,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/javascript-typescript/agents/typescript-pro.md",
+      "blob": "3cc2a5a53fc7c3aff8773c19a6492e68e70a8ed1",
+      "bytes": 1574,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/julia-development/agents/julia-pro.md",
+      "blob": "67c98835d369f7d442ba34bf1af2c5ad7e2b3261",
+      "bytes": 8249,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/jvm-languages/agents/csharp-pro.md",
+      "blob": "e74a546be939449831ba556396312f2418c3156b",
+      "bytes": 1688,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/jvm-languages/agents/java-pro.md",
+      "blob": "3737c89c7c071de848e746717654a64431489562",
+      "bytes": 7770,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/jvm-languages/agents/scala-pro.md",
+      "blob": "7ec496cf96b45959de706995ce161d7cd15bbd87",
+      "bytes": 5093,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/kubernetes-operations/agents/kubernetes-architect.md",
+      "blob": "54e43f6f123d38b838f70239da43662b40a8150f",
+      "bytes": 9355,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/llm-application-dev/agents/ai-engineer.md",
+      "blob": "df9c4952c910c713c8abdaa419208d5f30ae62b1",
+      "bytes": 8144,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/llm-application-dev/agents/prompt-engineer.md",
+      "blob": "9af15d3f0ad515ea3b1c81628320f4d8f81d6803",
+      "bytes": 11020,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/llm-application-dev/agents/vector-database-engineer.md",
+      "blob": "65319a9209387753cda60a06e106303db47832e2",
+      "bytes": 4904,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/machine-learning-ops/agents/data-scientist.md",
+      "blob": "afa7c912c207df2c59e02266164b5c1dd729bc1a",
+      "bytes": 9988,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/machine-learning-ops/agents/ml-engineer.md",
+      "blob": "9bc0521f7852c75a72c58f80d200fafefc82e9b1",
+      "bytes": 8905,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/machine-learning-ops/agents/mlops-engineer.md",
+      "blob": "7bfc4f9435ea6b21384ff91f7ae58c477b6e4d6c",
+      "bytes": 11192,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/meigen-ai-design/agents/gallery-researcher.md",
+      "blob": "ae3341a3c09e1b71e5450130627c48dd690ae225",
+      "bytes": 1895,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/meigen-ai-design/agents/image-generator.md",
+      "blob": "5657991323d431552b8a12f2b17dfbf13be2697a",
+      "bytes": 2222,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/meigen-ai-design/agents/prompt-crafter.md",
+      "blob": "742024a962f0124027ea70dbd5f6d91dacda0962",
+      "bytes": 2433,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/multi-platform-apps/agents/backend-architect.md",
+      "blob": "63641436f01cadc32585f7b9331a34d680c8dc16",
+      "bytes": 18356,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/multi-platform-apps/agents/flutter-expert.md",
+      "blob": "27f35b6facc9397e53e9a383b5afc759e7eea03f",
+      "bytes": 9007,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/multi-platform-apps/agents/frontend-developer.md",
+      "blob": "0a5fcf0d138660ecd929cba38e0f490c7860f7e8",
+      "bytes": 6780,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/multi-platform-apps/agents/ios-developer.md",
+      "blob": "b0726e2886c9fb663fa84c48966c666809e30a1e",
+      "bytes": 8815,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/multi-platform-apps/agents/mobile-developer.md",
+      "blob": "515b090c6fe9af024341584e5b2ff452fbd5af9d",
+      "bytes": 8223,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/multi-platform-apps/agents/ui-ux-designer.md",
+      "blob": "982bf48896592a55b2378930d919d72cb5aa9b54",
+      "bytes": 9038,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/observability-monitoring/agents/database-optimizer.md",
+      "blob": "692d463abbcb21e460c5da602693b8cbd7a3a1f2",
+      "bytes": 10027,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/observability-monitoring/agents/network-engineer.md",
+      "blob": "86c9b1a1059bc26144f35bc0e38e7e0db6cba21f",
+      "bytes": 9611,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/observability-monitoring/agents/observability-engineer.md",
+      "blob": "409ecc86abed4d4d08cd242d3445bd19fac3bfc3",
+      "bytes": 12546,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/observability-monitoring/agents/performance-engineer.md",
+      "blob": "daa7ab9f9d0f115b1e46c048e12618586a84e22c",
+      "bytes": 10385,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/payment-processing/agents/payment-integration.md",
+      "blob": "0d89c08b785f88be0f7fc4e528f48394c423e256",
+      "bytes": 3125,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/performance-testing-review/agents/performance-engineer.md",
+      "blob": "7cb7f3134b971653e23f964217c137918e6f0866",
+      "bytes": 10387,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/performance-testing-review/agents/test-automator.md",
+      "blob": "fede4373aa3945068bd85a55e20ab667d6d4a980",
+      "bytes": 10667,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/plugin-eval/agents/eval-judge.md",
+      "blob": "1f488ac4b280c1773a2d28bb22d2a1b8a72c4999",
+      "bytes": 3070,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/plugin-eval/agents/eval-orchestrator.md",
+      "blob": "afdc8a06ef24a69f774f0fc065e91558f3edd57f",
+      "bytes": 2320,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/protect-mcp/agents/policy-enforcer.md",
+      "blob": "b29115e29e535969b40edf4c8aa7f8a64d31c1b0",
+      "bytes": 5416,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/protect-mcp/agents/receipt-verifier.md",
+      "blob": "4c41aa2e1814708fbe0606f1620f53778d0e5172",
+      "bytes": 5387,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/python-development/agents/django-pro.md",
+      "blob": "8af90115901b4412f1fde7c0e520bff4caca1c06",
+      "bytes": 6562,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/python-development/agents/fastapi-pro.md",
+      "blob": "6e21de070483dcea8416ec111e135332bf085dc9",
+      "bytes": 5978,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/python-development/agents/python-pro.md",
+      "blob": "e03c788f034f57e85d19e061ca66443b8908edd7",
+      "bytes": 6744,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/quantitative-trading/agents/quant-analyst.md",
+      "blob": "de9e36b9aba1c5799fa28558e25cad2dbf3a9b5d",
+      "bytes": 1296,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/quantitative-trading/agents/risk-manager.md",
+      "blob": "c7a35cd478bf2aef6f39c570af004cac4d69e301",
+      "bytes": 1389,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/reverse-engineering/agents/firmware-analyst.md",
+      "blob": "5e6cc20e756415a35e98472c2f339ba6633c8e66",
+      "bytes": 8764,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/reverse-engineering/agents/malware-analyst.md",
+      "blob": "6ab4be4a7a6d0a50c4791f2c677480656833d1b9",
+      "bytes": 7843,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/reverse-engineering/agents/reverse-engineer.md",
+      "blob": "05af64795528d3da5f5480db943c6614df738847",
+      "bytes": 7315,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/review-agent-governance/agents/review-policy-author.md",
+      "blob": "d841f124cfb3c007bc78fd5db911db627cc10add",
+      "bytes": 5720,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/security-compliance/agents/security-auditor.md",
+      "blob": "093e5ccb065a15d8d018cd929c7af2a2ca768a4d",
+      "bytes": 9614,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/security-scanning/agents/security-auditor.md",
+      "blob": "f65d3d71404ef68aa2028e70e61f3926acdf9e60",
+      "bytes": 9612,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/security-scanning/agents/threat-modeling-expert.md",
+      "blob": "507edc9907cde5686bb1f2c232df48cdd8f51506",
+      "bytes": 1722,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/seo-analysis-monitoring/agents/seo-authority-builder.md",
+      "blob": "ace4d9beed2dc3febf1f60b6257ec0b046ec920a",
+      "bytes": 2966,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/seo-analysis-monitoring/agents/seo-cannibalization-detector.md",
+      "blob": "9929788b3d33599d4f721784d801982031c847eb",
+      "bytes": 2648,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/seo-analysis-monitoring/agents/seo-content-refresher.md",
+      "blob": "364c2046f3c8999e0da3709292bcd6ba1e6793d5",
+      "bytes": 2549,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/seo-content-creation/agents/seo-content-auditor.md",
+      "blob": "38a090834af6c5011b92ca63a8087ff1498b2f18",
+      "bytes": 2019,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/seo-content-creation/agents/seo-content-planner.md",
+      "blob": "a1dd8224784fb4c42c4b346fa18fd299e5489a07",
+      "bytes": 2030,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/seo-content-creation/agents/seo-content-writer.md",
+      "blob": "3e56d4114eb8f210dde205aad2fe0c58fd53b260",
+      "bytes": 2022,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/seo-technical-optimization/agents/seo-keyword-strategist.md",
+      "blob": "cef7bb178b93586f306a3e508ea808c8951d4f03",
+      "bytes": 2244,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/seo-technical-optimization/agents/seo-meta-optimizer.md",
+      "blob": "7f38e06df7c0d95ecb7bded1e870c4877798b5fa",
+      "bytes": 2201,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/seo-technical-optimization/agents/seo-snippet-hunter.md",
+      "blob": "b7ef595e8344f18a7257cbed7dc7932511ad15d6",
+      "bytes": 2473,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/seo-technical-optimization/agents/seo-structure-architect.md",
+      "blob": "b1a2944bb8ce67b47914edd8e7b8e7e5214aa38f",
+      "bytes": 2400,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/shell-scripting/agents/bash-pro.md",
+      "blob": "568ce34e24c852b4bf0543f03c4c3706288a4f87",
+      "bytes": 17643,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/shell-scripting/agents/posix-shell-pro.md",
+      "blob": "7f12e9c86922517a9053cc27759e0fd1d53e6b5d",
+      "bytes": 14663,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/ship-mate/agents/architect.md",
+      "blob": "6ede8864d69b72fdf59ac4663b5b71dda2879ce0",
+      "bytes": 4667,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/ship-mate/agents/implement.md",
+      "blob": "4f096c711c9f48b207f40ec0bcc13a19c89d2400",
+      "bytes": 4235,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/ship-mate/agents/orchestrate.md",
+      "blob": "27c1ef16854e4ca5bc2368060bb5fa2ee497115e",
+      "bytes": 4114,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/ship-mate/agents/playwright.md",
+      "blob": "6ed4bb5bb59709867b687614869fd213ffeaf1d8",
+      "bytes": 5269,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/ship-mate/agents/qa.md",
+      "blob": "f3a29bfbd2f64553ce05c87f475311db1289b6c2",
+      "bytes": 5725,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/ship-mate/agents/review.md",
+      "blob": "b422261bebca4dd9e38f6312f0d3b372d15e8b21",
+      "bytes": 6469,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/social-publishing/agents/social-publishing-publisher.md",
+      "blob": "b64fe88fd9bd9a63d2df4b69be14e2148cd3e7db",
+      "bytes": 3353,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/startup-business-analyst/agents/startup-analyst.md",
+      "blob": "3bc65a7e70181784b4ea53346c279a0a3ff5ee2a",
+      "bytes": 11136,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/systems-programming/agents/c-pro.md",
+      "blob": "10bbe0c1b4b37f98d0cb7bc106d89591e3d4270d",
+      "bytes": 1163,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/systems-programming/agents/cpp-pro.md",
+      "blob": "4b6834d73ac15e05378e9b5d36278b8e8ec363f7",
+      "bytes": 1398,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/systems-programming/agents/golang-pro.md",
+      "blob": "071a29c86ceffa5881402a90ab3489a5590c2913",
+      "bytes": 7000,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/systems-programming/agents/rust-pro.md",
+      "blob": "78dd8db88ec8c09d017d7e9040f394d1e4ba7215",
+      "bytes": 7034,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/tdd-workflows/agents/code-reviewer.md",
+      "blob": "9cebbdbfe2553076dcc90bdc2dac5102dc94a5f2",
+      "bytes": 8429,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/tdd-workflows/agents/tdd-orchestrator.md",
+      "blob": "89e9318fc38c5da9e5a03089518477a753f93e63",
+      "bytes": 9856,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/team-collaboration/agents/dx-optimizer.md",
+      "blob": "2bf137c694623c7df9e219f495b0d84e2acdcc36",
+      "bytes": 1798,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/ui-design/agents/accessibility-expert.md",
+      "blob": "9c2952c891160e8653f7fd341f227298ca90236e",
+      "bytes": 6862,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/ui-design/agents/design-system-architect.md",
+      "blob": "78e28f13a85a6154caf612358b234c1377c6aba8",
+      "bytes": 6862,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/ui-design/agents/ui-designer.md",
+      "blob": "ac9acd0f20552ad3470ae8c7e9094f8a8528ac70",
+      "bytes": 6302,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/unit-testing/agents/debugger.md",
+      "blob": "bc261a5d4efc021c90fcf3f161833c7c403b1cae",
+      "bytes": 797,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/unit-testing/agents/test-automator.md",
+      "blob": "a4a78a78e316f88b1a44bd3e1d525762e8090505",
+      "bytes": 10653,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/web-scripting/agents/php-pro.md",
+      "blob": "3dd8ac137429d2532cbdbcde0c59ee768643116c",
+      "bytes": 2064,
+      "status": "PENDING"
+    },
+    {
+      "path": "plugins/web-scripting/agents/ruby-pro.md",
+      "blob": "f122f293a4e5cd65d22acd557daaefa7c8eb5fa2",
+      "bytes": 1308,
+      "status": "PENDING"
+    }
+  ]
+}
