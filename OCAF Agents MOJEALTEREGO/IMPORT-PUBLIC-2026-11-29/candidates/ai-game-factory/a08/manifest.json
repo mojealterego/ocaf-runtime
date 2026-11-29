@@ -1,0 +1,42 @@
+{
+  "schema_version": "ocaf.import.candidate.v1",
+  "import_id": "OCAF-IMPORT:ai-game-factory:a08",
+  "original_id": "A08",
+  "display_name": "Level Designer",
+  "specialization": "design: level_design, encounter_layout",
+  "source_repository": "mojealterego/Ai-game-factory",
+  "source_commit": "d1a58a418f5574064a146503800150c84640fed7",
+  "source_blob": "49f724d30cea6691f241b8b5e9b228bf7d66e4cd",
+  "archived_source_path": "OCAF Agents MOJEALTEREGO/IMPORT-PUBLIC-2026-11-29/sources/Ai-game-factory/packages/factory-core/src/agent-registry.ts",
+  "license_status": "SOURCE_LICENSE_REVIEW_REQUIRED_BEFORE_RELEASE",
+  "lifecycle": "DRAFT",
+  "admission": "NOT_REGISTERED",
+  "model_backend": "UNASSIGNED",
+  "transport": "zenoh",
+  "orchestrator": "OM Engine",
+  "agent_service": "OMAs",
+  "tool_service": "OMAt",
+  "memory_namespace": "imports/ai-game-factory/a08",
+  "allowed_tools": [],
+  "max_steps": 16,
+  "max_cost_minor": 0,
+  "human_approval_for_side_effects": true,
+  "ostc_enabled": false,
+  "source_access": "disabled",
+  "certificate": "NOT_ISSUED",
+  "valuation": "NOT_PRICED",
+  "production_approved": false,
+  "native_admission_compatible": false,
+  "source_kind": "registry_role",
+  "source_domain": "design",
+  "source_capabilities": [
+    "level_design",
+    "encounter_layout"
+  ],
+  "source_requested_permissions": [
+    "read_project",
+    "write_code"
+  ],
+  "source_approval_required": false,
+  "requested_tool_grants_are_inert": true
+}

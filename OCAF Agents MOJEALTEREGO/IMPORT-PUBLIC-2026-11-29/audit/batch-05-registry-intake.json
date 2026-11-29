@@ -1,0 +1,43 @@
+{
+  "schema_version": "ocaf.import.audit.v1",
+  "base": "160ae6011f5c6067818a9ddc672842580f927acb",
+  "new_manifest_count": 235,
+  "source_file_count": 5,
+  "registry_skill_roles": 171,
+  "game_registry_roles": 62,
+  "individual_role_docs": 2,
+  "related_to_prior_candidates": 1,
+  "source_files": [
+    {
+      "repo": "Agent-God-Level-Omega",
+      "ref": "77db6539735f90d6749f6509e4697a223b2b3e0b",
+      "path": "omega-mobile/agents/registry.json",
+      "blob": "a229d9425f81b7dcde4a09d13769a0f98f62c493"
+    },
+    {
+      "repo": "Agent-God-Level-Omega",
+      "ref": "77db6539735f90d6749f6509e4697a223b2b3e0b",
+      "path": "omega-mobile/agents/teams.json",
+      "blob": "68b8ae50919e73cfa267a4eab07eda32eaa7e267"
+    },
+    {
+      "repo": "Agent-God-Level-Omega",
+      "ref": "77db6539735f90d6749f6509e4697a223b2b3e0b",
+      "path": "omega/agents/omega-appforge-factory/AGENT.md",
+      "blob": "92035fab5aefbb8d5261f386da1f4a5cdc367e93"
+    },
+    {
+      "repo": "Agent-God-Level-Omega",
+      "ref": "77db6539735f90d6749f6509e4697a223b2b3e0b",
+      "path": "omega/agents/omega-omni-model-scout/AGENT.md",
+      "blob": "f1f2e15799038b97f27eee4cababdc91d0138b88"
+    },
+    {
+      "repo": "Ai-game-factory",
+      "ref": "d1a58a418f5574064a146503800150c84640fed7",
+      "path": "packages/factory-core/src/agent-registry.ts",
+      "blob": "49f724d30cea6691f241b8b5e9b228bf7d66e4cd"
+    }
+  ],
+  "native_admission": "NOT_PERFORMED"
+}
