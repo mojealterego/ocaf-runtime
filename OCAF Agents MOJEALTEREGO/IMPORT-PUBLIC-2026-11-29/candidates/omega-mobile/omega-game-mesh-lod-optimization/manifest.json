@@ -43,6 +43,8 @@
   },
   "source_team_registry_blob": "68b8ae50919e73cfa267a4eab07eda32eaa7e267",
   "source_skill_path": "omega-mobile/skills/omega-game-mesh-lod-optimization/SKILL.md",
-  "skill_content_status": "NOT_YET_ARCHIVED",
+  "skill_content_status": "ARCHIVED",
+  "source_skill_blob": "fc4f13e15e06650db9242946e7076340e284e25f",
+  "archived_skill_path": "OCAF Agents MOJEALTEREGO/IMPORT-PUBLIC-2026-11-29/sources/Agent-God-Level-Omega/omega-mobile/skills/omega-game-mesh-lod-optimization/SKILL.md",
   "related_candidate": null
 }

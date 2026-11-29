@@ -1,12 +1,28 @@
 # OCAF Agent Foundry — public source intake, 2026-11-29
 
-194 individually materialized DRAFT candidate manifests; 109 original agent-related source files from 15 public repositories, including 24 identified related variants, plus 2 MIT license files. The canonical 111 agents / 33 swarms are unchanged. No agent is registered or active by this import.
+Current scope: 621 individual DRAFT candidate manifests, 477 original agent-related source files, 171 skill evidence records and 3 MIT license files from 17 public repositories. The canonical 111 agents / 33 swarms are unchanged. Imported roles are not registered or active. Counts are source records, not deduplicated semantic agents.
 
-- Initial batches 01–04: 104 candidates, 22 original files, 11 repositories.
-- Claude-Code-Game-Studios: all 49 files in `.claude/agents/*.md`; retain Donchitos MIT license. Test-framework alternatives are not additional canonical agents.
-- Mobile AI Agents: all 36 files matching `agents/*/*/agent.md` at source commit `bd9311c37e834465a70f179b3bbabea6b160db37`; retain Salman Ashraf MIT license. The 19 headline personalities in README are not the same count as the actual definitions.
-- Agent-Android: 1 SDK agent. Agentic-Cinema-The-Blockbuster-Hackathon: 4 LLM roles; ParallelAgent is a coordination node, not counted as an independent LLM role.
+## Intake groups
 
-`candidates/` contains individual manifests. `sources/` contains unchanged original source files with no automatic execution. `batch-01.json`–`batch-04.json` preserve the first import records. Source repo, immutable commit and Git blob SHA are pinned per manifest. Target OM Engine/OMAs/OMAt/Zenoh interfaces are design bindings, not verified native adapters. Source instructions grant no tools; model backend UNASSIGNED, allowed tools empty, OSTc disabled, source access disabled, certificates NOT_ISSUED, production_approved=false. Keep original licenses; for initial owner-controlled repositories license/dependency review remains required before release.
+| Group | Records |
+|---|---:|
+| agents marketplace (Seth Hobson, MIT) | 192 |
+| OMEGA Mobile | 171 |
+| Ai-game-factory | 62 |
+| Claude-Code-Game-Studios (Donchitos, MIT) | 49 |
+| mobile-ai-agents (Salman Ashraf, MIT) | 36 |
+| Unthinkable-AI variants | 24 |
+| WAO-AI-2 | 23 |
+| Cinematic-Agents | 18 |
+| Agent-God-Level-Omega individual roles | 13 |
+| Nowe-projekty | 10 |
+| mcp-coding-agent | 8 |
+| Android-AI-Studio | 6 |
+| Agentic-Cinema-The-Blockbuster-Hackathon | 4 |
+| Agent-Android, Agents-for-Humans-Hackathon, OmniMAS-Advanced, Rap-Agent, wda-photo-agent | 5 |
 
-This is a partial account-wide discovery, not an exhaustive scan. Private Digital-Life, Genesis, Omega-Chat, IBM-Cloud-automation and Knowledge-projects were deliberately not republished into public OCAF. `deep-research-agent` has four SDK role definitions identified (question-decomposer, deep-research, report-continuator, research-chat), but its LICENSE path was not verified; archive separately after license review. Additional forks, unindexed repositories, alternative role files and native integration remain open. No roadmap ID, lifecycle gate or canonical fleet count was modified.
+The marketplace contains all 192 files matching `plugins/*/agents/*.md` at pinned commit `cc37bfdd292ce520ba1c44df7a3a70d5f8137236` (127 distinct file basenames; variants retained). OMEGA Mobile contains all 171 registry roles and all 171 corresponding original SKILL.md bodies at pinned commit `77db6539735f90d6749f6509e4697a223b2b3e0b`, along with team registry and skill evidence. Ai-game-factory preserves all 62 registry roles including capabilities, requested permissions and approval flags; permissions are inert. Earlier batches preserve 49 game studio definitions, 36 mobile definitions and other original source snapshots.
+
+`candidates/` contains individual manifests, `sources/` contains unchanged original files, and `audit/` contains exact source inventories. Original licenses apply. Source instructions are inert, with no inherited tool grants, no model configured, no certificate, and no production approval. OM Engine/OMAs/OMAt/Zenoh are proposed bindings; native runtime admission has not been performed. Dependency, license and security review remain required before release.
+
+Account-wide discovery is partial. Private repositories were not republished to public OCAF. Other repositories and dependent skill resources, including templates/scripts/references, still require inventory and intake. The complete role lists for the three new source groups are archived, not a claim that every repository on the account was scanned.
