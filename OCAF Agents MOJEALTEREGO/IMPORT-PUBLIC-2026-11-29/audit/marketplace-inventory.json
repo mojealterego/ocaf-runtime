@@ -164,85 +164,85 @@
       "path": "plugins/business-analytics/agents/business-analyst.md",
       "blob": "23f3398c904ed7f2c534482393bcb5e990fdee9a",
       "bytes": 7276,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/c4-architecture/agents/c4-code.md",
       "blob": "1176c620f571edc4b0f6ff977a077ad2d85860be",
       "bytes": 12898,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/c4-architecture/agents/c4-component.md",
       "blob": "1787215c5a7282c3cccc5f0def5e2e1e40e48ea5",
       "bytes": 9723,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/c4-architecture/agents/c4-container.md",
       "blob": "8f8a7b05b5f94005be6def55c5823deb7170341f",
       "bytes": 11258,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/c4-architecture/agents/c4-context.md",
       "blob": "f373e44c9e6ddd877c4e6f84a26a1df34b986922",
       "bytes": 10968,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cicd-automation/agents/cloud-architect.md",
       "blob": "68235b57d830858f63a4362070f013c86287d55a",
       "bytes": 7740,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cicd-automation/agents/deployment-engineer.md",
       "blob": "01c550bf9eac7a66c812e39232a9160b6d916aad",
       "bytes": 8891,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cicd-automation/agents/devops-troubleshooter.md",
       "blob": "3c65e1752dc977e694a6f908bc4bf524cca8161a",
       "bytes": 9532,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cicd-automation/agents/kubernetes-architect.md",
       "blob": "66a46df37e5681fc29accaf1392e5f089e46467e",
       "bytes": 9349,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cicd-automation/agents/terraform-specialist.md",
       "blob": "025cf96beb2c210f8be9cc540e7df8f7bd5a9d1a",
       "bytes": 8782,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cloud-infrastructure/agents/cloud-architect.md",
       "blob": "4505772ae550f40d570e9d9b0aaa4f2c2abbc94e",
       "bytes": 7745,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cloud-infrastructure/agents/deployment-engineer.md",
       "blob": "6f597495970a8ad060d0a401b1703c0758b86fc7",
       "bytes": 9022,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cloud-infrastructure/agents/hybrid-cloud-architect.md",
       "blob": "63abe804eaa1e22842b22959270181ddb1637775",
       "bytes": 9555,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cloud-infrastructure/agents/kubernetes-architect.md",
       "blob": "45f47d4386059b05cc034473288639d6ab2cfe96",
       "bytes": 9354,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/cloud-infrastructure/agents/network-engineer.md",
