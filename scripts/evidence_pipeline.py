@@ -12,12 +12,19 @@ import json
 import math
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 ROOT = Path(__file__).resolve().parents[1]
 AGENTS = ROOT / "docs/agents/agent_registry_111.json"
@@ -50,7 +57,48 @@ def load_registry(path: Path) -> dict[str, Any]:
     return record
 
 
+@contextmanager
+def _writer_lock(out: Path) -> Iterator[None]:
+    """Serialize cooperating local writers without a removable lock file."""
+    if fcntl is None or not hasattr(os, "O_DIRECTORY"):
+        raise OSError("safe evidence writer locking is unavailable on this platform")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    directory = os.open(out.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(directory)
+
+
+def _snapshot_version(out: Path) -> tuple[int, int, int, int, int, str] | None:
+    """Bounded, nonblocking fingerprint; never follow a destination symlink."""
+    try:
+        fd = os.open(out, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return None
+    with os.fdopen(fd, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError("evidence destination must be a regular file")
+        raw = stream.read(MAX_JSON_BYTES + 1)
+        after = os.fstat(stream.fileno())
+    if len(raw) > MAX_JSON_BYTES:
+        raise ValueError("existing evidence exceeds size limit")
+    def identity(info: os.stat_result) -> tuple[int, int, int, int, int]:
+        return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    if identity(before) != identity(after) or len(raw) != after.st_size:
+        raise ValueError("evidence changed during snapshot read")
+    return (*identity(after), hashlib.sha256(raw).hexdigest())
+
+
 def collect(out: Path) -> dict[str, Any]:
+    with _writer_lock(out):
+        expected = _snapshot_version(out)
+        return _collect_locked(out, expected)
+
+
+def _collect_locked(out: Path, expected: tuple[int, int, int, int, int, str] | None) -> dict[str, Any]:
     agents = load_registry(AGENTS)
     swarms = load_registry(SWARMS)
     commit, commit_error = git_commit()
@@ -100,11 +148,12 @@ def collect(out: Path) -> dict[str, Any]:
     errors = validate(record)
     if errors:
         raise ValueError("invalid collected evidence: " + "; ".join(errors))
-    _write_evidence_atomic(out, record)
+    _write_evidence_atomic(out, record, expected)
     return record
 
 
-def _write_evidence_atomic(out: Path, record: dict[str, Any]) -> None:
+def _write_evidence_atomic(out: Path, record: dict[str, Any],
+                           expected: tuple[int, int, int, int, int, str] | None) -> None:
     """Publish a complete snapshot; a post-replace sync error is not a rollback."""
     raw = (json.dumps(record, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
     if len(raw) > MAX_JSON_BYTES:
@@ -118,6 +167,8 @@ def _write_evidence_atomic(out: Path, record: dict[str, Any]) -> None:
             stream.write(raw)
             stream.flush()
             os.fsync(stream.fileno())
+        if _snapshot_version(out) != expected:
+            raise ValueError("evidence destination changed; refusing stale publication")
         os.replace(temporary, out)
         temporary = None
         if os.name == "posix":

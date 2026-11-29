@@ -10,6 +10,7 @@ on:
       - "scripts/tests/test_evidence_pipeline.py"
       - "scripts/tests/test_fleet_evidence_topology.py"
       - "scripts/tests/test_fleet_evidence_persistence.py"
+      - "scripts/tests/test_fleet_evidence_concurrency.py"
       - "docs/evidence/FLEET_EVIDENCE_BASELINE_*.json"
       - "docs/agents/swarm_registry_33.json"
       - "docs/agents/agent_registry_111.json"
@@ -23,6 +24,7 @@ on:
       - "scripts/tests/test_evidence_pipeline.py"
       - "scripts/tests/test_fleet_evidence_topology.py"
       - "scripts/tests/test_fleet_evidence_persistence.py"
+      - "scripts/tests/test_fleet_evidence_concurrency.py"
       - "docs/evidence/FLEET_EVIDENCE_BASELINE_*.json"
       - "docs/agents/swarm_registry_33.json"
       - "docs/agents/agent_registry_111.json"
@@ -49,9 +51,10 @@ jobs:
         run: python3 -O scripts/validate_agent_fleet_111.py
       - name: Validate fleet evidence structure and negative cases
         run: |
-          python3 -B -m py_compile scripts/evidence_pipeline.py scripts/tests/test_evidence_pipeline.py scripts/tests/test_fleet_evidence_topology.py scripts/tests/test_fleet_evidence_persistence.py
+          python3 -B -m py_compile scripts/evidence_pipeline.py scripts/tests/test_evidence_pipeline.py scripts/tests/test_fleet_evidence_topology.py scripts/tests/test_fleet_evidence_persistence.py scripts/tests/test_fleet_evidence_concurrency.py
           python3 -O -m unittest discover -s scripts/tests -p test_evidence_pipeline.py -v
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_topology.py -v
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_persistence.py -v
+          python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_concurrency.py -v
           python3 -O scripts/evidence_pipeline.py validate --output docs/evidence/FLEET_EVIDENCE_BASELINE_2026-10-21.json
           python3 -O scripts/evidence_pipeline.py validate --output docs/evidence/FLEET_EVIDENCE_BASELINE_2026-10-22.json
