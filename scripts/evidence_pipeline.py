@@ -9,9 +9,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -20,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 AGENTS = ROOT / "docs/agents/agent_registry_111.json"
 SWARMS = ROOT / "docs/agents/swarm_registry_33.json"
 DEFAULT_OUT = ROOT / "docs/evidence/FLEET_EVIDENCE_BASELINE_2026-10-21.json"
+MAX_JSON_BYTES = 4 * 1024 * 1024
 REQUIRED = ("source_commit", "build_command", "build_result", "test_command", "test_result", "artifact_digest", "receipt_id")
 
 
@@ -40,7 +44,10 @@ def git_commit() -> tuple[str | None, str | None]:
 
 
 def load_registry(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text())
+    record = read_evidence(path)
+    if not isinstance(record, dict):
+        raise ValueError("registry must be an object")
+    return record
 
 
 def collect(out: Path) -> dict[str, Any]:
@@ -93,9 +100,35 @@ def collect(out: Path) -> dict[str, Any]:
     errors = validate(record)
     if errors:
         raise ValueError("invalid collected evidence: " + "; ".join(errors))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+    _write_evidence_atomic(out, record)
     return record
+
+
+def _write_evidence_atomic(out: Path, record: dict[str, Any]) -> None:
+    """Publish a complete snapshot; a post-replace sync error is not a rollback."""
+    raw = (json.dumps(record, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+    if len(raw) > MAX_JSON_BYTES:
+        raise ValueError("evidence exceeds size limit")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    temporary: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="wb", dir=out.parent, prefix=".evidence-",
+                                         suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, out)
+        temporary = None
+        if os.name == "posix":
+            directory = os.open(out.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _present_text(value: Any) -> bool:
@@ -201,14 +234,21 @@ def _reject_constant(value: str) -> Any:
     raise ValueError("non-finite JSON constant")
 
 
+def _finite_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("non-finite JSON number")
+    return number
+
+
 def read_evidence(path: Path) -> Any:
-    limit = 4 * 1024 * 1024
+    limit = MAX_JSON_BYTES
     with path.open("rb") as stream:
         raw = stream.read(limit + 1)
     if len(raw) > limit:
         raise ValueError("evidence exceeds size limit")
     return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json,
-                      parse_constant=_reject_constant)
+                      parse_constant=_reject_constant, parse_float=_finite_float)
 
 
 def main() -> int:
