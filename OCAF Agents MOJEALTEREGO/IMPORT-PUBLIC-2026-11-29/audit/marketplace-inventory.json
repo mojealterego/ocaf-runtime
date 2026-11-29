@@ -332,85 +332,85 @@
       "path": "plugins/content-marketing/agents/content-marketer.md",
       "blob": "60af65e1d74303b965587f7d43ed7beb53e84d84",
       "bytes": 8215,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/content-marketing/agents/search-specialist.md",
       "blob": "91fc6a121cefa0426a57bf72561f788932a3e444",
       "bytes": 1862,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/context-management/agents/context-manager.md",
       "blob": "c9ef5d5cc2d45c06802045725724a4f33dd8dac2",
       "bytes": 7887,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/customer-sales-automation/agents/customer-support.md",
       "blob": "f2a7ac6689f5e3857e297f9f57ff570a2fe910ba",
       "bytes": 8207,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/customer-sales-automation/agents/sales-automator.md",
       "blob": "f308cd5011c1b5a676a50c69de883b114014ad28",
       "bytes": 937,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/data-engineering/agents/backend-architect.md",
       "blob": "eca8e76c42f412de0ca0a093ef2ac828acafed1b",
       "bytes": 18353,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/data-engineering/agents/data-engineer.md",
       "blob": "d38ac20b997d46bb981175b444fc5f5f4115df6a",
       "bytes": 11337,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/data-validation-suite/agents/backend-security-coder.md",
       "blob": "e7ef83d978a7a41df53661546533595ce8206ad9",
       "bytes": 9454,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/database-cloud-optimization/agents/backend-architect.md",
       "blob": "2b543d4d2fd76be1ae17c139cbcf4213094830f3",
       "bytes": 18364,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/database-cloud-optimization/agents/cloud-architect.md",
       "blob": "fbff5551fd2ee2632f256af78de67b929d9a0c32",
       "bytes": 7754,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/database-cloud-optimization/agents/database-architect.md",
       "blob": "d8971062db1326b321beb068149f701de8436784",
       "bytes": 16794,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/database-cloud-optimization/agents/database-optimizer.md",
       "blob": "3785e05d27796caa609a0e79b4157ba5779fbe0c",
       "bytes": 10030,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/database-design/agents/database-architect.md",
       "blob": "021342c90e7cee85d76167b1d33b45e96540bcd2",
       "bytes": 16779,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/database-design/agents/sql-pro.md",
       "blob": "8aa6329247fec487a75d74e8d890a46e206794ef",
       "bytes": 7171,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/database-migrations/agents/database-admin.md",
