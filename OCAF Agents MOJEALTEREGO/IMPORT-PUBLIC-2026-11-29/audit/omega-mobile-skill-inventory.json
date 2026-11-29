@@ -91,98 +91,98 @@
       "team": "core-control-plane",
       "path": "omega-mobile/skills/omega-omni-orchestrator/SKILL.md",
       "blob": "8bee6c12f9f1a1bb1095f6665eae195008cf5537",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-openai-developer-platform",
       "team": "core-control-plane",
       "path": "omega-mobile/skills/omega-openai-developer-platform/SKILL.md",
       "blob": "cedf3de7167893bf2bfe7cf4f711d6d4dcd25d2c",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-performance-resource-governor",
       "team": "core-control-plane",
       "path": "omega-mobile/skills/omega-performance-resource-governor/SKILL.md",
       "blob": "cf2a2d978d10e2adffc5e791ed391cd0fc741be9",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-repository-cartographer",
       "team": "core-control-plane",
       "path": "omega-mobile/skills/omega-repository-cartographer/SKILL.md",
       "blob": "a1ed311e873f0528f7cd7e6a4f50a00af2866b15",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-sasos-context-memory",
       "team": "core-control-plane",
       "path": "omega-mobile/skills/omega-sasos-context-memory/SKILL.md",
       "blob": "bbcc03398b7008a0c7dc58a96592db66871d62d7",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-security-trust-kernel",
       "team": "core-control-plane",
       "path": "omega-mobile/skills/omega-security-trust-kernel/SKILL.md",
       "blob": "85d5b567533b3ab3f27219d8b842d6b158df5d4f",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-self-healing-debugger",
       "team": "core-control-plane",
       "path": "omega-mobile/skills/omega-self-healing-debugger/SKILL.md",
       "blob": "c01f8312c8aadc6538cfaf5e25505f1625ca80c8",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-source-of-truth-verifier",
       "team": "core-control-plane",
       "path": "omega-mobile/skills/omega-source-of-truth-verifier/SKILL.md",
       "blob": "63516d24fbda0813667033e6d543576d1c8685f6",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-tool-autonomy",
       "team": "core-control-plane",
       "path": "omega-mobile/skills/omega-tool-autonomy/SKILL.md",
       "blob": "80ef28626b8de56cb897e3bfcb1c832d64211a2a",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-code-requirements-compiler",
       "team": "code-lifecycle",
       "path": "omega-mobile/skills/omega-code-requirements-compiler/SKILL.md",
       "blob": "d0faa16d97ee8b087bb24c609c605d56d699d403",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-code-architecture-agent",
       "team": "code-lifecycle",
       "path": "omega-mobile/skills/omega-code-architecture-agent/SKILL.md",
       "blob": "d4100113e615e0ae92e2dd6bb0b28f313770c948",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-code-implementation-agent",
       "team": "code-lifecycle",
       "path": "omega-mobile/skills/omega-code-implementation-agent/SKILL.md",
       "blob": "b7c181c4ffa667697daccf604c595eb389e6e02d",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-code-refactoring-agent",
       "team": "code-lifecycle",
       "path": "omega-mobile/skills/omega-code-refactoring-agent/SKILL.md",
       "blob": "fd18ad045711729d5384895645d44920588cbbce",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-code-debugging-agent",
       "team": "code-lifecycle",
       "path": "omega-mobile/skills/omega-code-debugging-agent/SKILL.md",
       "blob": "c6c66c46109f7c1ab543ee449a05872384dcb23a",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-code-test-generation-agent",
