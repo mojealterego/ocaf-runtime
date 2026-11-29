@@ -584,85 +584,85 @@
       "path": "plugins/full-stack-orchestration/agents/deployment-engineer.md",
       "blob": "d5fbc929f07b1af97a140d456a1c34dc2c0cb144",
       "bytes": 9026,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/full-stack-orchestration/agents/performance-engineer.md",
       "blob": "ba0193181e1e3096e90a83b22f3504cbf58010ac",
       "bytes": 10385,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/full-stack-orchestration/agents/security-auditor.md",
       "blob": "82fbb13d97516ba1eb3fdccb2732fc4a2ff423ed",
       "bytes": 9619,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/full-stack-orchestration/agents/test-automator.md",
       "blob": "6c27ef72e32b61b1b012e186602ff5f5e9824018",
       "bytes": 10665,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/functional-programming/agents/elixir-pro.md",
       "blob": "c01beffd876c2a8395dc1a4ece939f733e11ebd9",
       "bytes": 1473,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/functional-programming/agents/haskell-pro.md",
       "blob": "95163053c03e7153f24913b85c61cec51eec5b3f",
       "bytes": 1783,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/game-development/agents/minecraft-bukkit-pro.md",
       "blob": "2aba2836d358ba2695750a8eedb5b75fe94a228a",
       "bytes": 4502,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/game-development/agents/unity-developer.md",
       "blob": "d2399eafd9bcb54a7e0d67dd33e05f6c0ef4c2d7",
       "bytes": 10342,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/git-pr-workflows/agents/code-reviewer.md",
       "blob": "108bc26e8b3ac799b91cf7af7c099103ff276a98",
       "bytes": 8432,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/hr-legal-compliance/agents/hr-pro.md",
       "blob": "9822b55fd42b0ee233743612e0a5b5ff6da28edb",
       "bytes": 7865,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/hr-legal-compliance/agents/legal-advisor.md",
       "blob": "37fe9b2848f7bc8797244898fa20950e63f71dd6",
       "bytes": 1925,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/incident-response/agents/code-reviewer.md",
       "blob": "edf3c276e949f35dadc120d57e194894d6b21a95",
       "bytes": 1529,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/incident-response/agents/debugger.md",
       "blob": "f6a432922d9897fbbb97a39314582e39021876b3",
       "bytes": 1546,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/incident-response/agents/devops-troubleshooter.md",
       "blob": "14dafee94e4bc1e7e9fdfa01ccd8263240bf5035",
       "bytes": 9534,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/incident-response/agents/error-detective.md",
