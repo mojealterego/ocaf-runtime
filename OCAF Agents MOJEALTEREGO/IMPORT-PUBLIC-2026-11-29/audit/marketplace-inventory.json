@@ -500,85 +500,85 @@
       "path": "plugins/documentation-generation/agents/reference-builder.md",
       "blob": "162f158a3d5f5cb840111ddc86c0a95fdf5c1067",
       "bytes": 4765,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/documentation-generation/agents/tutorial-engineer.md",
       "blob": "d134ffeeb85365be4a9250de3350dca030a91a8b",
       "bytes": 4386,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/dotnet-contribution/agents/dotnet-architect.md",
       "blob": "4879b099baee85eab2e030a86f2f9d226b136c17",
       "bytes": 6728,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/error-debugging/agents/debugger.md",
       "blob": "f47e5d28a7d339b6d242050201624882433189e6",
       "bytes": 800,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/error-debugging/agents/error-detective.md",
       "blob": "252a7e6e835a66f6db9196581815fbc15d2e5e10",
       "bytes": 1220,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/error-diagnostics/agents/debugger.md",
       "blob": "b5399c40c15f4d9444c221cf766929e109a1a455",
       "bytes": 802,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/error-diagnostics/agents/error-detective.md",
       "blob": "d3d6f6a87bd23e7f6960a9acdee055b7273bdaf0",
       "bytes": 1222,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/framework-migration/agents/architect-review.md",
       "blob": "475ea402c4868159cf4b74299f8e9f90e1e53c2d",
       "bytes": 7780,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/framework-migration/agents/legacy-modernizer.md",
       "blob": "f6c953b72c1ff0efb2502ac496c61664f06444eb",
       "bytes": 1245,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/frontend-mobile-development/agents/frontend-developer.md",
       "blob": "01b212677f075d1cc1fed742272fbefd6e02b4c1",
       "bytes": 6788,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/frontend-mobile-development/agents/mobile-developer.md",
       "blob": "937e4c382b907f71d2d83e31683cd68ffd25282f",
       "bytes": 8231,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/frontend-mobile-security/agents/frontend-developer.md",
       "blob": "0f344bc6952a64a025ed6667db12b4c479ba887a",
       "bytes": 6785,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/frontend-mobile-security/agents/frontend-security-coder.md",
       "blob": "846c2085ef500e4d837dad9460e52b8d6f68eccc",
       "bytes": 11004,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/frontend-mobile-security/agents/mobile-security-coder.md",
       "blob": "e137ab598c9cce2cefe8d321faba60c5880d7749",
       "bytes": 12170,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/full-stack-orchestration/agents/deployment-engineer.md",
