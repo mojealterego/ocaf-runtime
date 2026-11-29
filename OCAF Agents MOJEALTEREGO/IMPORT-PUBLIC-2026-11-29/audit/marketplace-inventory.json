@@ -416,85 +416,85 @@
       "path": "plugins/database-migrations/agents/database-admin.md",
       "blob": "45268b7b81c02b141c7b6b9e955b31367b716dd2",
       "bytes": 9760,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/database-migrations/agents/database-optimizer.md",
       "blob": "c894d46037a1eb436285c21f02ae1cd93b47ec71",
       "bytes": 10022,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/debugging-toolkit/agents/debugger.md",
       "blob": "621f8d246a8ca1abc9b6e6c19a41f901a806bc41",
       "bytes": 802,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/debugging-toolkit/agents/dx-optimizer.md",
       "blob": "0cb53d788020fefc97056a867b073b410429f25d",
       "bytes": 1797,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/dependency-management/agents/legacy-modernizer.md",
       "blob": "2ed5c9863c5a1361221de8f9e392cd8d88f29603",
       "bytes": 1247,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/deployment-strategies/agents/deployment-engineer.md",
       "blob": "b8a06c565843b51088d03c751301669924030c7d",
       "bytes": 9023,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/deployment-strategies/agents/terraform-specialist.md",
       "blob": "36e39f4208904c7cfb49cea308b7b0f27ddccc22",
       "bytes": 8788,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/deployment-validation/agents/cloud-architect.md",
       "blob": "8917d3ba0b62fb138956c3f20f33825c29f63e7c",
       "bytes": 7748,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/developer-essentials/agents/monorepo-architect.md",
       "blob": "b384ffbfd9a3ddbbb8fbb596d489aa54a27f20d0",
       "bytes": 1795,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/distributed-debugging/agents/devops-troubleshooter.md",
       "blob": "de6a921bd5cb037c1669f6456f9152962edc9bf6",
       "bytes": 9538,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/distributed-debugging/agents/error-detective.md",
       "blob": "39f5dc91e0fd3e8568422cedd7ac66791cb948ec",
       "bytes": 1226,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/documentation-generation/agents/api-documenter.md",
       "blob": "5791aa1fa07b0a5e97be991e650b92597257732e",
       "bytes": 7470,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/documentation-generation/agents/docs-architect.md",
       "blob": "2148658140b88c4a3b6d4eaeed056074a43c4984",
       "bytes": 3693,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/documentation-generation/agents/mermaid-expert.md",
       "blob": "6c91070240aadc747d21ad823917b4d0a897f8d4",
       "bytes": 1250,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/documentation-generation/agents/reference-builder.md",
