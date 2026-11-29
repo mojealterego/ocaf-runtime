@@ -22,3 +22,7 @@ OMEGA-X Evolution jest jedynym docelowym nadrzędnym silnikiem ewolucji agentów
 4. Po potwierdzeniu zgodności zastąpić wywołania historycznego search kernel adapterem bez utraty archiwów i dowodów. Utrzymać odrębność statusu projektu, testów i wdrożenia.
 
 Stan tego zapisu: decyzja architektoniczna, nie implementacja, kompilacja ani aktywacja silnika.
+
+## Increment 1 — offline native research adapter
+
+Rust module `src/omega_x_evolution.rs` invokes the upstream `python -I -m omega_x_evolution.meta` offline research CLI with fixed bounded parameters. It validates tenant and identifiers, bounds child runtime/stdout/stderr, recomputes the reported promotion predicate, preserves report bytes and SHA-256, and always denies release. The agent ID is correlation only. The upstream benchmark is synthetic arithmetic-workflow research, not evidence of improved agent capability. The reference commit identifies the reviewed API, not a runtime attestation. Trusted host must provide the immutable engine environment and OS sandbox. No automatic fallback, no paid API, no automatic approval. Native source and tests added; no local Rust compiler or engine installation available. OM Engine dispatch, authenticated evaluator receipts, checkpoint/recovery and actual Rust-agent evolution remain OPEN. Do not set ACTIVE.

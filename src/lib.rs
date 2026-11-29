@@ -159,3 +159,5 @@ pub mod architect_source_archive;
 pub mod omega_gateway_omat;
 
 pub mod gateway_graph_rag;
+
+pub mod omega_x_evolution;
