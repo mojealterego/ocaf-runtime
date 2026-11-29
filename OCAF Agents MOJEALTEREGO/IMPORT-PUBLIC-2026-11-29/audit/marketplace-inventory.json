@@ -752,85 +752,85 @@
       "path": "plugins/machine-learning-ops/agents/ml-engineer.md",
       "blob": "9bc0521f7852c75a72c58f80d200fafefc82e9b1",
       "bytes": 8905,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/machine-learning-ops/agents/mlops-engineer.md",
       "blob": "7bfc4f9435ea6b21384ff91f7ae58c477b6e4d6c",
       "bytes": 11192,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/meigen-ai-design/agents/gallery-researcher.md",
       "blob": "ae3341a3c09e1b71e5450130627c48dd690ae225",
       "bytes": 1895,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/meigen-ai-design/agents/image-generator.md",
       "blob": "5657991323d431552b8a12f2b17dfbf13be2697a",
       "bytes": 2222,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/meigen-ai-design/agents/prompt-crafter.md",
       "blob": "742024a962f0124027ea70dbd5f6d91dacda0962",
       "bytes": 2433,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/multi-platform-apps/agents/backend-architect.md",
       "blob": "63641436f01cadc32585f7b9331a34d680c8dc16",
       "bytes": 18356,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/multi-platform-apps/agents/flutter-expert.md",
       "blob": "27f35b6facc9397e53e9a383b5afc759e7eea03f",
       "bytes": 9007,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/multi-platform-apps/agents/frontend-developer.md",
       "blob": "0a5fcf0d138660ecd929cba38e0f490c7860f7e8",
       "bytes": 6780,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/multi-platform-apps/agents/ios-developer.md",
       "blob": "b0726e2886c9fb663fa84c48966c666809e30a1e",
       "bytes": 8815,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/multi-platform-apps/agents/mobile-developer.md",
       "blob": "515b090c6fe9af024341584e5b2ff452fbd5af9d",
       "bytes": 8223,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/multi-platform-apps/agents/ui-ux-designer.md",
       "blob": "982bf48896592a55b2378930d919d72cb5aa9b54",
       "bytes": 9038,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/observability-monitoring/agents/database-optimizer.md",
       "blob": "692d463abbcb21e460c5da602693b8cbd7a3a1f2",
       "bytes": 10027,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/observability-monitoring/agents/network-engineer.md",
       "blob": "86c9b1a1059bc26144f35bc0e38e7e0db6cba21f",
       "bytes": 9611,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/observability-monitoring/agents/observability-engineer.md",
       "blob": "409ecc86abed4d4d08cd242d3445bd19fac3bfc3",
       "bytes": 12546,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/observability-monitoring/agents/performance-engineer.md",
