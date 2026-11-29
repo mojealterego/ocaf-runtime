@@ -1169,35 +1169,35 @@
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-connected-services-fabric/SKILL.md",
       "blob": "4a9da440c05033ed055a1a44a0262522cc8c51aa",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-product-synthesis-director",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-product-synthesis-director/SKILL.md",
       "blob": "3b8bfc3086154a189559b7121e0e7bc1bdcf49f2",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-remote-mcp-gateway",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-remote-mcp-gateway/SKILL.md",
       "blob": "2f92089ea46f70dd3ed3f035e671fd4b71586109",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-oauth-resource-server",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-oauth-resource-server/SKILL.md",
       "blob": "dbe38d4c87d58da8ed0058bfcd9147a99aa8d22f",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "name": "omega-cross-client-runtime-router",
       "team": "multicloud-ai",
       "path": "omega-mobile/skills/omega-cross-client-runtime-router/SKILL.md",
       "blob": "440f2063147d2e2e514a6c464c4aeb099e7dd6ef",
-      "status": "PENDING"
+      "status": "ARCHIVED"
     }
   ]
 }
