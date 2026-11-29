@@ -920,85 +920,85 @@
       "path": "plugins/reverse-engineering/agents/malware-analyst.md",
       "blob": "6ab4be4a7a6d0a50c4791f2c677480656833d1b9",
       "bytes": 7843,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/reverse-engineering/agents/reverse-engineer.md",
       "blob": "05af64795528d3da5f5480db943c6614df738847",
       "bytes": 7315,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/review-agent-governance/agents/review-policy-author.md",
       "blob": "d841f124cfb3c007bc78fd5db911db627cc10add",
       "bytes": 5720,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/security-compliance/agents/security-auditor.md",
       "blob": "093e5ccb065a15d8d018cd929c7af2a2ca768a4d",
       "bytes": 9614,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/security-scanning/agents/security-auditor.md",
       "blob": "f65d3d71404ef68aa2028e70e61f3926acdf9e60",
       "bytes": 9612,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/security-scanning/agents/threat-modeling-expert.md",
       "blob": "507edc9907cde5686bb1f2c232df48cdd8f51506",
       "bytes": 1722,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/seo-analysis-monitoring/agents/seo-authority-builder.md",
       "blob": "ace4d9beed2dc3febf1f60b6257ec0b046ec920a",
       "bytes": 2966,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/seo-analysis-monitoring/agents/seo-cannibalization-detector.md",
       "blob": "9929788b3d33599d4f721784d801982031c847eb",
       "bytes": 2648,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/seo-analysis-monitoring/agents/seo-content-refresher.md",
       "blob": "364c2046f3c8999e0da3709292bcd6ba1e6793d5",
       "bytes": 2549,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/seo-content-creation/agents/seo-content-auditor.md",
       "blob": "38a090834af6c5011b92ca63a8087ff1498b2f18",
       "bytes": 2019,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/seo-content-creation/agents/seo-content-planner.md",
       "blob": "a1dd8224784fb4c42c4b346fa18fd299e5489a07",
       "bytes": 2030,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/seo-content-creation/agents/seo-content-writer.md",
       "blob": "3e56d4114eb8f210dde205aad2fe0c58fd53b260",
       "bytes": 2022,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/seo-technical-optimization/agents/seo-keyword-strategist.md",
       "blob": "cef7bb178b93586f306a3e508ea808c8951d4f03",
       "bytes": 2244,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/seo-technical-optimization/agents/seo-meta-optimizer.md",
       "blob": "7f38e06df7c0d95ecb7bded1e870c4877798b5fa",
       "bytes": 2201,
-      "status": "PENDING"
+      "status": "ARCHIVED"
     },
     {
       "path": "plugins/seo-technical-optimization/agents/seo-snippet-hunter.md",
