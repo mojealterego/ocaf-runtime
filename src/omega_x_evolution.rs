@@ -5,7 +5,9 @@
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::{collections::HashSet, io, path::PathBuf, process::Stdio, time::Duration};
+use std::{
+    cmp::Ordering, collections::HashSet, io, path::PathBuf, process::Stdio, time::Duration,
+};
 use thiserror::Error;
 use tokio::{io::{AsyncRead, AsyncReadExt}, process::Command, time::timeout};
 
@@ -46,9 +48,16 @@ pub enum EvolutionError {
     Json(#[from] serde_json::Error),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum Operator { Sample, Refine, Ratio, Symmetry, Simplify }
+enum Operator {
+    // Declaration order is Python lexical order, not proposal order.
+    Ratio,
+    Refine,
+    Sample,
+    Simplify,
+    Symmetry,
+}
 
 #[derive(Debug, PartialEq, Eq, Hash, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -108,18 +117,38 @@ fn validate_request(trusted_tenant: &str, r: &ResearchRequest) -> Result<(), Evo
 }
 
 fn metrics_valid(rows: &[[f64; 3]]) -> bool {
-    rows.len() == 2 && rows.iter().all(|v| {
-        v.iter().all(|n| n.is_finite())
-            && (0.0..=1.0).contains(&v[0])
-            && (0.0..=1.0).contains(&v[1])
-            && (0.0..=CREDIT_BUDGET as f64).contains(&v[2])
-    })
+    rows.len() == 2
+        && rows.iter().all(|v| {
+            v.iter().all(|n| n.is_finite())
+                && (0.0..=1.0).contains(&v[0])
+                && (v[1] == -1.0 || (0.0..=1.0).contains(&v[1]))
+                && (0.0..=CREDIT_BUDGET as f64).contains(&v[2])
+                && v[2].fract() == 0.0
+        })
 }
 
-/// Recomputes the upstream benchmark promotion predicate on the reported
-/// validation metrics. This checks consistency, not independent evaluation.
+fn sum_metric(entry: &HistoryEntry, index: usize) -> f64 {
+    entry.training.iter().map(|v| v[index]).sum()
+}
+
+fn rank(a: &HistoryEntry, b: &HistoryEntry) -> Ordering {
+    // All inputs are validated finite and bounded before comparison.
+    // Python tuple: score, holdout, -spent, -operator count, -attempts, operators.
+    let cmp = |x: f64, y: f64| x.partial_cmp(&y).unwrap_or(Ordering::Equal);
+    cmp(sum_metric(a, 0), sum_metric(b, 0))
+        .then_with(|| cmp(sum_metric(a, 1), sum_metric(b, 1)))
+        .then_with(|| cmp(sum_metric(b, 2), sum_metric(a, 2)))
+        .then_with(|| b.workflow.operators.len().cmp(&a.workflow.operators.len()))
+        .then_with(|| b.workflow.attempts.cmp(&a.workflow.attempts))
+        .then_with(|| a.workflow.operators.cmp(&b.workflow.operators))
+}
+
+/// Recomputes the upstream training selection and promotion predicates on
+/// reported metrics. Consistency is not independent evaluation or attestation.
 pub fn validate_research_report(
-    trusted_tenant: &str, r: &ResearchRequest, bytes: &[u8],
+    trusted_tenant: &str,
+    r: &ResearchRequest,
+    bytes: &[u8],
 ) -> Result<bool, EvolutionError> {
     validate_request(trusted_tenant, r)?;
     if bytes.is_empty() || bytes.len() > MAX_REPORT_BYTES {
@@ -127,27 +156,66 @@ pub fn validate_research_report(
     }
     let report: Report = serde_json::from_slice(bytes)?;
     let bound = (u64::from(r.rounds) * u64::from(r.population) * 2 + 4) * CREDIT_BUDGET;
-    let mut seen = HashSet::new();
     if report.training_seeds.as_slice() != [5, 7]
         || report.validation_seeds.as_slice() != [11, 13]
         || report.total_run_budget_bound != bound
-        || report.history.is_empty() || report.history.len() > MAX_HISTORY
+        || report.history.is_empty()
+        || report.history.len() > MAX_HISTORY
         || report.history.len() > (r.rounds * r.population) as usize
         || report.evaluated_workflows != report.history.len()
         || !report.challenger.valid()
         || !metrics_valid(&report.validation_baseline)
         || !metrics_valid(&report.validation_challenger)
-        || report.history.iter().any(|e| {
-            e.round >= r.rounds || !e.workflow.valid()
-                || !metrics_valid(&e.training) || !seen.insert(&e.workflow)
-        })
-        || !seen.contains(&report.challenger)
     {
         return Err(EvolutionError::InvalidReport);
     }
+
+    let mut seen = HashSet::new();
+    let mut per_round = [0u32; 4];
+    let mut previous = 0;
+    for entry in &report.history {
+        if entry.round >= r.rounds
+            || entry.round < previous
+            || !entry.workflow.valid()
+            || !metrics_valid(&entry.training)
+            || !seen.insert(&entry.workflow)
+        {
+            return Err(EvolutionError::InvalidReport);
+        }
+        previous = entry.round;
+        per_round[entry.round as usize] += 1;
+        if per_round[entry.round as usize] > r.population {
+            return Err(EvolutionError::InvalidReport);
+        }
+    }
+    // The upstream initializes sample and ratio unconditionally.
+    for op in [Operator::Sample, Operator::Ratio] {
+        if !report.history.iter().any(|entry| {
+            entry.round == 0
+                && entry.workflow.operators.as_slice() == [op]
+                && entry.workflow.attempts == 1
+        }) {
+            return Err(EvolutionError::InvalidReport);
+        }
+    }
+    let champion = report
+        .history
+        .iter()
+        .max_by(|a, b| rank(a, b))
+        .ok_or(EvolutionError::InvalidReport)?;
+    if champion.workflow != report.challenger {
+        return Err(EvolutionError::InvalidReport);
+    }
+
     let before = &report.validation_baseline;
     let after = &report.validation_challenger;
-    let improved = before.iter().zip(after).all(|(b, c)| c[0] >= b[0] && c[1] >= b[1])
+    // The upstream emits -1 when holdout evaluation fails; this is a valid
+    // research report but must never be considered an improvement.
+    let improved = before.iter().chain(after).all(|v| v[1] >= 0.0)
+        && before
+            .iter()
+            .zip(after)
+            .all(|(b, c)| c[0] >= b[0] && c[1] >= b[1])
         && after.iter().map(|v| v[0]).sum::<f64>()
             > before.iter().map(|v| v[0]).sum::<f64>() + 1e-12;
     if report.promoted != improved

@@ -20,8 +20,8 @@ fn report() -> Value {
     let workflow = json!({"operators":["ratio"],"attempts":1});
     json!({
         "training_seeds":[5,7], "validation_seeds":[11,13],
-        "history":[{"round":0,"workflow":workflow.clone(),"training":[[0.6,0.7,10],[0.6,0.7,10]]}],
-        "evaluated_workflows":1,
+        "history":[{"round":0,"workflow":{"operators":["sample"],"attempts":1},"training":[[0.5,0.7,10],[0.5,0.7,10]]},{"round":0,"workflow":workflow.clone(),"training":[[0.6,0.7,10],[0.6,0.7,10]]}],
+        "evaluated_workflows":2,
         "challenger":workflow.clone(),
         "validation_baseline":[[0.5,0.5,10],[0.5,0.5,10]],
         "validation_challenger":[[0.6,0.5,10],[0.6,0.5,10]],
@@ -102,7 +102,7 @@ fn rejects_unseen_challenger_and_duplicate_history() {
     let mut v = report();
     let item = v["history"][0].clone();
     v["history"].as_array_mut().unwrap().push(item);
-    v["evaluated_workflows"] = json!(2);
+    v["evaluated_workflows"] = json!(3);
     assert!(validate(&request(), &v).is_err());
 }
 
@@ -122,4 +122,64 @@ async fn unavailable_engine_does_not_fallback() {
         "/bin/false".into(), dir.path().into(), Duration::from_secs(2),
     ).unwrap();
     assert!(adapter.run("tenant-a", request()).await.is_err());
+}
+
+#[test]
+fn rejects_challenger_that_is_not_best_training_workflow() {
+    let mut v = report();
+    v["history"][0]["training"][0][0] = json!(1.0);
+    assert!(validate(&request(), &v).is_err());
+}
+
+#[test]
+fn tie_break_matches_upstream_operator_lexical_order() {
+    let mut v = report();
+    v["history"][0]["training"] = v["history"][1]["training"].clone();
+    assert!(validate(&request(), &v).is_err());
+    v["challenger"] = v["history"][0]["workflow"].clone();
+    v["selected"] = v["challenger"].clone();
+    assert!(validate(&request(), &v).unwrap());
+}
+
+#[test]
+fn accepts_failed_holdout_as_rejection_only() {
+    let mut v = report();
+    v["validation_challenger"][0][1] = json!(-1.0);
+    assert!(validate(&request(), &v).is_err());
+    v["promoted"] = json!(false);
+    v["selected"] = Value::Null;
+    assert!(!validate(&request(), &v).unwrap());
+}
+
+#[test]
+fn rejects_impossible_history_and_fractional_credit() {
+    let mut v = report();
+    v["history"][0]["workflow"]["operators"] = json!(["refine"]);
+    assert!(validate(&request(), &v).is_err());
+    let mut v = report();
+    v["history"][1]["training"][0][2] = json!(0.5);
+    assert!(validate(&request(), &v).is_err());
+}
+
+#[test]
+fn rejects_noncanonical_missing_holdout_sentinel() {
+    let mut v = report();
+    v["validation_challenger"][0][1] = json!(-0.5);
+    v["promoted"] = json!(false);
+    v["selected"] = Value::Null;
+    assert!(validate(&request(), &v).is_err());
+}
+
+#[test]
+fn rejects_out_of_order_history() {
+    let mut r = request();
+    r.rounds = 2;
+    let mut v = report();
+    v["total_run_budget_bound"] = json!(12000);
+    v["history"].as_array_mut().unwrap().insert(0, json!({
+        "round":1, "workflow":{"operators":["refine"],"attempts":1},
+        "training":[[0.4,0.5,10],[0.4,0.5,10]]
+    }));
+    v["evaluated_workflows"] = json!(3);
+    assert!(validate(&r, &v).is_err());
 }
