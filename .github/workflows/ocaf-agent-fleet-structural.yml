@@ -8,6 +8,8 @@ on:
       - "scripts/tests/test_validate_agent_fleet_111.py"
       - "scripts/evidence_pipeline.py"
       - "scripts/fleet_evidence_storage.py"
+      - "scripts/fleet_evidence_receipts.py"
+      - "scripts/tests/test_fleet_evidence_receipts.py"
       - "scripts/tests/test_fleet_evidence_storage.py"
       - "scripts/tests/test_evidence_pipeline.py"
       - "scripts/tests/test_fleet_evidence_topology.py"
@@ -24,6 +26,8 @@ on:
       - "scripts/tests/test_validate_agent_fleet_111.py"
       - "scripts/evidence_pipeline.py"
       - "scripts/fleet_evidence_storage.py"
+      - "scripts/fleet_evidence_receipts.py"
+      - "scripts/tests/test_fleet_evidence_receipts.py"
       - "scripts/tests/test_fleet_evidence_storage.py"
       - "scripts/tests/test_evidence_pipeline.py"
       - "scripts/tests/test_fleet_evidence_topology.py"
@@ -63,3 +67,16 @@ jobs:
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_storage.py -v
           python3 -O scripts/evidence_pipeline.py validate --output docs/evidence/FLEET_EVIDENCE_BASELINE_2026-10-21.json
           python3 -O scripts/evidence_pipeline.py validate --output docs/evidence/FLEET_EVIDENCE_BASELINE_2026-10-22.json
+
+      - name: Install Ed25519 verifier dependency if absent
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python3 -c 'import cryptography' >/dev/null 2>&1; then
+            sudo -n apt-get update -qq
+            sudo -n DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-cryptography
+          fi
+      - name: Test signed fleet receipt admission
+        run: |
+          python3 -m py_compile scripts/fleet_evidence_receipts.py scripts/tests/test_fleet_evidence_receipts.py
+          python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_receipts.py -v
