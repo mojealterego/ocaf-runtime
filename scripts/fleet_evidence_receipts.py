@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local Ed25519 fleet receipt admission; not execution or artifact verification."""
+"""Local Ed25519 fleet receipt and optional byte admission; not execution proof."""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,9 @@ import sqlite3
 import stat
 import sys
 import time
+from typing import Callable
+
+from fleet_evidence_storage import verify_artifact
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -20,6 +23,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 DOMAIN = b'OCAF-FLEET-RECEIPT-V1\0'
 MAX_BYTES = 65536
 MAX_TTL = 86400
+MAX_LOG_BYTES = 64 * 1024 * 1024
 FIELDS = set('schema tenant fleet signer receipt_id component source_commit artifact_digest build_log_digest test_log_digest build_result test_result issued_at expires_at'.split())
 
 
@@ -112,7 +116,7 @@ def initialize(path: Path, policy: dict) -> None:
         os.close(directory)
 
 
-def admit(path: Path, policy: dict, envelope: dict, *, component: str, source_commit: str, now: int) -> dict:
+def _verify(policy: dict, envelope: dict, *, component: str, source_commit: str, now: int) -> tuple[str, bytes]:
     fingerprint = _policy(policy)
     if not isinstance(envelope, dict) or set(envelope) != {'payload', 'signature'}:
         raise ValueError('invalid receipt envelope')
@@ -135,31 +139,74 @@ def admit(path: Path, policy: dict, envelope: dict, *, component: str, source_co
         Ed25519PublicKey.from_public_bytes(bytes.fromhex(policy['keys'][p['signer']])).verify(bytes.fromhex(signature), DOMAIN + _canonical(p))
     except (InvalidSignature, ValueError) as exc:
         raise ValueError('receipt signature rejected') from exc
-    raw = _canonical(envelope)
+    return fingerprint, _canonical(envelope)
+
+
+def _persist(path: Path, fingerprint: str, raw: bytes, now: int,
+             sizes: tuple[int, int, int] | None = None) -> dict:
+    p = decode_document(raw)['payload']
     try:
         with closing(_connect(path)) as db, db:
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT id, fingerprint FROM trust').fetchall() != [(1, fingerprint)]:
                 raise ValueError('receipt ledger trust policy mismatch')
             db.execute('INSERT INTO receipts VALUES (?, ?, ?)', (p['receipt_id'], raw, now))
+            if sizes is not None:
+                db.execute('CREATE TABLE IF NOT EXISTS verified_files ('
+                           'id TEXT PRIMARY KEY NOT NULL REFERENCES receipts(id), '
+                           'artifact_bytes INTEGER NOT NULL CHECK(artifact_bytes >= 0), '
+                           'build_log_bytes INTEGER NOT NULL CHECK(build_log_bytes >= 0), '
+                           'test_log_bytes INTEGER NOT NULL CHECK(test_log_bytes >= 0))')
+                db.execute('INSERT INTO verified_files (id, artifact_bytes, build_log_bytes, test_log_bytes) VALUES (?, ?, ?, ?)',
+                           (p['receipt_id'], *sizes))
     except sqlite3.IntegrityError as exc:
         raise ValueError('receipt replay or ledger constraint rejected') from exc
     except sqlite3.Error as exc:
         raise ValueError('receipt ledger unavailable') from exc
-    return {'status': 'PASS_SIGNED_RECEIPT_ONLY', 'component': component, 'receipt_id': p['receipt_id'], 'receipt_sha256': hashlib.sha256(raw).hexdigest()}
+    return {'status': 'PASS_SIGNED_RECEIPT_ONLY' if sizes is None else 'PASS_SIGNED_RECEIPT_AND_BYTES_ONLY',
+            'component': p['component'], 'receipt_id': p['receipt_id'],
+            'receipt_sha256': hashlib.sha256(raw).hexdigest()}
+
+
+def admit(path: Path, policy: dict, envelope: dict, *, component: str, source_commit: str, now: int) -> dict:
+    fingerprint, raw = _verify(policy, envelope, component=component, source_commit=source_commit, now=now)
+    return _persist(path, fingerprint, raw, now)
+
+
+def admit_files(path: Path, policy: dict, envelope: dict, *, component: str, source_commit: str,
+                artifact: Path, build_log: Path, test_log: Path,
+                clock: Callable[[], int] = lambda: int(time.time())) -> dict:
+    """Verify signed claims, then actual bytes, then atomically admit both records."""
+    started = clock()
+    fingerprint, raw = _verify(policy, envelope, component=component, source_commit=source_commit, now=started)
+    p = decode_document(raw)['payload']
+    sizes = (verify_artifact(artifact, p['artifact_digest']),
+             verify_artifact(build_log, p['build_log_digest'], max_bytes=MAX_LOG_BYTES),
+             verify_artifact(test_log, p['test_log_digest'], max_bytes=MAX_LOG_BYTES))
+    now = clock()
+    if type(now) is not int or not started <= now < p['expires_at']:
+        raise ValueError('receipt time window rejected after byte verification')
+    return _persist(path, fingerprint, raw, now, sizes)
+
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=('init', 'admit'))
+    parser.add_argument('command', choices=('init', 'admit', 'admit-files'))
     parser.add_argument('--db', type=Path, required=True)
     parser.add_argument('--policy', type=Path, required=True)
     parser.add_argument('--receipt', type=Path)
     parser.add_argument('--component')
     parser.add_argument('--source-commit')
+    parser.add_argument('--artifact', type=Path)
+    parser.add_argument('--build-log', type=Path)
+    parser.add_argument('--test-log', type=Path)
     args = parser.parse_args()
+    files = (args.artifact, args.build_log, args.test_log)
     try:
         policy = _read(args.policy)
+        if args.command != 'admit-files' and any(x is not None for x in files):
+            raise ValueError('file arguments require admit-files')
         if args.command == 'init':
             if any(x is not None for x in (args.receipt, args.component, args.source_commit)):
                 raise ValueError('init does not accept receipt arguments')
@@ -168,7 +215,16 @@ def main():
         else:
             if any(x is None for x in (args.receipt, args.component, args.source_commit)):
                 raise ValueError('admit requires receipt, component and source commit')
-            result = admit(args.db, policy, _read(args.receipt), component=args.component, source_commit=args.source_commit, now=int(time.time()))
+            envelope = _read(args.receipt)
+            if args.command == 'admit-files':
+                if any(x is None for x in files):
+                    raise ValueError('admit-files requires artifact and both logs')
+                result = admit_files(args.db, policy, envelope, component=args.component,
+                                     source_commit=args.source_commit, artifact=args.artifact,
+                                     build_log=args.build_log, test_log=args.test_log)
+            else:
+                result = admit(args.db, policy, envelope, component=args.component,
+                               source_commit=args.source_commit, now=int(time.time()))
         print(json.dumps(result))
     except (OSError, ValueError, RecursionError, sqlite3.Error) as exc:
         print(f'fleet_evidence_receipts: {exc}', file=sys.stderr)
