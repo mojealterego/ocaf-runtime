@@ -14,6 +14,8 @@ on:
       - "scripts/tests/test_fleet_evidence_deadline.py"
       - "scripts/tests/test_fleet_evidence_cas.py"
       - "scripts/fleet_evidence_cas_audit.py"
+      - "scripts/fleet_evidence_recovery.py"
+      - "scripts/tests/test_fleet_evidence_recovery.py"
       - "scripts/tests/test_fleet_evidence_cas_audit.py"
       - "scripts/tests/test_fleet_evidence_storage.py"
       - "scripts/tests/test_evidence_pipeline.py"
@@ -37,6 +39,8 @@ on:
       - "scripts/tests/test_fleet_evidence_deadline.py"
       - "scripts/tests/test_fleet_evidence_cas.py"
       - "scripts/fleet_evidence_cas_audit.py"
+      - "scripts/fleet_evidence_recovery.py"
+      - "scripts/tests/test_fleet_evidence_recovery.py"
       - "scripts/tests/test_fleet_evidence_cas_audit.py"
       - "scripts/tests/test_fleet_evidence_storage.py"
       - "scripts/tests/test_evidence_pipeline.py"
@@ -88,9 +92,10 @@ jobs:
           fi
       - name: Test signed fleet receipt admission
         run: |
-          python3 -m py_compile scripts/fleet_evidence_receipts.py scripts/tests/test_fleet_evidence_receipts.py scripts/tests/test_fleet_evidence_bundle.py scripts/tests/test_fleet_evidence_deadline.py scripts/tests/test_fleet_evidence_cas.py scripts/fleet_evidence_cas_audit.py scripts/tests/test_fleet_evidence_cas_audit.py
+          python3 -m py_compile scripts/fleet_evidence_receipts.py scripts/tests/test_fleet_evidence_receipts.py scripts/tests/test_fleet_evidence_bundle.py scripts/tests/test_fleet_evidence_deadline.py scripts/tests/test_fleet_evidence_cas.py scripts/fleet_evidence_cas_audit.py scripts/tests/test_fleet_evidence_cas_audit.py scripts/fleet_evidence_recovery.py scripts/tests/test_fleet_evidence_recovery.py
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_receipts.py -v
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_bundle.py -v
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_deadline.py -v
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_cas.py -v
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_cas_audit.py -v
+          python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_recovery.py -v
