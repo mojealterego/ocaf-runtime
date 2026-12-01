@@ -1,0 +1,13 @@
+# Fleet evidence deadline fencing inside SQLite writer admission
+
+Base 42e2094ae8fce57e22f1aa237c2f20532711fcd0. TESTED_LOCAL_PARTIAL. No agent execution, certification or release acceptance.
+
+The previous implementation validated receipt lifetime before acquiring the SQLite writer lock. The new implementation obtains an updated integer Unix timestamp after BEGIN IMMEDIATE and the pinned-trust check, before inserting the receipt. It rejects expiry or clock regression and records the transaction admission timestamp. Both live CLI commands use a live clock; the legacy Python admit(now=...) API still supports a fixed timestamp for deterministic labs. No schema migration, key rotation, archive or OM Engine integration added.
+
+Verified local environment: Linux, Python 3.13.5, cryptography 46.0.4, SQLite 3.46.1. Complete original receipt and storage modules reconstructed and Git hashes verified: 0fa227a47eb7ff924cfc672bc6dd4741ec2dada8 and 1e400ed2df37331d24c94103e81c477c25231fbb. Tested modified receipt source Git blob 2ce2c007995e83ee2f287ac4e380d541099efa75 and new test blob 9eea87489b2b1f548a124940dd840fd92a9498a7.
+- python -m unittest discover -s scripts/tests -p test_fleet_evidence_deadline.py -v: RED exit 1, five methods, six failure reports (including dependent subtests) and one error; log SHA-256 875312bf52bb69866b49fbba130c21b09d4e4cf3c764cc1a510c87b51184e137.
+- Same command GREEN 5/5 PASS, exit 0; log SHA-256 c73719a56901bb41c780e2947b3278233b3bd34eb073cd20bbb7900e42e02d58.
+- python -O -m unittest discover -s scripts/tests -p test_fleet_evidence_deadline.py -v: 5/5 PASS, exit 0; log SHA-256 23b1b3cb6b14e8be7d7d15bbfe09eff1700aae7c6fc3acb9f29dc7df3fb8e6cf.
+- python -m py_compile scripts/fleet_evidence_receipts.py scripts/fleet_evidence_storage.py scripts/tests/test_fleet_evidence_deadline.py: exit 0.
+
+Real SQLite competing writer connections, actual Ed25519, actual fixture files; deterministic injected clock and trace synchronization. Rejecting admission rolls back transaction without consuming receipt ID. Timestamp is sampled after writer lock and before INSERT, not at durable commit. A later commit delay can still cross expiry; this is not a hard commit-time deadline. Fixed-clock direct Python callers must not use that compatibility mode for live admission. No end-to-end CLI run in this session, no previous suite or full repository regression, no Rust compiler and git clone blocked by DNS. No manually dispatched CI, no production deployment. Immutable artifact retention and downstream integration remain open. No canonical acceptance status elevated.

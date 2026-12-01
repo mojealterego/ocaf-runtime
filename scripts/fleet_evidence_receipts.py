@@ -143,13 +143,19 @@ def _verify(policy: dict, envelope: dict, *, component: str, source_commit: str,
 
 
 def _persist(path: Path, fingerprint: str, raw: bytes, now: int,
-             sizes: tuple[int, int, int] | None = None) -> dict:
+             sizes: tuple[int, int, int] | None = None, *,
+             clock: Callable[[], int] | None = None) -> dict:
     p = decode_document(raw)['payload']
     try:
         with closing(_connect(path)) as db, db:
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT id, fingerprint FROM trust').fetchall() != [(1, fingerprint)]:
                 raise ValueError('receipt ledger trust policy mismatch')
+            if clock is not None:
+                current = clock()
+                if type(current) is not int or not now <= current < p['expires_at']:
+                    raise ValueError('receipt time window rejected after writer lock')
+                now = current
             db.execute('INSERT INTO receipts VALUES (?, ?, ?)', (p['receipt_id'], raw, now))
             if sizes is not None:
                 db.execute('CREATE TABLE IF NOT EXISTS verified_files ('
@@ -168,9 +174,11 @@ def _persist(path: Path, fingerprint: str, raw: bytes, now: int,
             'receipt_sha256': hashlib.sha256(raw).hexdigest()}
 
 
-def admit(path: Path, policy: dict, envelope: dict, *, component: str, source_commit: str, now: int) -> dict:
+def admit(path: Path, policy: dict, envelope: dict, *, component: str, source_commit: str, now: int,
+          clock: Callable[[], int] | None = None) -> dict:
+    """Use a live clock for admission; explicit fixed now remains a legacy lab API."""
     fingerprint, raw = _verify(policy, envelope, component=component, source_commit=source_commit, now=now)
-    return _persist(path, fingerprint, raw, now)
+    return _persist(path, fingerprint, raw, now, clock=clock)
 
 
 def admit_files(path: Path, policy: dict, envelope: dict, *, component: str, source_commit: str,
@@ -186,7 +194,7 @@ def admit_files(path: Path, policy: dict, envelope: dict, *, component: str, sou
     now = clock()
     if type(now) is not int or not started <= now < p['expires_at']:
         raise ValueError('receipt time window rejected after byte verification')
-    return _persist(path, fingerprint, raw, now, sizes)
+    return _persist(path, fingerprint, raw, now, sizes, clock=clock)
 
 
 
@@ -224,7 +232,8 @@ def main():
                                      build_log=args.build_log, test_log=args.test_log)
             else:
                 result = admit(args.db, policy, envelope, component=args.component,
-                               source_commit=args.source_commit, now=int(time.time()))
+                               source_commit=args.source_commit, now=int(time.time()),
+                               clock=lambda: int(time.time()))
         print(json.dumps(result))
     except (OSError, ValueError, RecursionError, sqlite3.Error) as exc:
         print(f'fleet_evidence_receipts: {exc}', file=sys.stderr)
