@@ -30,3 +30,7 @@ Rust module `src/omega_x_evolution.rs` invokes the upstream `python -I -m omega_
 ## Increment 1.1 — upstream report consistency hardening (2026-11-30)
 
 Verified against the pinned `omega_x_evolution/meta.py` and `engine.py` contracts: history must retain the initial sample/ratio workflows, round order and per-round bounds; reported challenger must be maximal under the original six-part training ranking (including Python lexical operator order). Integral synthetic credits are enforced. The upstream missing-holdout sentinel -1 is accepted only as a non-promotable validation result; other negative values are rejected. Six additional Rust tests cover the changes. Local deterministic Python engineering model compared 20,000 ranking pairs, 20,000 promotion cases and all 25 single-operator lexical pairs against the upstream predicates (4 tests passed); this is not execution of Rust or the full OMEGA-X engine. Native compilation and red/green were not available; previous GitHub CI logs returned 404 and no job steps. No release admission change. Stage 1 remains open; do not activate agents or claim native PASS.
+
+## Increment 1.2 — offline source provisioning
+
+See [local provisioning and scoped evidence](../audits/OMEGA_X_OFFLINE_PROVISIONING_2026_12_01.md). Actual source lock: 179 modules and LICENSE. 7 local fixture tests; native compilation and upstream runtime remain unverified. No release authorization changes.
