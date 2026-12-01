@@ -16,6 +16,7 @@ import time
 from typing import Callable
 
 from fleet_evidence_storage import archive_artifact, verify_artifact
+from fleet_evidence_checkpoint import verify_checkpoint_transaction
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -145,13 +146,16 @@ def _verify(policy: dict, envelope: dict, *, component: str, source_commit: str,
 def _persist(path: Path, fingerprint: str, raw: bytes, now: int,
              sizes: tuple[int, int, int] | None = None, *,
              clock: Callable[[], int] | None = None,
-             cas_dir: Path | None = None) -> dict:
+             cas_dir: Path | None = None,
+             anchor: tuple[Path, str] | None = None) -> dict:
     p = decode_document(raw)['payload']
     try:
         with closing(_connect(path)) as db, db:
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT id, fingerprint FROM trust').fetchall() != [(1, fingerprint)]:
                 raise ValueError('receipt ledger trust policy mismatch')
+            if anchor is not None:
+                verify_checkpoint_transaction(db, *anchor, fingerprint)
             if clock is not None:
                 current = clock()
                 if type(current) is not int or not now <= current < p['expires_at']:
@@ -172,6 +176,8 @@ def _persist(path: Path, fingerprint: str, raw: bytes, now: int,
                            'store_path TEXT NOT NULL)')
                 db.execute('INSERT INTO retained_files VALUES (?, ?)',
                            (p['receipt_id'], str(cas_dir.absolute())))
+            if anchor is not None:
+                verify_checkpoint_transaction(db, *anchor, fingerprint)
     except sqlite3.IntegrityError as exc:
         raise ValueError('receipt replay or ledger constraint rejected') from exc
     except sqlite3.Error as exc:
@@ -179,20 +185,23 @@ def _persist(path: Path, fingerprint: str, raw: bytes, now: int,
     return {'status': ('PASS_SIGNED_RECEIPT_AND_CAS_ONLY' if cas_dir is not None else
                        'PASS_SIGNED_RECEIPT_ONLY' if sizes is None else 'PASS_SIGNED_RECEIPT_AND_BYTES_ONLY'),
             'component': p['component'], 'receipt_id': p['receipt_id'],
-            'receipt_sha256': hashlib.sha256(raw).hexdigest()}
+            'receipt_sha256': hashlib.sha256(raw).hexdigest(),
+            **({'checkpoint_status': 'PASS_CHECKPOINT_EXTENSION_ONLY'} if anchor is not None else {})}
 
 
 def admit(path: Path, policy: dict, envelope: dict, *, component: str, source_commit: str, now: int,
-          clock: Callable[[], int] | None = None) -> dict:
+          clock: Callable[[], int] | None = None,
+          anchor: tuple[Path, str] | None = None) -> dict:
     """Use a live clock for admission; explicit fixed now remains a legacy lab API."""
     fingerprint, raw = _verify(policy, envelope, component=component, source_commit=source_commit, now=now)
-    return _persist(path, fingerprint, raw, now, clock=clock)
+    return _persist(path, fingerprint, raw, now, clock=clock, anchor=anchor)
 
 
 def admit_files(path: Path, policy: dict, envelope: dict, *, component: str, source_commit: str,
                 artifact: Path, build_log: Path, test_log: Path,
                 clock: Callable[[], int] = lambda: int(time.time()),
-                cas_dir: Path | None = None) -> dict:
+                cas_dir: Path | None = None,
+                anchor: tuple[Path, str] | None = None) -> dict:
     """Verify signed claims, then actual bytes, then atomically admit both records."""
     started = clock()
     fingerprint, raw = _verify(policy, envelope, component=component, source_commit=source_commit, now=started)
@@ -208,7 +217,7 @@ def admit_files(path: Path, policy: dict, envelope: dict, *, component: str, sou
     now = clock()
     if type(now) is not int or not started <= now < p['expires_at']:
         raise ValueError('receipt time window rejected after byte verification')
-    return _persist(path, fingerprint, raw, now, sizes, clock=clock, cas_dir=cas_dir)
+    return _persist(path, fingerprint, raw, now, sizes, clock=clock, cas_dir=cas_dir, anchor=anchor)
 
 
 
@@ -224,9 +233,16 @@ def main():
     parser.add_argument('--build-log', type=Path)
     parser.add_argument('--test-log', type=Path)
     parser.add_argument('--cas-dir', type=Path)
+    parser.add_argument('--checkpoint', type=Path)
+    parser.add_argument('--checkpoint-sha256')
     args = parser.parse_args()
     files = (args.artifact, args.build_log, args.test_log)
     try:
+        if (args.checkpoint is None) != (args.checkpoint_sha256 is None):
+            raise ValueError('checkpoint and independently trusted digest must be supplied together')
+        anchor = (args.checkpoint, args.checkpoint_sha256) if args.checkpoint is not None else None
+        if args.command == 'init' and anchor is not None:
+            raise ValueError('init does not accept checkpoint arguments')
         policy = _read(args.policy)
         if args.command != 'admit-files' and any(x is not None for x in (*files, args.cas_dir)):
             raise ValueError('file arguments require admit-files')
@@ -244,11 +260,12 @@ def main():
                     raise ValueError('admit-files requires artifact and both logs')
                 result = admit_files(args.db, policy, envelope, component=args.component,
                                      source_commit=args.source_commit, artifact=args.artifact,
-                                     build_log=args.build_log, test_log=args.test_log, cas_dir=args.cas_dir)
+                                     build_log=args.build_log, test_log=args.test_log, cas_dir=args.cas_dir,
+                                     anchor=anchor)
             else:
                 result = admit(args.db, policy, envelope, component=args.component,
                                source_commit=args.source_commit, now=int(time.time()),
-                               clock=lambda: int(time.time()))
+                               clock=lambda: int(time.time()), anchor=anchor)
         print(json.dumps(result))
     except (OSError, ValueError, RecursionError, sqlite3.Error) as exc:
         print(f'fleet_evidence_receipts: {exc}', file=sys.stderr)
