@@ -12,6 +12,7 @@ on:
       - "scripts/tests/test_fleet_evidence_receipts.py"
       - "scripts/tests/test_fleet_evidence_bundle.py"
       - "scripts/tests/test_fleet_evidence_deadline.py"
+      - "scripts/tests/test_fleet_evidence_cas.py"
       - "scripts/tests/test_fleet_evidence_storage.py"
       - "scripts/tests/test_evidence_pipeline.py"
       - "scripts/tests/test_fleet_evidence_topology.py"
@@ -32,6 +33,7 @@ on:
       - "scripts/tests/test_fleet_evidence_receipts.py"
       - "scripts/tests/test_fleet_evidence_bundle.py"
       - "scripts/tests/test_fleet_evidence_deadline.py"
+      - "scripts/tests/test_fleet_evidence_cas.py"
       - "scripts/tests/test_fleet_evidence_storage.py"
       - "scripts/tests/test_evidence_pipeline.py"
       - "scripts/tests/test_fleet_evidence_topology.py"
@@ -82,7 +84,8 @@ jobs:
           fi
       - name: Test signed fleet receipt admission
         run: |
-          python3 -m py_compile scripts/fleet_evidence_receipts.py scripts/tests/test_fleet_evidence_receipts.py scripts/tests/test_fleet_evidence_bundle.py scripts/tests/test_fleet_evidence_deadline.py
+          python3 -m py_compile scripts/fleet_evidence_receipts.py scripts/tests/test_fleet_evidence_receipts.py scripts/tests/test_fleet_evidence_bundle.py scripts/tests/test_fleet_evidence_deadline.py scripts/tests/test_fleet_evidence_cas.py
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_receipts.py -v
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_bundle.py -v
           python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_deadline.py -v
+          python3 -O -m unittest discover -s scripts/tests -p test_fleet_evidence_cas.py -v

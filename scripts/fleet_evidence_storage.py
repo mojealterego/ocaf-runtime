@@ -120,6 +120,62 @@ def verify_artifact(path: Path, expected: str, *, max_bytes: int = MAX_ARTIFACT_
     return size
 
 
+def archive_artifact(source: Path, archive_dir: Path, expected: str, *,
+                     max_bytes: int = MAX_ARTIFACT_BYTES) -> int:
+    """Stream a verified copy to a non-overwriting local CAS object."""
+    if not isinstance(expected, str) or re.fullmatch(r'sha256:[0-9a-f]{64}', expected) is None:
+        raise ValueError('invalid expected SHA-256 digest')
+    if type(max_bytes) is not int or max_bytes < 0:
+        raise ValueError('invalid byte limit')
+    directory = os.open(archive_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    name = expected.replace(':', '-')
+    temporary = f'.artifact-{secrets.token_hex(16)}.tmp'
+    created = False
+    try:
+        fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, 'rb') as stream:
+            before = os.fstat(stream.fileno())
+            if not stat.S_ISREG(before.st_mode) or before.st_size > max_bytes:
+                raise ValueError('invalid artifact type or size')
+            fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                         0o600, dir_fd=directory)
+            created = True
+            digest = hashlib.sha256()
+            size = 0
+            with os.fdopen(fd, 'wb') as target:
+                while block := stream.read(min(BLOCK_BYTES, max_bytes - size + 1)):
+                    size += len(block)
+                    if size > max_bytes:
+                        raise ValueError('file exceeds byte limit')
+                    digest.update(block)
+                    target.write(block)
+                after = os.fstat(stream.fileno())
+                if _identity(before) != _identity(after) or size != after.st_size:
+                    raise ValueError('file changed during read')
+                if f'sha256:{digest.hexdigest()}' != expected:
+                    raise ValueError('artifact SHA-256 mismatch')
+                target.flush()
+                os.fchmod(target.fileno(), 0o400)
+                os.fsync(target.fileno())
+        try:
+            os.link(temporary, name, src_dir_fd=directory, dst_dir_fd=directory,
+                    follow_symlinks=False)
+        except FileExistsError:
+            actual, existing_size, _ = _read_regular(name, max_bytes, dir_fd=directory)
+            if f'sha256:{actual}' != expected or existing_size != size:
+                raise ValueError('existing CAS object is corrupt')
+        os.unlink(temporary, dir_fd=directory)
+        created = False
+        os.fsync(directory)
+        return size
+    finally:
+        try:
+            if created:
+                os.unlink(temporary, dir_fd=directory)
+        finally:
+            os.close(directory)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)

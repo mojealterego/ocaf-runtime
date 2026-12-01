@@ -15,7 +15,7 @@ import sys
 import time
 from typing import Callable
 
-from fleet_evidence_storage import verify_artifact
+from fleet_evidence_storage import archive_artifact, verify_artifact
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -144,7 +144,8 @@ def _verify(policy: dict, envelope: dict, *, component: str, source_commit: str,
 
 def _persist(path: Path, fingerprint: str, raw: bytes, now: int,
              sizes: tuple[int, int, int] | None = None, *,
-             clock: Callable[[], int] | None = None) -> dict:
+             clock: Callable[[], int] | None = None,
+             cas_dir: Path | None = None) -> dict:
     p = decode_document(raw)['payload']
     try:
         with closing(_connect(path)) as db, db:
@@ -165,11 +166,18 @@ def _persist(path: Path, fingerprint: str, raw: bytes, now: int,
                            'test_log_bytes INTEGER NOT NULL CHECK(test_log_bytes >= 0))')
                 db.execute('INSERT INTO verified_files (id, artifact_bytes, build_log_bytes, test_log_bytes) VALUES (?, ?, ?, ?)',
                            (p['receipt_id'], *sizes))
+            if cas_dir is not None:
+                db.execute('CREATE TABLE IF NOT EXISTS retained_files ('
+                           'id TEXT PRIMARY KEY NOT NULL REFERENCES verified_files(id), '
+                           'store_path TEXT NOT NULL)')
+                db.execute('INSERT INTO retained_files VALUES (?, ?)',
+                           (p['receipt_id'], str(cas_dir.absolute())))
     except sqlite3.IntegrityError as exc:
         raise ValueError('receipt replay or ledger constraint rejected') from exc
     except sqlite3.Error as exc:
         raise ValueError('receipt ledger unavailable') from exc
-    return {'status': 'PASS_SIGNED_RECEIPT_ONLY' if sizes is None else 'PASS_SIGNED_RECEIPT_AND_BYTES_ONLY',
+    return {'status': ('PASS_SIGNED_RECEIPT_AND_CAS_ONLY' if cas_dir is not None else
+                       'PASS_SIGNED_RECEIPT_ONLY' if sizes is None else 'PASS_SIGNED_RECEIPT_AND_BYTES_ONLY'),
             'component': p['component'], 'receipt_id': p['receipt_id'],
             'receipt_sha256': hashlib.sha256(raw).hexdigest()}
 
@@ -183,18 +191,24 @@ def admit(path: Path, policy: dict, envelope: dict, *, component: str, source_co
 
 def admit_files(path: Path, policy: dict, envelope: dict, *, component: str, source_commit: str,
                 artifact: Path, build_log: Path, test_log: Path,
-                clock: Callable[[], int] = lambda: int(time.time())) -> dict:
+                clock: Callable[[], int] = lambda: int(time.time()),
+                cas_dir: Path | None = None) -> dict:
     """Verify signed claims, then actual bytes, then atomically admit both records."""
     started = clock()
     fingerprint, raw = _verify(policy, envelope, component=component, source_commit=source_commit, now=started)
     p = decode_document(raw)['payload']
-    sizes = (verify_artifact(artifact, p['artifact_digest']),
-             verify_artifact(build_log, p['build_log_digest'], max_bytes=MAX_LOG_BYTES),
-             verify_artifact(test_log, p['test_log_digest'], max_bytes=MAX_LOG_BYTES))
+    if cas_dir is None:
+        sizes = (verify_artifact(artifact, p['artifact_digest']),
+                 verify_artifact(build_log, p['build_log_digest'], max_bytes=MAX_LOG_BYTES),
+                 verify_artifact(test_log, p['test_log_digest'], max_bytes=MAX_LOG_BYTES))
+    else:
+        sizes = (archive_artifact(artifact, cas_dir, p['artifact_digest']),
+                 archive_artifact(build_log, cas_dir, p['build_log_digest'], max_bytes=MAX_LOG_BYTES),
+                 archive_artifact(test_log, cas_dir, p['test_log_digest'], max_bytes=MAX_LOG_BYTES))
     now = clock()
     if type(now) is not int or not started <= now < p['expires_at']:
         raise ValueError('receipt time window rejected after byte verification')
-    return _persist(path, fingerprint, raw, now, sizes, clock=clock)
+    return _persist(path, fingerprint, raw, now, sizes, clock=clock, cas_dir=cas_dir)
 
 
 
@@ -209,11 +223,12 @@ def main():
     parser.add_argument('--artifact', type=Path)
     parser.add_argument('--build-log', type=Path)
     parser.add_argument('--test-log', type=Path)
+    parser.add_argument('--cas-dir', type=Path)
     args = parser.parse_args()
     files = (args.artifact, args.build_log, args.test_log)
     try:
         policy = _read(args.policy)
-        if args.command != 'admit-files' and any(x is not None for x in files):
+        if args.command != 'admit-files' and any(x is not None for x in (*files, args.cas_dir)):
             raise ValueError('file arguments require admit-files')
         if args.command == 'init':
             if any(x is not None for x in (args.receipt, args.component, args.source_commit)):
@@ -229,7 +244,7 @@ def main():
                     raise ValueError('admit-files requires artifact and both logs')
                 result = admit_files(args.db, policy, envelope, component=args.component,
                                      source_commit=args.source_commit, artifact=args.artifact,
-                                     build_log=args.build_log, test_log=args.test_log)
+                                     build_log=args.build_log, test_log=args.test_log, cas_dir=args.cas_dir)
             else:
                 result = admit(args.db, policy, envelope, component=args.component,
                                source_commit=args.source_commit, now=int(time.time()),
