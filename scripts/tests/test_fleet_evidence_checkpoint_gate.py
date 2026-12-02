@@ -77,6 +77,13 @@ class CheckpointGateTests(unittest.TestCase):
             self.admit('02' * 16, anchor=self.anchor)
         self.assertEqual(self.ids(), ['01' * 16])
 
+    def test_wrong_trust_anchor_rejects_without_insertion(self):
+        wrong = (self.anchor[0], 'sha256:' + '0' * 64)
+        with self.assertRaisesRegex(ValueError, 'digest'):
+            self.admit('02' * 16, anchor=wrong)
+        self.assertEqual(self.ids(), ['01' * 16])
+        self.assertEqual(checkpoints.verify_checkpoint(self.db, *self.anchor, self.trust)['new_receipts'], 0)
+
     def test_byte_admission_uses_same_guard(self):
         self.sql('UPDATE receipts SET admitted_at=1051')
         with self.assertRaisesRegex(ValueError, 'rollback'):
