@@ -84,6 +84,20 @@ class CheckpointGateTests(unittest.TestCase):
         self.assertEqual(self.ids(), ['01' * 16])
         self.assertEqual(checkpoints.verify_checkpoint(self.db, *self.anchor, self.trust)['new_receipts'], 0)
 
+    def test_checkpoint_symlink_is_rejected_without_insertion(self):
+        link = self.root / 'anchor-link.json'
+        link.symlink_to(self.checkpoint)
+        with self.assertRaises(OSError):
+            self.admit('02' * 16, anchor=(link, self.anchor[1]))
+        self.assertEqual(self.ids(), ['01' * 16])
+
+    def test_checkpoint_export_does_not_replace_existing_file(self):
+        existing = self.root / 'existing.json'
+        existing.write_bytes(b'preserve-existing-checkpoint')
+        with self.assertRaises(FileExistsError):
+            checkpoints.create_checkpoint(self.db, existing, self.trust)
+        self.assertEqual(existing.read_bytes(), b'preserve-existing-checkpoint')
+
     def test_byte_admission_uses_same_guard(self):
         self.sql('UPDATE receipts SET admitted_at=1051')
         with self.assertRaisesRegex(ValueError, 'rollback'):
