@@ -5,6 +5,7 @@ pub mod builder_http;
 pub mod builder_store;
 pub mod cluster;
 pub mod coordinator;
+pub mod engineering_factory;
 pub mod executor;
 pub mod jobs;
 pub mod metrics;
