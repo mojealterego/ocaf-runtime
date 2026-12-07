@@ -169,6 +169,17 @@ mod tests {
         assert_eq!(edges[0].current_weight, before);
     }
 
+    fn assert_edges_unchanged(actual: &[RoutingGraphEdge], expected: &[RoutingGraphEdge]) {
+        assert_eq!(actual.len(), expected.len());
+        for (left, right) in actual.iter().zip(expected) {
+            assert_eq!(left.source, right.source);
+            assert_eq!(left.target, right.target);
+            assert_eq!(left.latency_cost.to_bits(), right.latency_cost.to_bits());
+            assert_eq!(left.traffic_load.to_bits(), right.traffic_load.to_bits());
+            assert_eq!(left.current_weight.to_bits(), right.current_weight.to_bits());
+        }
+    }
+
     #[test]
     fn invalid_weight_and_load_leave_graph_unchanged() {
         let optimizer = RicciFlowOptimizer::new(0.5).unwrap();
@@ -185,7 +196,7 @@ mod tests {
                 optimizer.compute_ricci_step(&mut edges),
                 Err(RicciError::InvalidEdge)
             );
-            assert_eq!(edges, snapshot);
+            assert_edges_unchanged(&edges, &snapshot);
             let mut edges = vec![
                 edge(),
                 RoutingGraphEdge {
