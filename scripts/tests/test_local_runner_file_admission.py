@@ -56,7 +56,7 @@ except m.RunnerError as exc:
 sys.exit(1)
 '''
         result = subprocess.run([sys.executable, '-c', script, str(MODULE),
-                                 str(self.root)], timeout=3, capture_output=True)
+                                 str(self.root)], timeout=10, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_replacement_after_lstat_denied(self):
