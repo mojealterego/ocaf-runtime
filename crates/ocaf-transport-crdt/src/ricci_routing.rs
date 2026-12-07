@@ -209,7 +209,7 @@ mod tests {
                 optimizer.compute_ricci_step(&mut edges),
                 Err(RicciError::InvalidEdge)
             );
-            assert_eq!(edges, snapshot);
+            assert_edges_unchanged(&edges, &snapshot);
         }
     }
 
