@@ -637,5 +637,57 @@ mod tests {
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
         }
         assert!(load_peers(&path).is_err());
+    } 
+    #[test]
+    fn compiler_peer_requires_exact_tenant_and_every_staging_capability() {
+        let entry: PeerConfig = serde_json::from_value(serde_json::json!({
+            "key_b64": B64.encode([9u8; 32]),
+            "allowed_tools": [
+                "compiler.stage.begin",
+                "compiler.stage.file",
+                "compiler.stage.chunk",
+                "compiler.stage.file.finish",
+                "compiler.stage.finish",
+                "compiler.verify"
+            ],
+            "omas_tenant": "tenant-a"
+        })).unwrap();
+        assert!(validate_compiler_peer_config(
+            "newgpt-android", &entry, Some("newgpt-android"), Some("tenant-a")
+        ).unwrap());
+        assert!(!validate_compiler_peer_config(
+            "another-peer", &entry, Some("newgpt-android"), Some("tenant-a")
+        ).unwrap());
+        assert!(validate_compiler_peer_config(
+            "newgpt-android", &entry, Some("newgpt-android"), Some("tenant-b")
+        ).is_err());
     }
+
+    #[test]
+    fn compiler_peer_without_any_required_operation_is_rejected() {
+        let mut tools = vec![
+            "compiler.stage.begin",
+            "compiler.stage.file",
+            "compiler.stage.chunk",
+            "compiler.stage.file.finish",
+            "compiler.stage.finish",
+            "compiler.verify"
+        ];
+        for missing in tools.clone() {
+            let allowed = tools.iter()
+                .filter(|tool| **tool != missing)
+                .copied()
+                .collect::<Vec<_>>();
+            let entry: PeerConfig = serde_json::from_value(serde_json::json!({
+                "key_b64": B64.encode([10u8; 32]),
+                "allowed_tools": allowed,
+                "omas_tenant": "tenant-a"
+            })).unwrap();
+            assert!(validate_compiler_peer_config(
+                "newgpt-android", &entry, Some("newgpt-android"), Some("tenant-a")
+            ).is_err(), "missing capability {missing} must be rejected");
+        }
+        tools.clear();
+    }
+
 }
