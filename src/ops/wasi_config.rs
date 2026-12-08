@@ -10,7 +10,9 @@ use std::path::{Component, Path, PathBuf};
 
 use anyhow::{bail, Result};
 use openssl::pkey::{Id, PKey};
+use base64::Engine as _;
 
+use crate::executor::compiler::{register_compiler_tools, CompilerConfig};
 use crate::executor::wasi::{PinnedWasmtime, WasmToolExecutor};
 use crate::runtime::OcafRuntime;
 
@@ -111,6 +113,88 @@ mod omas_replay_path_tests {
     }
 }
 
+const COMPILER_REQUIRED_ENV: [&str; 8] = [
+    "OCAF_COMPILER_TENANT_ID",
+    "OCAF_COMPILER_AGENT_ID",
+    "OCAF_COMPILER_TOOLCHAIN_IMAGE",
+    "OCAF_COMPILER_TOOLCHAIN_SHA256",
+    "OCAF_COMPILER_PODMAN_PATH",
+    "OCAF_COMPILER_PODMAN_SHA256",
+    "OCAF_COMPILER_STAGING_ROOT",
+    "OCAF_COMPILER_RECEIPT_KEY_FILE",
+];
+
+fn compiler_bundle_enabled(names: &HashSet<String>) -> Result<bool> {
+    let requested = names.iter().any(|name| name.starts_with("OCAF_COMPILER_"));
+    if !requested {
+        return Ok(false);
+    }
+    for name in names {
+        if name.starts_with("OCAF_COMPILER_")
+            && !COMPILER_REQUIRED_ENV.contains(&name.as_str())
+        {
+            bail!("unknown compiler configuration variable: {name}");
+        }
+    }
+    for required in COMPILER_REQUIRED_ENV {
+        if !names.contains(required) {
+            bail!("incomplete compiler configuration, missing {required}");
+        }
+    }
+    Ok(true)
+}
+
+async fn register_compiler_from_env(
+    runtime: &OcafRuntime,
+    namespace: Option<&str>,
+) -> Result<()> {
+    let tenant_id = required("OCAF_COMPILER_TENANT_ID")?;
+    let agent_id = required("OCAF_COMPILER_AGENT_ID")?;
+    if namespace != Some(tenant_id.as_str())
+        || env::var("OCAF_RPC_INGRESS").as_deref() != Ok("tls-bound")
+        || env::var("OCAF_REQUIRE_PEER_CERT_POP").as_deref() != Ok("1")
+    {
+        bail!("compiler worker requires matching tenant namespace, TLS-bound ingress and certificate PoP");
+    }
+    let encoded_key = read_operator_file(
+        &path("OCAF_COMPILER_RECEIPT_KEY_FILE")?,
+        "OCAF_COMPILER_RECEIPT_KEY_FILE",
+        256,
+    )?;
+    let encoded_key = std::str::from_utf8(&encoded_key)?;
+    let mut receipt_key = base64::engine::general_purpose::STANDARD
+        .decode(encoded_key.trim())
+        .map_err(|_| anyhow::anyhow!("compiler receipt key file must contain Base64"))?;
+    if receipt_key.len() != 32 || receipt_key.iter().all(|byte| *byte == 0) {
+        receipt_key.fill(0);
+        bail!("compiler receipt key must decode to 32 non-zero bytes");
+    }
+    let mut fixed_key = [0u8; 32];
+    fixed_key.copy_from_slice(&receipt_key);
+    receipt_key.fill(0);
+
+    let config = CompilerConfig {
+        tenant_id: tenant_id.clone(),
+        agent_id: agent_id.clone(),
+        authenticated_principal: format!("{tenant_id}:{agent_id}"),
+        toolchain_image: required("OCAF_COMPILER_TOOLCHAIN_IMAGE")?,
+        toolchain_sha256: required("OCAF_COMPILER_TOOLCHAIN_SHA256")?,
+        podman_path: path("OCAF_COMPILER_PODMAN_PATH")?,
+        podman_sha256: required("OCAF_COMPILER_PODMAN_SHA256")?,
+        staging_root: path("OCAF_COMPILER_STAGING_ROOT")?,
+        receipt_key: fixed_key,
+    };
+    register_compiler_tools(config, runtime)
+        .await
+        .map_err(|_| anyhow::anyhow!("compiler worker preflight or registration failed closed"))?;
+    tracing::info!(
+        tenant_id = %tenant_id,
+        agent_id = %agent_id,
+        "source-bound compiler worker registered"
+    );
+    Ok(())
+}
+
 const SIGNED_WASI_REQUIRED_ENV: [&str; 6] = [
     "OCAF_WASI_MANIFEST_FILE",
     "OCAF_WASI_SIGNATURE_FILE",
@@ -201,6 +285,9 @@ pub async fn runtime_from_env() -> Result<OcafRuntime> {
     let config_names: HashSet<String> = env::vars_os()
         .map(|(key, _)| key.to_string_lossy().into_owned())
         .collect();
+    if compiler_bundle_enabled(&config_names)? {
+        register_compiler_from_env(&runtime, namespace.as_deref()).await?;
+    }
     if !signed_wasi_bundle_enabled(&config_names)? {
         return Ok(runtime);
     }
