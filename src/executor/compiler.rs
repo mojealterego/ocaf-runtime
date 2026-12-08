@@ -44,7 +44,6 @@ const MAX_JUNIT_FILE_BYTES: usize = 2 * 1024 * 1024;
 const MAX_JUNIT_TOTAL_BYTES: usize = 8 * 1024 * 1024;
 const MAX_TESTS: u32 = 200_000;
 const VERIFY_TIMEOUT: Duration = Duration::from_secs(15 * 60);
-const MAX_RECEIPT_AGE_SECS: u64 = 24 * 60 * 60;
 const GRADLE_TASK: &str = "android.testDebugUnitTest";
 const GRADLE_ENTRYPOINT: &str = "/opt/gradle/bin/gradle";
 const GRADLE_ARGS: &[&str] = &[
@@ -208,6 +207,7 @@ pub enum CompilerOperation {
 }
 
 impl CompilerOperation {
+    #[cfg(test)]
     fn from_tool_name(name: &str) -> Option<Self> {
         match name {
             "compiler.stage.begin" => Some(Self::Begin),
