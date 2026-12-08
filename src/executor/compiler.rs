@@ -5,8 +5,8 @@
 //! preloaded rootless Podman image. It never accepts a shell command, image,
 //! path, Gradle flag, environment variable or executable from an RPC caller.
 use std::collections::{BTreeMap, HashMap};
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Write};
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::process::Stdio;
@@ -712,7 +712,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
     hex_lower(&Sha256::digest(bytes))
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 struct CompilerReceipt {
     schema_version: u8,
     tenant_id: String,
