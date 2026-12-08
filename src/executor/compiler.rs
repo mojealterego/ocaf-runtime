@@ -1350,3 +1350,138 @@ pub fn validate_compiler_config(config: &CompilerConfig) -> Result<(), ToolError
     }
     Ok(())
 }
+
+
+#[cfg(test)]
+mod compiler_contract_tests {
+    use super::*;
+
+    #[test]
+    fn source_tree_digest_matches_newgpt_v1_golden_vector() {
+        let mut files = BTreeMap::new();
+        files.insert(
+            "README.md".to_owned(),
+            StagedFile {
+                mode_bits: 33188,
+                size_bytes: 8,
+                content_sha256: "da68f54607d5f5644954096ce1597c006c5bb9f2497e07441bf064b81003ef8a".into(),
+                bytes: Vec::new(),
+                complete: true,
+            },
+        );
+        assert_eq!(
+            source_tree_digest(&files).unwrap(),
+            "2689164a5471e0cdf47d712966d4c13f8e165849dead1d88e0e671bfa89e3b57"
+        );
+    }
+
+    #[test]
+    fn source_paths_match_newdex_sensitive_and_internal_policy() {
+        assert!(safe_source_path("README.md"));
+        assert!(safe_source_path(".env.example"));
+        for path in [
+            ".env",
+            ".env.local",
+            ".netrc",
+            ".npmrc",
+            ".pypirc",
+            ".git-credentials",
+            "config/credentials.json",
+            "secrets/token.txt",
+            "id_rsa",
+            "id_ed25519",
+            "client/private.key",
+            "certs/client.pem",
+            "tokens/access.token",
+            "backup/client.p12",
+            ".newdex-recovery/state.json",
+            "src/file.newdex-tmp-123",
+            "src/file.newdex-backup-123",
+            ".git/config",
+            "../escape",
+            "C:/escape",
+            "src\\escape",
+        ] {
+            assert!(!safe_source_path(path), "sensitive path must be rejected: {path}");
+        }
+    }
+
+    #[test]
+    fn compiler_receipt_hmac_matches_newgpt_v1_golden_vector() {
+        let receipt = CompilerReceipt {
+            schema_version: 1,
+            tenant_id: "tenant-a".into(),
+            agent_id: "newgpt-android".into(),
+            task_id: "123e4567-e89b-12d3-a456-426614174000".into(),
+            task_name: "android.testDebugUnitTest".into(),
+            source_commit_sha: "1".repeat(40),
+            source_tree_sha256: "2".repeat(64),
+            source_file_count: 1,
+            source_total_bytes: 3,
+            toolchain_image_sha256: "3".repeat(64),
+            exit_code: 0,
+            tests_run: 5,
+            tests_failed: 0,
+            tests_errors: 0,
+            tests_skipped: 0,
+            output_sha256: "4".repeat(64),
+            elapsed_ms: 42_000,
+            completed_unix_secs: 1_796_731_200,
+        };
+        let mut mac = HmacSha256::new_from_slice(&(1u8..=32).collect::<Vec<_>>()).unwrap();
+        mac.update(&receipt.canonical_payload().unwrap());
+        assert_eq!(
+            hex_lower(&mac.finalize().into_bytes()),
+            "4f66bad815b2d33f6b4bae1d7aed313291d7fa81f3ce5c3cbde3383fd721c2fd"
+        );
+    }
+
+    #[test]
+    fn compiler_request_rejects_noncanonical_task_and_source_identifiers() {
+        let valid = VerificationRequest {
+            schema_version: 1,
+            task_id: "123e4567-e89b-12d3-a456-426614174000".into(),
+            task_name: GRADLE_TASK.into(),
+            source_commit_sha: "1".repeat(40),
+            source_tree_sha256: "2".repeat(64),
+            source_file_count: 2,
+            source_total_bytes: 3_000,
+        };
+        assert!(valid.validate().is_ok());
+        let mut invalid = valid.clone();
+        invalid.task_name = "android.assembleRelease".into();
+        assert!(invalid.validate().is_err());
+        let mut invalid = valid.clone();
+        invalid.source_tree_sha256 = "A".repeat(64);
+        assert!(invalid.validate().is_err());
+        let mut invalid = valid;
+        invalid.task_id = "123E4567-E89B-12D3-A456-426614174000".into();
+        assert!(invalid.validate().is_err());
+    }
+
+    #[test]
+    fn compiler_operation_names_are_closed_and_exact() {
+        assert!(CompilerOperation::from_tool_name("compiler.verify").is_some());
+        assert!(CompilerOperation::from_tool_name("compiler.stage.chunk").is_some());
+        assert!(CompilerOperation::from_tool_name("compiler.shell").is_none());
+        assert!(CompilerOperation::from_tool_name("compiler.stage.exec").is_none());
+    }
+
+    #[test]
+    fn compiler_receipt_debug_and_errors_never_expose_secret_key() {
+        let config = CompilerConfig {
+            tenant_id: "tenant-a".into(),
+            agent_id: "newgpt-android".into(),
+            authenticated_principal: "tenant-a:newgpt-android".into(),
+            toolchain_image: "registry.example/compiler@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".into(),
+            toolchain_sha256: "a".repeat(64),
+            podman_path: PathBuf::from("/usr/bin/podman"),
+            podman_sha256: "b".repeat(64),
+            staging_root: PathBuf::from("/var/lib/ocaf/compiler"),
+            receipt_key: [0x5a; 32],
+        };
+        let debug = format!("{config:?}");
+        assert!(debug.contains("[REDACTED]"));
+        assert!(!debug.contains("5a5a"));
+    }
+}
