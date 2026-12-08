@@ -37,7 +37,7 @@ const MAX_FILES: usize = 2_000;
 const MAX_FILE_BYTES: usize = 512 * 1024;
 const MAX_TOTAL_BYTES: u64 = 40 * 1024 * 1024;
 const MAX_CHUNK_BYTES: usize = 12 * 1024;
-const MAX_PATH_BYTES: usize = 1_024;
+const MAX_PATH_BYTES: usize = 2_048;
 const MAX_STAGE_AGE: Duration = Duration::from_secs(30 * 60);
 const MAX_OUTPUT_BYTES: usize = 512 * 1024;
 const MAX_JUNIT_FILE_BYTES: usize = 2 * 1024 * 1024;
@@ -625,21 +625,43 @@ fn valid_commit_sha(value: &str) -> bool {
 }
 
 fn safe_source_path(path: &str) -> bool {
-    if path.is_empty() || path.len() > MAX_PATH_BYTES || path.starts_with('/') || path.contains('\\') || path.contains('\0') {
-        return false;
-    }
-    if path.split('/').any(|segment| segment.is_empty() || segment == "." || segment == "..") {
-        return false;
-    }
-    let lower = path.to_ascii_lowercase();
-    let forbidden_dirs = [".git", ".gradle", ".newdex-recovery", ".newdex-private", "secrets", "certs", "keystore", "private"];
-    if path.split('/').any(|segment| forbidden_dirs.contains(&segment.to_ascii_lowercase().as_str())) {
-        return false;
-    }
-    if [".env", ".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".crt", ".cer"]
-        .iter().any(|suffix| lower.ends_with(suffix))
+    if path.is_empty()
+        || path.len() > MAX_PATH_BYTES
+        || path.starts_with('/')
+        || path.contains('\\')
+        || path.chars().any(|character| character.is_control() || character == ':')
     {
         return false;
+    }
+    let segments: Vec<&str> = path.split('/').collect();
+    if segments.iter().any(|segment| {
+        segment.is_empty() || *segment == "." || *segment == ".." || segment.chars().count() > 128
+    }) {
+        return false;
+    }
+    let sensitive_names = [
+        ".env", ".netrc", ".npmrc", ".pypirc", ".git-credentials",
+        "credentials", "credentials.json", "secrets", "secrets.json",
+        "id_rsa", "id_ed25519", "private.key",
+    ];
+    let sensitive_extensions = [
+        ".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".token", ".credentials",
+    ];
+    for segment in &segments {
+        let lower = segment.to_ascii_lowercase();
+        if lower == ".git"
+            || lower == ".gradle"
+            || lower == ".newdex-private"
+            || lower == ".env"
+            || (lower.starts_with(".env.") && lower != ".env.example")
+            || sensitive_names.contains(&lower.as_str())
+            || sensitive_extensions.iter().any(|suffix| lower.ends_with(suffix))
+            || lower.starts_with(".newdex-recovery")
+            || lower.contains(".newdex-tmp-")
+            || lower.contains(".newdex-backup-")
+        {
+            return false;
+        }
     }
     true
 }
