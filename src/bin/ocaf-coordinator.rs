@@ -86,6 +86,39 @@ fn absolute_path(name: &str) -> anyhow::Result<PathBuf> {
     Ok(path)
 }
 
+fn validate_compiler_peer_config(
+    node: &str,
+    entry: &PeerConfig,
+    compiler_agent: Option<&str>,
+    compiler_tenant: Option<&str>,
+) -> anyhow::Result<bool> {
+    let Some(expected_agent) = compiler_agent else {
+        return Ok(false);
+    };
+    if node != expected_agent {
+        return Ok(false);
+    }
+    let tenant = compiler_tenant
+        .ok_or_else(|| anyhow::anyhow!("compiler tenant configuration is incomplete"))?;
+    if entry.omas_tenant.as_deref() != Some(tenant) {
+        anyhow::bail!("compiler peer must be bound to the configured OMAS tenant");
+    }
+    const REQUIRED_TOOLS: [&str; 6] = [
+        "compiler.stage.begin",
+        "compiler.stage.file",
+        "compiler.stage.chunk",
+        "compiler.stage.file.finish",
+        "compiler.stage.finish",
+        "compiler.verify",
+    ];
+    for required in REQUIRED_TOOLS {
+        if !entry.allowed_tools.iter().any(|tool| tool == required) {
+            anyhow::bail!("compiler peer ACL is missing required tool: {required}");
+        }
+    }
+    Ok(true)
+}
+
 fn load_peers(path: &Path) -> anyhow::Result<HashMap<String, PeerPolicy>> {
     let raw = read_private_text(path, 32_768)?;
     let parsed: HashMap<String, PeerConfig> = serde_json::from_str(&raw)
@@ -98,7 +131,19 @@ fn load_peers(path: &Path) -> anyhow::Result<HashMap<String, PeerPolicy>> {
     let mut seen_certificates = HashSet::new();
     let require_certificate_proof = env::var("OCAF_REQUIRE_PEER_CERT_POP").as_deref() == Ok("1");
     let tls_mode = env::var("OCAF_RPC_INGRESS").as_deref() == Ok("tls-bound");
+    let compiler_agent = env::var("OCAF_COMPILER_AGENT_ID").ok();
+    let compiler_tenant = env::var("OCAF_COMPILER_TENANT_ID").ok();
+    if compiler_agent.is_some() != compiler_tenant.is_some() {
+        anyhow::bail!("compiler peer identity and tenant must be configured together");
+    }
+    let mut compiler_peer_seen = false;
     for (node, entry) in parsed {
+        compiler_peer_seen |= validate_compiler_peer_config(
+            &node,
+            &entry,
+            compiler_agent.as_deref(),
+            compiler_tenant.as_deref(),
+        )?;
         let secret = B64
             .decode(&entry.key_b64)
             .map_err(|_| anyhow::anyhow!("invalid peer key for {node}"))?;
@@ -197,6 +242,9 @@ fn load_peers(path: &Path) -> anyhow::Result<HashMap<String, PeerPolicy>> {
             policy = policy.allow_fenced_effect_writes();
         }
         peers.insert(node, policy);
+    }
+    if compiler_agent.is_some() && !compiler_peer_seen {
+        anyhow::bail!("configured compiler peer is missing from the authenticated peer catalog");
     }
     Ok(peers)
 }
