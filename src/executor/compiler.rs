@@ -1470,6 +1470,241 @@ mod compiler_contract_tests {
         assert!(CompilerOperation::from_tool_name("compiler.stage.exec").is_none());
     }
 
+
+    fn test_service() -> CompilerService {
+        let config = CompilerConfig {
+            tenant_id: "tenant-a".into(),
+            agent_id: "newgpt-android".into(),
+            authenticated_principal: "tenant-a:newgpt-android".into(),
+            toolchain_image: format!("registry.example/compiler@sha256:{}", "a".repeat(64)),
+            toolchain_sha256: "a".repeat(64),
+            podman_path: PathBuf::from("/usr/bin/podman"),
+            podman_sha256: "b".repeat(64),
+            staging_root: PathBuf::from("/tmp/ocaf-compiler-contract-tests"),
+            receipt_key: [0x11; 32],
+        };
+        let runner = PodmanRunner {
+            podman_path: config.podman_path.clone(),
+            toolchain_image: config.toolchain_image.clone(),
+            toolchain_sha256: config.toolchain_sha256.clone(),
+            staging_root: config.staging_root.clone(),
+        };
+        CompilerService {
+            config,
+            runner,
+            store: Mutex::new(StageStore::default()),
+        }
+    }
+
+    fn test_context() -> ExecutionContext {
+        ExecutionContext {
+            agent_id: "tenant-a:newgpt-android".into(),
+            deadline_ms: 60_000,
+            correlation_id: "compiler-contract-test".into(),
+        }
+    }
+
+    fn test_request() -> VerificationRequest {
+        let bytes = b"abc";
+        let mut files = BTreeMap::new();
+        files.insert(
+            "README.md".to_owned(),
+            StagedFile {
+                mode_bits: 33188,
+                size_bytes: bytes.len() as u64,
+                content_sha256: sha256_hex(bytes),
+                bytes: bytes.to_vec(),
+                complete: true,
+            },
+        );
+        VerificationRequest {
+            schema_version: 1,
+            task_id: "123e4567-e89b-12d3-a456-426614174000".into(),
+            task_name: GRADLE_TASK.into(),
+            source_commit_sha: "1".repeat(40),
+            source_tree_sha256: source_tree_digest(&files).unwrap(),
+            source_file_count: 1,
+            source_total_bytes: bytes.len() as u64,
+        }
+    }
+
+    async fn stage_valid_source(
+        service: &CompilerService,
+        context: &ExecutionContext,
+    ) -> VerificationRequest {
+        let request = test_request();
+        service.execute(
+            CompilerOperation::Begin,
+            serde_json::to_value(&request).unwrap(),
+            context,
+        ).await.unwrap();
+
+        let file_hash = sha256_hex(b"abc");
+        let file = json!({
+            "schema_version": 1,
+            "task_id": request.task_id,
+            "path": "README.md",
+            "mode_bits": 33188,
+            "size_bytes": 3,
+            "content_sha256": file_hash
+        });
+        let opened = service.execute(CompilerOperation::File, file, context).await.unwrap();
+        let opened: Value = serde_json::from_str(&opened).unwrap();
+        assert_eq!(opened["next_offset"], 0);
+
+        let chunk = json!({
+            "schema_version": 1,
+            "task_id": request.task_id,
+            "path": "README.md",
+            "offset": 0,
+            "chunk_sha256": file_hash,
+            "content_base64": B64.encode(b"abc")
+        });
+        let first = service.execute(
+            CompilerOperation::Chunk, chunk.clone(), context
+        ).await.unwrap();
+        let repeated = service.execute(
+            CompilerOperation::Chunk, chunk, context
+        ).await.unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&first).unwrap()["next_offset"],
+            3
+        );
+        assert_eq!(first, repeated, "an identical retry must be idempotent");
+
+        let conflict = json!({
+            "schema_version": 1,
+            "task_id": request.task_id,
+            "path": "README.md",
+            "offset": 0,
+            "chunk_sha256": sha256_hex(b"abd"),
+            "content_base64": B64.encode(b"abd")
+        });
+        assert!(matches!(
+            service.execute(CompilerOperation::Chunk, conflict, context).await,
+            Err(ToolError::Validation(_))
+        ), "a different chunk at an acknowledged offset must be rejected");
+
+        let finish_file = json!({
+            "schema_version": 1,
+            "task_id": request.task_id,
+            "path": "README.md",
+            "content_sha256": file_hash,
+            "size_bytes": 3
+        });
+        service.execute(
+            CompilerOperation::FileFinish, finish_file, context
+        ).await.unwrap();
+
+        let finish_stage = FinishStageRequest {
+            schema_version: 1,
+            task_id: request.task_id.clone(),
+            source_commit_sha: request.source_commit_sha.clone(),
+            source_tree_sha256: request.source_tree_sha256.clone(),
+            source_file_count: request.source_file_count,
+            source_total_bytes: request.source_total_bytes,
+        };
+        service.execute(
+            CompilerOperation::Finish,
+            serde_json::to_value(finish_stage).unwrap(),
+            context,
+        ).await.unwrap();
+        request
+    }
+
+    #[tokio::test]
+    async fn compiler_stage_is_idempotent_source_bound_and_sealed_at_ready() {
+        let service = test_service();
+        let context = test_context();
+        let request = stage_valid_source(&service, &context).await;
+
+        let repeated_begin = service.execute(
+            CompilerOperation::Begin,
+            serde_json::to_value(&request).unwrap(),
+            &context,
+        ).await.unwrap();
+        let begin: Value = serde_json::from_str(&repeated_begin).unwrap();
+        assert_eq!(begin["accepted"], true);
+        assert_eq!(begin["source_tree_sha256"], request.source_tree_sha256);
+
+        let repeated_file = json!({
+            "schema_version": 1,
+            "task_id": request.task_id,
+            "path": "README.md",
+            "mode_bits": 33188,
+            "size_bytes": 3,
+            "content_sha256": sha256_hex(b"abc")
+        });
+        let file_ack = service.execute(
+            CompilerOperation::File, repeated_file, &context
+        ).await.unwrap();
+        let file_ack: Value = serde_json::from_str(&file_ack).unwrap();
+        assert_eq!(file_ack["next_offset"], 3);
+
+        let extra_file = json!({
+            "schema_version": 1,
+            "task_id": request.task_id,
+            "path": "Extra.kt",
+            "mode_bits": 33188,
+            "size_bytes": 0,
+            "content_sha256": sha256_hex(b"")
+        });
+        assert!(matches!(
+            service.execute(CompilerOperation::File, extra_file, &context).await,
+            Err(ToolError::Validation(_))
+        ), "READY stage must not accept another source file");
+
+        let store = service.store.lock().await;
+        let stage = store.stages.get(&request.task_id).unwrap();
+        assert_eq!(stage.status, StageStatus::Ready);
+        assert_eq!(stage.files.len(), 1);
+        assert_eq!(source_tree_digest(&stage.files).unwrap(), request.source_tree_sha256);
+    }
+
+    #[tokio::test]
+    async fn compiler_stage_rejects_peer_mismatch_and_tree_tampering() {
+        let service = test_service();
+        let context = test_context();
+        let request = test_request();
+
+        let wrong_peer = ExecutionContext {
+            agent_id: "tenant-a:other-peer".into(),
+            deadline_ms: 60_000,
+            correlation_id: "wrong-peer".into(),
+        };
+        assert!(matches!(
+            service.execute(
+                CompilerOperation::Begin,
+                serde_json::to_value(&request).unwrap(),
+                &wrong_peer
+            ).await,
+            Err(ToolError::Validation(_))
+        ));
+
+        service.execute(
+            CompilerOperation::Begin,
+            serde_json::to_value(&request).unwrap(),
+            &context,
+        ).await.unwrap();
+
+        let invalid_finish = FinishStageRequest {
+            schema_version: 1,
+            task_id: request.task_id,
+            source_commit_sha: request.source_commit_sha,
+            source_tree_sha256: "9".repeat(64),
+            source_file_count: request.source_file_count,
+            source_total_bytes: request.source_total_bytes,
+        };
+        assert!(matches!(
+            service.execute(
+                CompilerOperation::Finish,
+                serde_json::to_value(invalid_finish).unwrap(),
+                &context
+            ).await,
+            Err(ToolError::Validation(_))
+        ), "a tree digest different from the original request must be rejected");
+    }
+
     #[test]
     fn compiler_receipt_debug_and_errors_never_expose_secret_key() {
         let config = CompilerConfig {
