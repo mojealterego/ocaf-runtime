@@ -381,6 +381,9 @@ impl CompilerService {
             }
             return file_ack(&input, existing.bytes.len());
         }
+        if stage.status != StageStatus::Uploading {
+            return Err(ToolError::Validation("a finalized source stage cannot be extended".into()));
+        }
         if stage.files.len() >= MAX_FILES {
             return Err(ToolError::Validation("compiler stage exceeds the 2,000-file limit".into()));
         }
