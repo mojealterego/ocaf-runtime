@@ -56,15 +56,32 @@ const GRADLE_ARGS: &[&str] = &[
     "testDebugUnitTest",
 ];
 
-#[derive(Debug, Clone)]
 pub struct CompilerConfig {
     pub tenant_id: String,
     pub agent_id: String,
+    pub authenticated_principal: String,
     pub toolchain_image: String,
     pub toolchain_sha256: String,
     pub podman_path: PathBuf,
+    pub podman_sha256: String,
     pub staging_root: PathBuf,
     receipt_key: [u8; 32],
+}
+
+impl std::fmt::Debug for CompilerConfig {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("CompilerConfig")
+            .field("tenant_id", &self.tenant_id)
+            .field("agent_id", &self.agent_id)
+            .field("authenticated_principal", &self.authenticated_principal)
+            .field("toolchain_image", &self.toolchain_image)
+            .field("toolchain_sha256", &self.toolchain_sha256)
+            .field("podman_path", &self.podman_path)
+            .field("podman_sha256", &self.podman_sha256)
+            .field("staging_root", &self.staging_root)
+            .field("receipt_key", &"[REDACTED]")
+            .finish()
+    }
 }
 
 impl Drop for CompilerConfig {
@@ -181,7 +198,7 @@ struct StageStore {
 }
 
 #[derive(Clone, Copy)]
-enum CompilerOperation {
+pub enum CompilerOperation {
     Begin,
     File,
     Chunk,
@@ -266,6 +283,7 @@ pub struct CompilerService {
 
 impl CompilerService {
     pub async fn from_config(config: CompilerConfig) -> Result<Arc<Self>, ToolError> {
+        validate_compiler_config(&config)?;
         let runner = PodmanRunner::preflight(&config).await?;
         Ok(Arc::new(Self {
             config,
@@ -280,7 +298,7 @@ impl CompilerService {
         args: Value,
         ctx: &ExecutionContext,
     ) -> Result<String, ToolError> {
-        if ctx.agent_id != self.config.agent_id {
+        if ctx.agent_id != self.config.authenticated_principal {
             return Err(ToolError::Validation("compiler peer identity is not allowlisted".into()));
         }
         match operation {
@@ -793,7 +811,10 @@ impl PodmanRunner {
             write_private_file(workspace, relative, file)?;
         }
 
-        let cid_file = workspace.join(".ocaf-container-id");
+        let cid_file = self.staging_root.join(format!("{}.cid", request.task_id));
+        if fs::symlink_metadata(&cid_file).is_ok() {
+            return Err(ToolError::Execution("compiler container-id residue already exists".into()));
+        }
         let started = Instant::now();
         let mut command = Command::new(&self.podman_path);
         command
@@ -813,6 +834,10 @@ impl PodmanRunner {
             .arg(&cid_file)
             .arg("--volume")
             .arg(format!("{}:/workspace:rw", workspace.display()))
+            .arg("--tmpfs")
+            .arg("/tmp:rw,noexec,nosuid,nodev,size=256m")
+            .arg("--env")
+            .arg("HOME=/tmp/home")
             .arg("--workdir")
             .arg("/workspace")
             .arg("--entrypoint")
@@ -897,6 +922,7 @@ impl PodmanRunner {
             receipt,
             hmac_sha256_hex: hex_lower(&mac.finalize().into_bytes()),
         };
+        let _ = fs::remove_file(&cid_file);
         Ok((signed.receipt.clone(), signed))
     }
 
@@ -918,6 +944,7 @@ impl PodmanRunner {
             .env_clear()
             .output()
             .await;
+        let _ = fs::remove_file(cid_file);
     }
 }
 
@@ -1238,38 +1265,56 @@ fn finish_stage_schema() -> Value {
     })
 }
 
-pub fn register_compiler_tools(config: CompilerConfig, runtime: &crate::runtime::OcafRuntime) -> Result<(), ToolError> {
-    let service = Arc::new(CompilerService {
-        runner: PodmanRunner {
-            podman_path: config.podman_path.clone(),
-            toolchain_image: config.toolchain_image.clone(),
-            toolchain_sha256: config.toolchain_sha256.clone(),
-            staging_root: config.staging_root.clone(),
-        },
-        config,
-        store: Mutex::new(StageStore::default()),
-    });
-    let runtime = runtime.clone();
-    tokio::spawn(async move {
-        // Registration is an async runtime operation; registration failure is
-        // recorded and must not silently enable partial compiler capability.
-        for operation in [
-            CompilerOperation::Begin,
-            CompilerOperation::File,
-            CompilerOperation::Chunk,
-            CompilerOperation::FileFinish,
-            CompilerOperation::Finish,
-            CompilerOperation::Verify,
-        ] {
-            if let Err(error) = runtime.register(
+pub async fn register_compiler_tools(
+    config: CompilerConfig,
+    runtime: &crate::runtime::OcafRuntime,
+) -> Result<(), ToolError> {
+    let service = CompilerService::from_config(config).await?;
+    for operation in [
+        CompilerOperation::Begin,
+        CompilerOperation::File,
+        CompilerOperation::Chunk,
+        CompilerOperation::FileFinish,
+        CompilerOperation::Finish,
+        CompilerOperation::Verify,
+    ] {
+        runtime
+            .register(
                 CompilerToolExecutor::manifest(operation),
                 CompilerToolExecutor::new(Arc::clone(&service), operation),
-            ).await {
-                tracing::error!(error=%error, tool=operation.tool_name(), "compiler tool registration failed closed");
-                return;
-            }
-        }
-        tracing::info!("fixed Newdex compiler tools registered");
-    });
+            )
+            .await
+            .map_err(|_| ToolError::Execution("compiler tool registration failed closed".into()))?;
+    }
+    tracing::info!("fixed Newdex compiler tools registered");
+    Ok(())
+}
+
+pub fn validate_compiler_config(config: &CompilerConfig) -> Result<(), ToolError> {
+    let valid_identifier = |value: &str| {
+        !value.is_empty()
+            && value.len() <= 128
+            && value.bytes().all(|byte| {
+                byte.is_ascii_alphanumeric() || b"._:-".contains(&byte)
+            })
+    };
+    if !valid_identifier(&config.tenant_id)
+        || !valid_identifier(&config.agent_id)
+        || config.authenticated_principal != format!("{}:{}", config.tenant_id, config.agent_id)
+        || config.toolchain_image.trim().is_empty()
+        || config.toolchain_image.len() > 256
+        || config.toolchain_image.contains(char::is_whitespace)
+        || !valid_sha256(&config.toolchain_sha256)
+        || !valid_sha256(&config.podman_sha256)
+        || config.receipt_key == [0u8; 32]
+    {
+        return Err(ToolError::Validation("compiler operator configuration is incomplete or invalid".into()));
+    }
+    if !config.podman_path.is_absolute()
+        || !config.staging_root.is_absolute()
+        || config.staging_root.components().any(|part| part == Component::ParentDir)
+    {
+        return Err(ToolError::Validation("compiler paths must be absolute and normalized".into()));
+    }
     Ok(())
 }
