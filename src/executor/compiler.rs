@@ -65,7 +65,7 @@ pub struct CompilerConfig {
     pub podman_path: PathBuf,
     pub podman_sha256: String,
     pub staging_root: PathBuf,
-    receipt_key: [u8; 32],
+    pub(crate) receipt_key: [u8; 32],
 }
 
 impl std::fmt::Debug for CompilerConfig {
@@ -436,7 +436,7 @@ impl CompilerService {
         if input.offset < current {
             let start = input.offset as usize;
             let finish = end as usize;
-            if finish != file.bytes.len() || file.bytes.get(start..finish) != Some(chunk.as_slice()) {
+            if finish > file.bytes.len() || file.bytes.get(start..finish) != Some(chunk.as_slice()) {
                 return Err(ToolError::Validation("compiler source chunk conflicts with bytes already staged".into()));
             }
         } else if input.offset == current {
@@ -815,6 +815,7 @@ impl PodmanRunner {
         if fs::symlink_metadata(&cid_file).is_ok() {
             return Err(ToolError::Execution("compiler container-id residue already exists".into()));
         }
+        let _cid_cleanup = PrivateCidFile(cid_file.clone());
         let started = Instant::now();
         let mut command = Command::new(&self.podman_path);
         command
@@ -945,6 +946,14 @@ impl PodmanRunner {
             .output()
             .await;
         let _ = fs::remove_file(cid_file);
+    }
+}
+
+struct PrivateCidFile(PathBuf);
+
+impl Drop for PrivateCidFile {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
     }
 }
 
@@ -1304,6 +1313,7 @@ pub fn validate_compiler_config(config: &CompilerConfig) -> Result<(), ToolError
         || config.toolchain_image.trim().is_empty()
         || config.toolchain_image.len() > 256
         || config.toolchain_image.contains(char::is_whitespace)
+        || !config.toolchain_image.ends_with(&format!("@sha256:{}", config.toolchain_sha256))
         || !valid_sha256(&config.toolchain_sha256)
         || !valid_sha256(&config.podman_sha256)
         || config.receipt_key == [0u8; 32]
