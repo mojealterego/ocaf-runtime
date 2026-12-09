@@ -1349,7 +1349,7 @@ Evidence record: docs/audits/STAGE_0_00_SOURCE_RECOVERY_2026-12-09.md.
 - Added `scripts/omnie2e_sim.py`: source-commit and source-digest-bound Android/iOS/Desktop simulation receipts, thread-safe tenant/run idempotency, duplicate/concurrency protection, and a declarative UI state machine.
 - Added assertion-preserving locator repair proposals: the assertion digest is the explicit approval token; generated changes do not weaken or rewrite assertions.
 - Added `scripts/tests/test_omnie2e_sim.py` and an offline suite in `.github/workflows/ocaf-engineering-simulations.yml`.
-- Local isolated mirror harness: **10/10 tests PASS**. This harness used a local copy of the repository implementation logic; it is not an exact-Git-HEAD test run.
+- Local isolated mirror harness: **25/25 tests PASS** (15 evidence-gate + 10 simulation tests). The unified main-pinned runner was also exercised in a clean fixture Git repository. This harness used a local copy of repository logic; exact GitHub HEAD blob equality was not established.
 - GitHub Actions for the simulation workflow failed before providing usable step/test output. No hosted CI PASS is claimed.
 - **Accepted scope:** `PRODUCTION_ACCEPTED_SIMULATION` for the deterministic coordinator, QA state machine and locator-approval contract only. Native Android/iOS/Desktop builds, device execution, Playwright/Appium, native Rust FFI, signing and release remain unverified. `production_approved=false`, external release DENY.
 - Evidence: `docs/audits/STAGE058_OMNIE2E_SIMULATION_ACCEPTANCE_2026-12-09.md`.
