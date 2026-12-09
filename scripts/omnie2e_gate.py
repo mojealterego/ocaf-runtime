@@ -41,7 +41,7 @@ def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def _safe_file(root: Path, relative: str, *, max_bytes: int) -> Path:
     if not isinstance(relative, str) or not relative or "\x00" in relative:
         raise GateError("invalid artifact path")
-    if "\\\\" in relative:
+    if "\\" in relative:
         raise GateError("artifact path must use normalized POSIX separators")
     raw_parts = relative.split("/")
     if any(part in ("", ".", "..") for part in raw_parts):
