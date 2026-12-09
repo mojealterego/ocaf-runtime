@@ -1,19 +1,24 @@
-# Stage 0.59 OmniForge — bounded engineering simulation
+# Stage 0.59 OmniForge — bounded engineering simulation acceptance
 
 Date: 2026-12-09
-Branch: main
+Branch: `main`
 Source basis: PDF21 semantic review, especially pages 20–23.
+Decision: `PRODUCTION_ACCEPTED_SIMULATION` for the bounded deterministic simulator only.
 
 ## Implemented
-- Version-pinned Bevy/Unreal profiles and restricted GLSL/HLSL parser producing deterministic simulated shader IR.
-- Operation and workgroup budgets; rejects includes, unsupported syntax and unbounded loop constructs.
-- Integer-only fixed-step deterministic physics fixtures with bounded entity/tick counts and SHA-256 state evidence.
-- 3D asset admission policy requiring HTTPS allowlisted source, declared permissive license, SHA-256 provenance, tenant budget and explicit reviewer approval.
-- No shader is compiled on GPU, no Bevy/Unreal engine build is claimed, and no asset is purchased or settled.
+- Pinned Bevy/Unreal profile labels and restricted GLSL/HLSL source parser that emits deterministic `SIMULATED_SHADER_IR`, never an executable shader.
+- Bounded operation/workgroup accounting; preprocessor includes, dynamic `for`/`while` loops, unsupported directives, malformed syntax and over-budget workgroups are rejected.
+- Integer-only fixed-step physics fixtures with bounded entities/ticks and SHA-256 state receipts.
+- Asset admission validates exact HTTPS host allowlist, no credentials/non-default port/fragment, SHA-256 provenance, allowed license metadata, tenant price budget and named reviewer approval.
+- Purchase/settlement is not performed; external purchase is always denied.
 
-## Tests
-Command: `python3 -m unittest scripts.tests.test_omniforge_sim -v`
-Coverage: pinned profiles, GLSL/HLSL parsing, operation/workgroup exhaustion, hostile directives and malformed code, deterministic physics replay, invalid entity/value bounds, host allowlist, HTTPS, license, provenance digest, quota and approval.
+## Local verification
+- Offline mirror harness: **10/10 tests PASS** across GLSL/HLSL fixtures, pinned engine-profile fields, operation/workgroup and loop rejection, deterministic physics replay, invalid entities/values, asset host/URL/license/provenance/budget/approval denials.
+- The harness was assembled from the repository implementation logic in an isolated local directory. Exact Git-blob equality to the current `main` checkout was **not established**; this is not represented as a SHA-pinned repository test run.
+- Hosted workflow `ocaf-engineering-simulations.yml`, run `48416462320`, failed before exposing any job steps (`steps=null`, `logs_url=null`). No CI test result was produced.
+
+## Explicit non-claims
+No native Bevy/Unreal compile, real GLSL/HLSL compiler, SPIR-V validation, Vulkan/GPU execution, physical/CAD integration, L402 settlement, purchase or external licensing verification is claimed. Simulated IR is not a GPU artifact.
 
 ## Verdict
-`PRODUCTION_ACCEPTED_SIMULATION` for the deterministic shader-contract, fixed-step physics and asset-admission simulation only. Actual GPU/Vulkan, Bevy/Unreal native builds, CAD interoperability, signed settlement, license enforcement at runtime and external asset purchase remain unverified and disabled. External purchase/release DENY; `production_approved=false`.
+`PASS` for the restricted shader-contract, fixed-step physics and asset-admission simulation only. Stage status: `PRODUCTION_ACCEPTED_SIMULATION`. `deployment_type=simulation_only`, `production_approved=false`, external purchase/release `DENY`.
