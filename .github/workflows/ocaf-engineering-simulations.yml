@@ -1,0 +1,41 @@
+name: OCAF deterministic engineering simulation suites
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/omnie2e_gate.py"
+      - "scripts/omnie2e_sim.py"
+      - "scripts/omniforge_sim.py"
+      - "scripts/omniweb_sim.py"
+      - "scripts/tests/test_omnie2e_gate.py"
+      - "scripts/tests/test_omnie2e_sim.py"
+      - "scripts/tests/test_omniforge_sim.py"
+      - "scripts/tests/test_omniweb_sim.py"
+      - ".github/workflows/ocaf-engineering-simulations.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deterministic-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+          cache: false
+      - name: Python syntax validation
+        run: |
+          python3 -m py_compile scripts/omnie2e_gate.py scripts/omnie2e_sim.py scripts/omniforge_sim.py scripts/omniweb_sim.py
+      - name: OmniE2E evidence and simulation contracts
+        run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_omnie2e*.py' -v
+      - name: OmniForge shader, physics and asset policies
+        run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_omniforge*.py' -v
+      - name: OmniWeb permission, extraction and provenance policies
+        run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_omniweb*.py' -v
