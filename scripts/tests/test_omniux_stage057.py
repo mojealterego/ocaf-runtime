@@ -30,6 +30,7 @@ from omniux import (  # noqa: E402
     Viewport,
 )
 from omniux.application import diff_snapshots  # noqa: E402
+from omniux.roadmap_status import readme_status_label  # noqa: E402
 from omniux.domain import PixelSnapshot, parse_design_document  # noqa: E402
 
 
@@ -238,6 +239,14 @@ class Stage057DomainTests(unittest.TestCase):
             doc.tokens["color.ink"].value, doc.tokens["color.surface"].value
         )
         self.assertGreater(ratio, 15.0)
+
+    def test_simulation_acceptance_has_a_distinct_readme_status_label(self):
+        self.assertEqual(
+            readme_status_label("PRODUCTION_ACCEPTED_SIMULATION", "main"),
+            "ZROBIONE — ODBIÓR SYMULACYJNY",
+        )
+        self.assertIsNone(readme_status_label("PLANNED_OR_UNVERIFIED", "main"))
+        self.assertIsNone(readme_status_label("PRODUCTION_ACCEPTED_SIMULATION", "product"))
 
 
 class Stage057ConnectorAndCompilerTests(unittest.TestCase):

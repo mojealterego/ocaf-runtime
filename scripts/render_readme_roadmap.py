@@ -44,6 +44,10 @@ def mark(status: str, kind: str, row: dict | None = None) -> str:
         and row.get("id") in HISTORICAL_IMPLEMENTED_SCOPES
         and status in ("UNSPECIFIED_IN_CURRENT_REPO", "HISTORICAL_NEEDS_VERIFICATION")):
         return "ZROBIONE — ZAKRES IMPLEMENTACJI"
+    from omniux.roadmap_status import readme_status_label
+    simulation_label = readme_status_label(status, kind)
+    if simulation_label is not None:
+        return simulation_label
     if kind == "product":
         return "DO ZROBIENIA"
     if kind == "technical" and "PASS" in status and "OPEN" not in status and "NO-GO" not in status:

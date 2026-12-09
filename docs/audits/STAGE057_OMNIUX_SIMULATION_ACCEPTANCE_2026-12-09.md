@@ -39,7 +39,7 @@ Komenda:
 python3 -m unittest discover -s scripts/tests -p 'test_omniux*.py' -v
 \`\`\`
 
-Wynik w lokalnym checkout symulacyjnym: **33/33 PASS**, 0 FAIL, bez zależności sieciowych. Zestaw obejmuje:
+Wynik w lokalnym checkout symulacyjnym: **34/34 PASS**, 0 FAIL, bez zależności sieciowych. Zestaw obejmuje:
 
 - 8 testów domeny i ścisłego parsera (UTF-8, duplicate keys, unknown fields, limity, typy tokenów, tenant/file binding, revision SHA, obliczenie współczynnika kontrastu);
 - 6 testów adaptera OAuth fixture, redakcji sekretu, generatora React/Svelte/Yew, wstrzykniętego tekstu oraz opcjonalnego TypeScript check;
@@ -82,3 +82,12 @@ Bramka sprawdza każdą zarejestrowaną ścieżkę z \`HEAD\` przez \`git rev-pa
 ## 6. Werdykt
 
 **PASS — \`PRODUCTION_ACCEPTED_SIMULATION\` dla zdefiniowanego wariantu lokalnego.** Wszystkie wymienione testy pozytywne i negatywne wykonano w lokalnym środowisku. Nie zmieniono globalnego \`production_approved=false\`, nie otwarto dostępu do wydania i nie utożsamiono symulacji z rzeczywistą infrastrukturą. Link do commit oraz ewentualny wynik GitHub Actions należy dopisać po zatwierdzeniu dokładnego commita; brak logów lub nieuruchomiony workflow nie może być opisywany jako CI PASS.
+
+
+## 7. Commit and CI boundary
+
+Implementation commit on main: \`e4cdc9a116b04e8bf9bd64bd6ae6148172d2c8ed\`.
+
+The existing Rust CI was extended with the exact-HEAD OmniUX acceptance command. GitHub run **48378670992** ended as \`failure\` before exposing any job steps (\`steps=null\`, \`logs_url=null\`); therefore the GitHub workflow did not produce an OmniUX test result and is not reported as PASS. The **34/34** result refers only to the locally executed deterministic suite against the isolated simulation checkout. The separate Git provenance gate is wired into the workflow for subsequent executions; no claim is made that the hosted runner executed it in this run.
+
+Global \`production_approved=false\` and \`DENY_EXTERNAL_RELEASE\` remain unchanged.

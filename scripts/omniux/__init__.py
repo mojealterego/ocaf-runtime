@@ -1,4 +1,4 @@
-"""OCAF OmniUX — bounded design-to-code pipeline."""
+"""OCAF OmniUX — bounded design ingestion and frontend verification simulation."""
 from .application import OmniUxPipeline, PipelineReport, PipelineState, SafeTargetRefiner
 from .domain import DesignDocument, DesignNode, DesignToken, Finding, OmniUxError, Viewport
 from .infrastructure import (

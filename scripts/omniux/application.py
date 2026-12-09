@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 import hashlib
 import json
+from typing import Any
 
 from .domain import (
     DesignDocument,
@@ -136,7 +137,7 @@ class OmniUxPipeline:
                 now_unix=now_unix,
             )
             document = parse_design_document(raw, trusted_tenant, file_id)
-        except (TimeoutError, ConnectionError):
+        except (TimeoutError, ConnectionError) as exc:
             return self._error_report(trusted_tenant, file_id, target, "Figma source unavailable in deterministic simulation.")
         except (OmniUxError, TypeError, ValueError) as exc:
             return self._error_report(trusted_tenant, file_id, target, str(exc))

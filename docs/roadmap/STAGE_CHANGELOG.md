@@ -1317,3 +1317,17 @@ This entry supplements the earlier 2026-12-09 source-recovery note and resolves 
 - Added scripts/tests/test_stage_000_history_boundary.py to the existing Python unittest discovery. It guards this administrative/technical distinction; it is not an OCAF runtime acceptance test.
 
 Evidence record: docs/audits/STAGE_0_00_SOURCE_RECOVERY_2026-12-09.md.
+
+
+## 2026-12-09 — Stage 0.57 OmniUX — bounded simulation accepted
+
+- Implemented native Python domain/application/infrastructure modules under \`scripts/omniux/\`: strict tenant-bound Figma-shaped design import, OAuth/scope/expiry fixture, deterministic fault injection, typed frontend IR, React/Svelte/Yew source generation, responsive Auto Layout, software viewport rasterization, accessibility/contrast audit, bounded target-size refinement and pixel-diff evidence.
+- Added tenant/file-scoped SQLite artifact journal with source revision binding, idempotent replay, immutable visual baselines, pixel-buffer length and SHA-256 verification, and explicit expected-digest compare-and-swap before replacing a baseline.
+- External behavior is represented by deterministic adapters, not fake live services. External release is always denied.
+- Tests: **34/34 local deterministic tests PASS**. Coverage includes duplicate/unknown JSON keys, cross-tenant/file, token/scope/expiry, hostile markup, React type-check via local \`tsc\` where available, Svelte/Yew source generation/structural checks, WCAG, responsive layout, 12 concurrent duplicate writes, baseline immutability/CAS, revision regression, timeouts, fail-closed behavior and simulation-status mapping.
+- Acceptance gate \`scripts/omniux_acceptance.py\` checks registered working-tree bytes against \`HEAD\` blobs and re-runs the offline suite. It is connected to the existing Rust CI with \`GITHUB_SHA\` pinning.
+- Implementation source commit: \`e4cdc9a116b04e8bf9bd64bd6ae6148172d2c8ed\`.
+- Hosted Rust CI run \`48378670992\` failed before any job step or test log was created. This is **not** a source-test PASS. The 34/34 result is local deterministic simulation evidence only.
+- **Accepted scope:** \`PRODUCTION_ACCEPTED_SIMULATION\`, \`deployment_type=simulation_only\`. **Not accepted or claimed:** live Figma API/OAuth, browser DOM/pixel renderer, actual Svelte/Yew framework compile, native Rust target build, WASM/WebGPU/Firecracker execution, deployment, external release, or production tenant approval. Global \`production_approved=false\`.
+- Evidence: \`docs/audits/STAGE057_OMNIUX_SIMULATION_ACCEPTANCE_2026-12-09.md\`.
+- Next ordered stage: \`0.58 OmniE2E\`; do not renumber or restart the roadmap.

@@ -26,10 +26,7 @@ class OmniUxAcceptanceGateTests(unittest.TestCase):
         subprocess.run(["git", "config", "user.email", "omniux-test@example.invalid"], cwd=root, check=True)
         subprocess.run(["git", "add", "--all"], cwd=root, check=True)
         subprocess.run(["git", "commit", "-qm", "fixture"], cwd=root, check=True)
-        head = subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=root, check=True,
-            stdout=subprocess.PIPE, text=True
-        ).stdout.strip()
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
         return temporary, root, head
 
     def test_registered_source_bytes_match_head(self):
@@ -49,6 +46,7 @@ class OmniUxAcceptanceGateTests(unittest.TestCase):
     def test_expected_head_mismatch_is_rejected(self):
         temporary, root, head = self.make_repository()
         self.addCleanup(temporary.cleanup)
+        (root / "scripts" / "omniux" / "__init__.py").write_text("", encoding="utf-8")
         with self.assertRaises(AcceptanceError):
             verify_source_tree(root, "0" * 40)
 
