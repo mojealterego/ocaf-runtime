@@ -18,12 +18,19 @@ class ShaderSimulationTests(unittest.TestCase):
         self.assertFalse(result["gpu_execution_verified"])
         self.assertEqual(result["engine_version"], "0.15.0")
 
-    def test_hlsl_threadgroup_budget_is_enforced(self):
-        source = "[numthreads(8, 8, 1)] void main() { float x = 1; }"
-        result = compile_shader_simulated(ShaderRequest("unreal", "5.4", "hlsl", source, 20, 64))
+    def test_hlsl_and_glsl_three_dimensional_threadgroup_budgets_are_enforced(self):
+        hlsl = "[numthreads(8, 8, 1)] void main() { float x = 1; }"
+        result = compile_shader_simulated(ShaderRequest("unreal", "5.4", "hlsl", hlsl, 20, 64))
         self.assertEqual(result["workgroup_invocations"], 64)
         with self.assertRaises(OmniForgeError):
-            compile_shader_simulated(ShaderRequest("unreal", "5.4", "hlsl", source, 20, 32))
+            compile_shader_simulated(ShaderRequest("unreal", "5.4", "hlsl", hlsl, 20, 32))
+        glsl = self.glsl.replace(
+            "local_size_x = 8", "local_size_x = 8, local_size_y = 4, local_size_z = 2"
+        )
+        result = compile_shader_simulated(ShaderRequest("bevy", "0.15", "glsl", glsl, 20, 64))
+        self.assertEqual(result["workgroup_invocations"], 64)
+        with self.assertRaises(OmniForgeError):
+            compile_shader_simulated(ShaderRequest("bevy", "0.15", "glsl", glsl, 20, 63))
 
     def test_rejects_unpinned_engine_or_unknown_language(self):
         for request in (
