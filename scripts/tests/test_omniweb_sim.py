@@ -42,6 +42,7 @@ class NavigationSecurityTests(unittest.TestCase):
             "http://shop.example.org/", "https://user:pass@shop.example.org/",
             "https://93.184.216.34/", "https://shop.example.org:8443/",
         )
+        urls = urls + ("https://shop.example.org:bad/",)
         for url in urls:
             with self.subTest(url=url), self.assertRaises(OmniWebError):
                 validate_navigation(url, policy(), "93.184.216.34")
@@ -68,7 +69,11 @@ class NavigationSecurityTests(unittest.TestCase):
 
 class ExtractionTests(unittest.TestCase):
     def test_extracts_declared_fields_and_untrusted_markdown(self):
-        result = extract_semantic_page(HTML, SCHEMA, "https://shop.example.org/catalog")
+        nested_html = HTML.replace(
+            '<div data-ocaf-field="name">Laptop &amp; Workstation</div>',
+            '<div data-ocaf-field="name"><b>Laptop &amp; Workstation</b></div>',
+        )
+        result = extract_semantic_page(nested_html, SCHEMA, "https://shop.example.org/catalog")
         self.assertEqual(result["data"], {"name": "Laptop & Workstation", "price": 1299})
         self.assertNotIn("window.secret", result["markdown"])
         self.assertTrue(result["provenance"]["untrusted_page_content"])
@@ -122,6 +127,9 @@ class WorkflowAndSiteTests(unittest.TestCase):
         changed = PageFixture(200, HTML + "<p>changed</p>", "93.184.216.34")
         with self.assertRaises(OmniWebError):
             self.runner.run("request-1", "https://shop.example.org/catalog", policy(), changed, SCHEMA)
+        changed_policy = NavigationPolicy(**{**policy().__dict__, "policy_revision": "policy-v2"})
+        with self.assertRaises(OmniWebError):
+            self.runner.run("request-1", "https://shop.example.org/catalog", changed_policy, self.fixture, SCHEMA)
 
     def test_denies_401_403_429_and_does_not_circumvent(self):
         for status in (401, 403, 429):
