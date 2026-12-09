@@ -45,7 +45,7 @@ class AssetCandidate:
 
 _ENGINES = {"bevy", "unreal"}
 _LANGUAGES = {"glsl", "hlsl"}
-_FORBIDDEN = re.compile(r"\b(include|while|do|goto|discard|asm|eval|system)\b|#\s*(include|extension)", re.I)
+_FORBIDDEN = re.compile(r"\b(include|for|while|do|goto|discard|asm|eval|system)\b|#\s*(include|extension)", re.I)
 _TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d+(?:[uUfF])?|==|!=|<=|>=|\+\+|--|&&|\|\||[{}();,=+*/<>\[\].-]")
 
 
@@ -66,9 +66,9 @@ def compile_shader_simulated(request: ShaderRequest) -> dict[str, Any]:
         raise OmniForgeError("shader language must be GLSL or HLSL")
     if not isinstance(request.source, str) or not 1 <= len(request.source.encode("utf-8")) <= 65536:
         raise OmniForgeError("shader source size outside bounds")
-    if request.max_operations < 1 or request.max_operations > 10000:
+    if isinstance(request.max_operations, bool) or not isinstance(request.max_operations, int) or not 1 <= request.max_operations <= 10000:
         raise OmniForgeError("operation budget outside 1..10000")
-    if request.max_workgroup_invocations < 1 or request.max_workgroup_invocations > 1024:
+    if isinstance(request.max_workgroup_invocations, bool) or not isinstance(request.max_workgroup_invocations, int) or not 1 <= request.max_workgroup_invocations <= 1024:
         raise OmniForgeError("workgroup budget outside 1..1024")
     if _FORBIDDEN.search(request.source):
         raise OmniForgeError("shader contains a forbidden directive or unbounded operation")
@@ -120,6 +120,8 @@ def simulate_physics(bodies: tuple[Body, ...], ticks: int, tick_hz: int = 60) ->
     seen: set[str] = set()
     state: list[dict[str, Any]] = []
     for body in bodies:
+        if not isinstance(body, Body):
+            raise OmniForgeError("every physics entity must be a Body value")
         _ident(body.entity_id, "entity_id")
         if body.entity_id in seen:
             raise OmniForgeError("duplicate physics entity")
@@ -149,12 +151,25 @@ def simulate_physics(bodies: tuple[Body, ...], ticks: int, tick_hz: int = 60) ->
 def validate_asset_candidate(candidate: AssetCandidate, allowed_hosts: tuple[str, ...],
                              allowed_licenses: tuple[str, ...] = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")) -> dict[str, Any]:
     """Check provenance, allowlisted origin, license, budget and human approval; no purchase."""
+    if not isinstance(candidate, AssetCandidate):
+        raise OmniForgeError("asset candidate must use the typed contract")
     _ident(candidate.asset_id, "asset_id")
-    parsed = urlparse(candidate.source_url) if isinstance(candidate.source_url, str) else None
-    if parsed is None or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-        raise OmniForgeError("asset source must be a credential-free HTTPS URL")
+    try:
+        parsed = urlparse(candidate.source_url) if isinstance(candidate.source_url, str) else None
+        port = parsed.port if parsed is not None else None
+    except ValueError as exc:
+        raise OmniForgeError("asset URL port is invalid") from exc
+    if (parsed is None or parsed.scheme != "https" or not parsed.hostname
+            or parsed.username or parsed.password or port not in (None, 443) or parsed.fragment):
+        raise OmniForgeError("asset source must be a credential-free HTTPS URL on the default port")
     host = parsed.hostname.lower().rstrip(".")
-    allowed = {item.lower().rstrip(".") for item in allowed_hosts if isinstance(item, str)}
+    if not re.fullmatch(r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", host):
+        raise OmniForgeError("asset source must use a DNS hostname, not an IP literal")
+    if not isinstance(allowed_hosts, tuple) or not all(isinstance(item, str) for item in allowed_hosts):
+        raise OmniForgeError("asset host allowlist must be a tuple of hostnames")
+    if not isinstance(allowed_licenses, tuple) or not all(isinstance(item, str) for item in allowed_licenses):
+        raise OmniForgeError("asset license allowlist must be a tuple")
+    allowed = {item.lower().rstrip(".") for item in allowed_hosts}
     if host not in allowed:
         raise OmniForgeError("asset source host is not allowlisted")
     if candidate.license_id not in allowed_licenses:
