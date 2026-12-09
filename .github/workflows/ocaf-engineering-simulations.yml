@@ -30,6 +30,6 @@ jobs:
           cache: false
       - name: Python syntax validation
         run: |
-          python3 -m py_compile scripts/omnie2e_gate.py scripts/omnie2e_sim.py scripts/omniforge_sim.py scripts/omniweb_sim.py
+          python3 -m py_compile scripts/omnie2e_gate.py scripts/omnie2e_sim.py scripts/omniforge_sim.py scripts/omniweb_sim.py scripts/run_engineering_simulations.py
       - name: Run main-pinned offline stage suites
         run: python3 scripts/run_engineering_simulations.py --expected-head "$GITHUB_SHA"
