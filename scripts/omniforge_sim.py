@@ -74,8 +74,11 @@ def compile_shader_simulated(request: ShaderRequest) -> dict[str, Any]:
         raise OmniForgeError("shader contains a forbidden directive or unbounded operation")
     if request.source.count("{") != request.source.count("}") or request.source.count("{") > 16:
         raise OmniForgeError("unbalanced or excessive shader blocks")
-    tokens = _TOKEN.findall(request.source)
-    residue = _TOKEN.sub("", request.source)
+    source = re.sub(r"(?m)^\\s*#version\\s+\\d+\\s*$", "", request.source)
+    if re.search(r"(?m)^\\s*#", source):
+        raise OmniForgeError("unsupported shader preprocessor directive")
+    tokens = _TOKEN.findall(source)
+    residue = _TOKEN.sub("", source)
     if residue.strip():
         raise OmniForgeError("shader contains unsupported syntax")
     if not re.search(r"\bvoid\s+main\s*\(", request.source):
