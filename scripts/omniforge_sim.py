@@ -97,8 +97,10 @@ def compile_shader_simulated(request: ShaderRequest) -> dict[str, Any]:
     if operations > request.max_operations:
         raise OmniForgeError("shader operation budget exceeded")
     if request.language == "glsl":
-        workgroup = re.search(r"local_size_x\s*=\s*(\d+)", request.source)
-        invocations = int(workgroup.group(1)) if workgroup else 1
+        dimensions = {axis: 1 for axis in ("x", "y", "z")}
+        for axis, raw_value in re.findall(r"local_size_([xyz])\\s*=\\s*(\\d+)", request.source):
+            dimensions[axis] = int(raw_value)
+        invocations = dimensions["x"] * dimensions["y"] * dimensions["z"]
         if invocations > request.max_workgroup_invocations:
             raise OmniForgeError("GLSL workgroup invocation budget exceeded")
     else:
