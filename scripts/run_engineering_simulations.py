@@ -28,6 +28,7 @@ SOURCE_FILES = (
     "scripts/omnie2e_sim.py",
     "scripts/omniforge_sim.py",
     "scripts/omniweb_sim.py",
+    "scripts/run_engineering_simulations.py",
 )
 SHA_RE = re.compile(r"^[0-9a-f]{40,64}$")
 TEST_SUMMARY_RE = re.compile(r"Ran\s+(\d+)\s+tests?\s+in\s+([0-9.]+)s")
