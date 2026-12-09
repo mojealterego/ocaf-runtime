@@ -263,8 +263,13 @@ class OmniWebSimulator:
         with self._lock:
             existing = self._records.get(key)
             if existing is not None:
-                if existing["url"] != url or existing["html_sha256"] != hashlib.sha256(fixture.html.encode()).hexdigest():
-                    raise OmniWebError("idempotency key reused for different source content")
+                schema_digest = hashlib.sha256(json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                if (existing["url"] != url
+                        or existing["html_sha256"] != hashlib.sha256(fixture.html.encode()).hexdigest()
+                        or existing["schema_sha256"] != schema_digest
+                        or existing["policy_revision"] != policy.policy_revision
+                        or existing["resolved_ip"] != fixture.resolved_ip):
+                    raise OmniWebError("idempotency key reused with conflicting source, schema or policy")
                 return json.loads(json.dumps(existing["result"]))
             used = self._usage.get(policy.tenant_id, 0)
             if used >= policy.max_requests:
@@ -274,6 +279,9 @@ class OmniWebSimulator:
             record = {
                 "url": url,
                 "html_sha256": extracted["provenance"]["html_sha256"],
+                "schema_sha256": extracted["provenance"]["schema_sha256"],
+                "policy_revision": policy.policy_revision,
+                "resolved_ip": fixture.resolved_ip,
                 "result": {
                     "stage_id": "0.60", "component": "OmniWeb", "status": "PASS",
                     "tenant_id": policy.tenant_id, "host": host,
@@ -285,6 +293,12 @@ class OmniWebSimulator:
             }
             self._records[key] = record
             return json.loads(json.dumps(record["result"]))
+
+    def usage(self, tenant_id: str) -> int:
+        """Return the committed fixture-request count for one tenant."""
+        _identifier(tenant_id, "tenant_id")
+        with self._lock:
+            return self._usage.get(tenant_id, 0)
 
 
 def generate_static_site(title: str, content: str, api_payload: dict[str, Any]) -> dict[str, Any]:
@@ -315,8 +329,8 @@ def sign_simulated_artifact(bundle: dict[str, Any], signing_key: bytes,
         raise OmniWebError("simulation signing key must contain at least 32 bytes")
     if not isinstance(approved_by, str) or not approved_by.strip():
         raise OmniWebError("explicit deployment review approval is required")
-    if not isinstance(allowed_host, str) or not re.fullmatch(r"[a-z0-9.-]{1,253}", allowed_host):
-        raise OmniWebError("deployment host must be a normalized allowlisted hostname")
+    if not isinstance(allowed_host, str) or not re.fullmatch(r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}", allowed_host):
+        raise OmniWebError("deployment host must be a normalized DNS hostname")
     digest = _sha(bundle.get("sha256"), "bundle digest")
     signature = hmac.new(signing_key, digest.encode("ascii"), hashlib.sha256).hexdigest()
     return {"status": "PASS", "artifact_sha256": digest, "signature_hmac_sha256": signature,
