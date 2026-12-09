@@ -38,6 +38,7 @@ class ShaderSimulationTests(unittest.TestCase):
         bad_sources = (
             '#include "danger.glsl" void main() {}',
             "void main() { while (true) {} }",
+            "void main() { for (int i = 0; i < 10; i++) {} }",
             "void main() {",
             "void main() { x = 1; } @",
         )
@@ -90,7 +91,9 @@ class AssetPolicyTests(unittest.TestCase):
 
     def test_rejects_non_allowlisted_host_and_http(self):
         for candidate in (self.candidate(source_url="https://evil.example/mesh.glb"),
-                          self.candidate(source_url="http://assets.example.org/mesh.glb")):
+                          self.candidate(source_url="http://assets.example.org/mesh.glb"),
+                          self.candidate(source_url="https://assets.example.org:8443/mesh.glb"),
+                          self.candidate(source_url="https://user:pass@assets.example.org/mesh.glb")):
             with self.subTest(candidate=candidate), self.assertRaises(OmniForgeError):
                 validate_asset_candidate(candidate, ("assets.example.org",))
 
