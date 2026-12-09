@@ -83,7 +83,7 @@ def compile_shader_simulated(request: ShaderRequest) -> dict[str, Any]:
     if request.source.count("{") != request.source.count("}") or request.source.count("{") > 16:
         raise OmniForgeError("unbalanced or excessive shader blocks")
     source = re.sub(r"(?m)^\s*#version\s+\d+\s*$", "", request.source)
-    if re.search(r"(?m)^\\s*#", source):
+    if re.search(r"(?m)^\s*#", source):
         raise OmniForgeError("unsupported shader preprocessor directive")
     tokens = _TOKEN.findall(source)
     residue = _TOKEN.sub("", source)
@@ -98,7 +98,7 @@ def compile_shader_simulated(request: ShaderRequest) -> dict[str, Any]:
         raise OmniForgeError("shader operation budget exceeded")
     if request.language == "glsl":
         dimensions = {axis: 1 for axis in ("x", "y", "z")}
-        for axis, raw_value in re.findall(r"local_size_([xyz])\\s*=\\s*(\\d+)", request.source):
+        for axis, raw_value in re.findall(r"local_size_([xyz])\s*=\s*(\d+)", request.source):
             dimensions[axis] = int(raw_value)
         invocations = dimensions["x"] * dimensions["y"] * dimensions["z"]
         if invocations > request.max_workgroup_invocations:
