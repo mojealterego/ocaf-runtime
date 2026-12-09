@@ -129,7 +129,7 @@ class EvidenceVerificationTests(unittest.TestCase):
             verify_evidence(Path("omnie2e-manifest.json"), self.root, COMMIT)
 
     def test_rejects_path_traversal_and_non_normalized_paths(self):
-        for unsafe_path in ("../outside.bin", "./artifacts/app.bin", "artifacts\\\\..\\\\outside.bin"):
+        for unsafe_path in ("../outside.bin", "./artifacts/app.bin", "artifacts" + chr(92) + ".." + chr(92) + "outside.bin"):
             data = json.loads((self.root / "omnie2e-manifest.json").read_text())
             data["platforms"]["android"]["artifact"] = unsafe_path
             (self.root / "omnie2e-manifest.json").write_text(json.dumps(data))
