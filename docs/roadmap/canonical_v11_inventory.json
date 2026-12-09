@@ -924,9 +924,13 @@
           "062790d599f733554f467aa07f458236e46abf13",
           "7675ee0ecaf93d4fedd72e27d09caa3781cfcda3",
           "e3d0eab272fd04e11ed749140fade21d418a927b",
-          "4f4aad08212ec134ffe3d5c1717f42a4a9b50952"
+          "4f4aad08212ec134ffe3d5c1717f42a4a9b50952",
+          "c9d5f3e802047000d5726f7600787b9d0a62711d",
+          "4b606b9653aa8f63ed27511f6885a3074fe56cc8",
+          "c4db4a0dd0c16f0d215664edd909470fb4938574",
+          "67805acb03af8d25ab72bb35f79a88ab98882bda"
         ],
-        "test_count": 25,
+        "test_count": 27,
         "test_status": "LOCAL_MIRROR_SIMULATION_PASS_NOT_HEAD_PINNED",
         "test_command": "python3 scripts/run_engineering_simulations.py --expected-head <HEAD>",
         "ci_run": "48416462320",
@@ -952,13 +956,13 @@
         "release_admission": "DENY_EXTERNAL_RELEASE",
         "local_runner_result": {
           "status": "PASS",
-          "total_tests": 49,
+          "total_tests": 51,
           "stage_test_counts": {
-            "0.58": 25,
+            "0.58": 27,
             "0.59": 10,
             "0.60": 14
           },
-          "verification_boundary": "isolated Git mirror of repository logic; exact GitHub HEAD blob equality not established",
+          "verification_boundary": "isolated Git mirror of repository logic; exact GitHub main blob equality not established",
           "branch": "main",
           "production_approved": false
         }
