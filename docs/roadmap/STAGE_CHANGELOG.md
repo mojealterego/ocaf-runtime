@@ -1331,3 +1331,14 @@ Evidence record: docs/audits/STAGE_0_00_SOURCE_RECOVERY_2026-12-09.md.
 - **Accepted scope:** \`PRODUCTION_ACCEPTED_SIMULATION\`, \`deployment_type=simulation_only\`. **Not accepted or claimed:** live Figma API/OAuth, browser DOM/pixel renderer, actual Svelte/Yew framework compile, native Rust target build, WASM/WebGPU/Firecracker execution, deployment, external release, or production tenant approval. Global \`production_approved=false\`.
 - Evidence: \`docs/audits/STAGE057_OMNIUX_SIMULATION_ACCEPTANCE_2026-12-09.md\`.
 - Next ordered stage: \`0.58 OmniE2E\`; do not renumber or restart the roadmap.
+
+
+## 2026-12-09 — Stage 0.58 OmniE2E — fail-closed evidence contract checkpoint
+
+- Added `scripts/omnie2e_gate.py`: strict evidence schema for Android/iOS/Desktop, exact source commit binding, native-build-only status, bounded artifact path checks, symlink/traversal rejection, SHA-256 verification, and test/QA evidence requirements.
+- Added locator-only self-healing proposal: original assertion remains unchanged; repair requires explicit approval bound to the assertion digest. No assertion weakening or automatic publishing.
+- Added `scripts/tests/test_omnie2e_gate.py` with positive and adversarial tests.
+- Added isolated Python 3.12 workflow `.github/workflows/omnie2e-evidence-gate.yml`.
+- Workflow run `48415533596` on commit `b11db576363aaf1a47136e998703f631515fe15a` ended before exposing job steps (`steps=null`, `logs_url=null`). Test result is NOT OBSERVED; do not mark PASS or FAIL for source tests.
+- This is an implementation checkpoint only. No native three-platform evidence manifest or successful Playwright/Appium run has been verified. Stage 0.58 remains `PLANNED_OR_UNVERIFIED`; no production approval or external release is granted.
+- Evidence: `docs/audits/STAGE058_OMNIE2E_IMPLEMENTATION_CHECKPOINT_2026-12-09.md`.
