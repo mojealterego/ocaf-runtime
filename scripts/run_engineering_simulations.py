@@ -68,7 +68,7 @@ def validate_checkout(root: Path, expected_head: str | None) -> tuple[str, str]:
     if expected_head is not None:
         if not SHA_RE.fullmatch(expected_head) or head != expected_head:
             raise RunnerError("HEAD does not match expected commit SHA")
-    status = git(root, "status", "--porcelain", "--untracked-files=no")
+    status = git(root, "status", "--porcelain", "--untracked-files=all")
     if status:
         raise RunnerError("tracked working-tree changes detected; commit or restore before acceptance")
     for relative in SOURCE_FILES:
