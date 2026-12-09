@@ -7,6 +7,7 @@ on:
       - "scripts/omnie2e_sim.py"
       - "scripts/omniforge_sim.py"
       - "scripts/omniweb_sim.py"
+      - "scripts/run_engineering_simulations.py"
       - "scripts/tests/test_omnie2e_gate.py"
       - "scripts/tests/test_omnie2e_sim.py"
       - "scripts/tests/test_omniforge_sim.py"
@@ -30,12 +31,5 @@ jobs:
       - name: Python syntax validation
         run: |
           python3 -m py_compile scripts/omnie2e_gate.py scripts/omnie2e_sim.py scripts/omniforge_sim.py scripts/omniweb_sim.py
-      - name: OmniE2E evidence and simulation contracts
-        run: |
-          python3 -m unittest discover -s scripts/tests -p 'test_omnie2e*.py' -v
-      - name: OmniForge shader, physics and asset policies
-        run: |
-          python3 -m unittest discover -s scripts/tests -p 'test_omniforge*.py' -v
-      - name: OmniWeb permission, extraction and provenance policies
-        run: |
-          python3 -m unittest discover -s scripts/tests -p 'test_omniweb*.py' -v
+      - name: Run main-pinned offline stage suites
+        run: python3 scripts/run_engineering_simulations.py --expected-head "$GITHUB_SHA"
