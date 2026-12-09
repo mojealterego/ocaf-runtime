@@ -46,7 +46,7 @@ class AssetCandidate:
 _ENGINES = {"bevy", "unreal"}
 _LANGUAGES = {"glsl", "hlsl"}
 _FORBIDDEN = re.compile(r"\b(include|while|do|goto|discard|asm|eval|system)\b|#\s*(include|extension)", re.I)
-_TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d+|==|!=|<=|>=|\+\+|--|&&|\|\||[{}();,=+*/<>\[\].-]")
+_TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d+(?:[uUfF])?|==|!=|<=|>=|\+\+|--|&&|\|\||[{}();,=+*/<>\[\].-]")
 
 
 def _ident(value: str, field: str) -> str:
@@ -74,7 +74,7 @@ def compile_shader_simulated(request: ShaderRequest) -> dict[str, Any]:
         raise OmniForgeError("shader contains a forbidden directive or unbounded operation")
     if request.source.count("{") != request.source.count("}") or request.source.count("{") > 16:
         raise OmniForgeError("unbalanced or excessive shader blocks")
-    source = re.sub(r"(?m)^\\s*#version\\s+\\d+\\s*$", "", request.source)
+    source = re.sub(r"(?m)^\s*#version\s+\d+\s*$", "", request.source)
     if re.search(r"(?m)^\\s*#", source):
         raise OmniForgeError("unsupported shader preprocessor directive")
     tokens = _TOKEN.findall(source)
