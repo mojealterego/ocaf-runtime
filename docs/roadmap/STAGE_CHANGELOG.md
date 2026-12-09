@@ -1302,3 +1302,18 @@ Status: SPECIFIED / INTERNAL_RUNTIME_GATE_OPEN. Historyczne etapy, dowody, statu
 - No code or roadmap stage was marked complete. `0.00` remains `UNSPECIFIED_IN_CURRENT_REPO`; missing requirements are not a simulation PASS.
 - Record: `docs/audits/STAGE_0_00_SOURCE_RECOVERY_2026-12-09.md`.
 - Next ordered action: recover or owner-approve the 0.00 scope and acceptance contract, then implement/test it before moving to 0.01.
+
+
+## 2026-12-09 — OCAF 0.00 source recovery final clarification
+
+This entry supplements the earlier 2026-12-09 source-recovery note and resolves its ambiguous use of “not complete”:
+
+- The README's ETAP UKOŃCZONY label for 0.00–0.38 was introduced by owner-directed commit 2f68df97dbce3994c1a1ca78c9afdae58622ecb7 on 2026-10-15. It is an administrative milestone closure, not technical acceptance or production approval.
+- The canonical v10/v11 source record for 0.00 remains UNSPECIFIED_IN_CURRENT_REPO, NUMBERING_ONLY, with no source mapping. This is intentionally preserved.
+- Initial source commits a7226b442927249eaa4c15bad682abf98c10dcac and f52e8ba05dc5b0b78597820f040d553dcc304549 establish the early OCAF project baseline and a six-phase demonstration, but do not assign those phases to 0.00.
+- A separate historical “Faza 1” source is mapped to 0.43; it cannot be used to infer the missing 0.00 definition.
+- The inspected OCAF v37 candidate package (SHA-256 76210ab5028d86c4bf97d18766a926c456227d4d9b43c435d7765d579dfd50ce) has no 0.00 mapping and expressly describes native OCAF integration as not integrated.
+- Result: SOURCE_RECOVERY_COMPLETE; milestone classification is ADMINISTRATIVELY_CLOSED / TECHNICALLY_UNSPECIFIED. No source contract was invented, no stage status was promoted, and production_approved=false remains unchanged.
+- Added scripts/tests/test_stage_000_history_boundary.py to the existing Python unittest discovery. It guards this administrative/technical distinction; it is not an OCAF runtime acceptance test.
+
+Evidence record: docs/audits/STAGE_0_00_SOURCE_RECOVERY_2026-12-09.md.
