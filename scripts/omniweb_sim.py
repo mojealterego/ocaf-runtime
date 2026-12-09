@@ -57,10 +57,14 @@ def _sha(value: str, field: str) -> str:
 def _host(url: str) -> str:
     if not isinstance(url, str) or len(url) > 4096 or any(ord(char) < 32 for char in url):
         raise OmniWebError("URL is invalid or too long")
-    parsed = urlparse(url)
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError as exc:
+        raise OmniWebError("URL authority or port is malformed") from exc
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
         raise OmniWebError("only credential-free HTTPS URLs are permitted")
-    if parsed.port not in (None, 443) or parsed.fragment:
+    if port not in (None, 443) or parsed.fragment:
         raise OmniWebError("non-default ports and URL fragments are denied")
     host = parsed.hostname.lower().rstrip(".")
     try:
@@ -79,10 +83,17 @@ def validate_navigation(url: str, policy: NavigationPolicy, resolved_ip: str,
     _identifier(policy.tenant_id, "tenant_id")
     _identifier(policy.policy_revision, "policy_revision")
     host = _host(url)
+    if not isinstance(policy.allowed_hosts, tuple) or not all(isinstance(item, str) for item in policy.allowed_hosts):
+        raise OmniWebError("tenant host allowlist must be a tuple of hostnames")
+    if not isinstance(policy.pinned_host_ips, tuple) or not all(
+        isinstance(item, tuple) and len(item) == 2 and all(isinstance(part, str) for part in item)
+        for item in policy.pinned_host_ips
+    ):
+        raise OmniWebError("tenant DNS pins must be a tuple of host/address pairs")
     allowed = {item.lower().rstrip(".") for item in policy.allowed_hosts}
     if host not in allowed:
         raise OmniWebError("host is not on the tenant allowlist")
-    if not policy.terms_accepted or not policy.user_consented or not policy.robots_allowed:
+    if policy.terms_accepted is not True or policy.user_consented is not True or policy.robots_allowed is not True:
         raise OmniWebError("terms, user consent and robots permission are required")
     if isinstance(policy.max_requests, bool) or not isinstance(policy.max_requests, int) or not 1 <= policy.max_requests <= 1000:
         raise OmniWebError("request budget outside 1..1000")
@@ -108,7 +119,7 @@ class _SemanticHtml(HTMLParser):
         super().__init__(convert_charrefs=True)
         self._blocked = 0
         self._capture: list[tuple[str, list[str]]] = []
-        self._field_capture: list[tuple[str, list[str]]] = []
+        self._field_capture: list[tuple[str, str, list[str]]] = []
         self.headings: list[str] = []
         self.paragraphs: list[str] = []
         self.links: list[str] = []
@@ -127,9 +138,9 @@ class _SemanticHtml(HTMLParser):
         if field is not None:
             if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", field):
                 raise OmniWebError("invalid semantic field name")
-            if field in self.fields or any(name == field for name, _ in self._field_capture):
+            if field in self.fields or any(name == field for _, name, _ in self._field_capture):
                 raise OmniWebError("duplicate semantic field")
-            self._field_capture.append((field, []))
+            self._field_capture.append((tag, field, []))
         if tag == "a":
             href = attr.get("href")
             if isinstance(href, str) and href and len(href) <= 2048:
@@ -150,18 +161,17 @@ class _SemanticHtml(HTMLParser):
                         (self.headings if tag.startswith("h") else self.paragraphs).append(text)
                     del self._capture[index]
                     break
-        if self._field_capture:
-            field, parts = self._field_capture[-1]
+        if self._field_capture and self._field_capture[-1][0] == tag:
+            _, field, parts = self._field_capture.pop()
             text = " ".join(" ".join(parts).split())
             self.fields[field] = text
-            self._field_capture.pop()
 
     def handle_data(self, data: str) -> None:
         if self._blocked:
             return
         for _, parts in self._capture:
             parts.append(data)
-        for _, parts in self._field_capture:
+        for _, _, parts in self._field_capture:
             parts.append(data)
 
 
@@ -255,6 +265,8 @@ class OmniWebSimulator:
             fixture: PageFixture, schema: dict[str, Any]) -> dict[str, Any]:
         _identifier(idempotency_key, "idempotency_key")
         host = validate_navigation(url, policy, fixture.resolved_ip, fixture.redirect_url)
+        if isinstance(fixture.status_code, bool) or not isinstance(fixture.status_code, int):
+            raise OmniWebError("fixture status code must be an integer")
         if fixture.status_code in {401, 403, 429}:
             raise OmniWebError("source denied or rate-limited; automatic circumvention is prohibited")
         if fixture.status_code != 200:
@@ -274,6 +286,8 @@ class OmniWebSimulator:
             used = self._usage.get(policy.tenant_id, 0)
             if used >= policy.max_requests:
                 raise OmniWebError("tenant navigation rate limit exceeded")
+            if len(self._records) >= 10000:
+                raise OmniWebError("global fixture evidence capacity reached")
             extracted = extract_semantic_page(fixture.html, schema, url, fixture.status_code)
             self._usage[policy.tenant_id] = used + 1
             record = {
@@ -309,13 +323,18 @@ def generate_static_site(title: str, content: str, api_payload: dict[str, Any]) 
         raise OmniWebError("site content outside bounds")
     if not isinstance(api_payload, dict) or len(api_payload) > 128:
         raise OmniWebError("API payload must be a bounded object")
+    try:
+        api = json.dumps(api_payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    except (TypeError, ValueError) as exc:
+        raise OmniWebError("API payload must be canonical JSON data") from exc
+    if len(api.encode("utf-8")) > 1024 * 1024:
+        raise OmniWebError("API payload exceeds one MiB")
     page = (
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'self'\">"
         f"<title>{escape(title)}</title></head><body><main><h1>{escape(title)}</h1>"
         f"<p>{escape(content)}</p></main></body></html>"
     )
-    api = json.dumps(api_payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     bundle_digest = hashlib.sha256((page + "\n" + api).encode("utf-8")).hexdigest()
     return {"status": "PASS", "artifact_kind": "STATIC_SITE_SIMULATION_BUNDLE",
             "html": page, "api_json": api, "sha256": bundle_digest,
@@ -325,6 +344,8 @@ def generate_static_site(title: str, content: str, api_payload: dict[str, Any]) 
 def sign_simulated_artifact(bundle: dict[str, Any], signing_key: bytes,
                             approved_by: str | None, allowed_host: str) -> dict[str, Any]:
     """Create a fixture HMAC receipt only after human approval; no actual deployment."""
+    if not isinstance(bundle, dict):
+        raise OmniWebError("site bundle must be an object")
     if not isinstance(signing_key, bytes) or len(signing_key) < 32:
         raise OmniWebError("simulation signing key must contain at least 32 bytes")
     if not isinstance(approved_by, str) or not approved_by.strip():
