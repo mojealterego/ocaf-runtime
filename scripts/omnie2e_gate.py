@@ -28,11 +28,26 @@ class GateError(ValueError):
     """Evidence is incomplete, inconsistent, unsafe, or not reproducible."""
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject duplicate JSON object keys at every nesting level."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise GateError("duplicate JSON object key: " + str(key)[:128])
+        result[key] = value
+    return result
+
+
 def _safe_file(root: Path, relative: str, *, max_bytes: int) -> Path:
     if not isinstance(relative, str) or not relative or "\x00" in relative:
         raise GateError("invalid artifact path")
+    if "\\\\" in relative:
+        raise GateError("artifact path must use normalized POSIX separators")
+    raw_parts = relative.split("/")
+    if any(part in ("", ".", "..") for part in raw_parts):
+        raise GateError("artifact path must be a normalized relative path")
     candidate_rel = Path(relative)
-    if candidate_rel.is_absolute() or any(part in ("", ".", "..") for part in candidate_rel.parts):
+    if candidate_rel.is_absolute() or candidate_rel.parts != tuple(raw_parts):
         raise GateError("artifact path must be a normalized relative path")
     root = root.resolve(strict=True)
     current = root
@@ -60,7 +75,7 @@ def validate_manifest(raw: bytes) -> dict[str, Any]:
     if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_MANIFEST_BYTES:
         raise GateError("manifest is empty or exceeds size limit")
     try:
-        document = json.loads(raw.decode("utf-8"))
+        document = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise GateError("manifest must be valid UTF-8 JSON") from exc
     if not isinstance(document, dict):
@@ -68,7 +83,8 @@ def validate_manifest(raw: bytes) -> dict[str, Any]:
     required = {"schema_version", "stage_id", "source_commit", "run_id", "platforms", "qa"}
     if set(document) != required:
         raise GateError("manifest has missing or unknown top-level fields")
-    if document["schema_version"] != SCHEMA_VERSION or document["stage_id"] != STAGE_ID:
+    if (type(document["schema_version"]) is not int or document["schema_version"] != SCHEMA_VERSION
+            or not isinstance(document["stage_id"], str) or document["stage_id"] != STAGE_ID):
         raise GateError("unsupported evidence schema or stage")
     if not isinstance(document["source_commit"], str) or not COMMIT_RE.fullmatch(document["source_commit"]):
         raise GateError("source_commit must be a full Git object id")
@@ -140,6 +156,10 @@ def propose_locator_repair(original_assertion: str, old_locator: str, new_locato
     if not all(isinstance(value, str) and value.strip()
                for value in (original_assertion, old_locator, new_locator)):
         raise GateError("assertion and locators must be non-empty strings")
+    if any(len(value) > 4096 for value in (original_assertion, old_locator, new_locator)):
+        raise GateError("assertion and locator values exceed the 4096 character limit")
+    if approval is not None and (not isinstance(approval, str) or len(approval) > 128):
+        raise GateError("approval token is invalid")
     assertion_digest = hashlib.sha256(original_assertion.encode("utf-8")).hexdigest()
     if old_locator == new_locator:
         raise GateError("replacement locator must differ")
