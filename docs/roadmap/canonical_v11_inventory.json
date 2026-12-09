@@ -912,10 +912,43 @@
       "acceptance": "Reproducible Android/iOS/Desktop builds and QA artifacts",
       "negative": "Ograniczenia testów i negatywne przypadki zgodnie z dokumentacją źródłową.",
       "dependencies": [],
-      "status": "PLANNED_OR_UNVERIFIED",
+      "status": "PRODUCTION_ACCEPTED_SIMULATION",
       "historical_status": "P2",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
-      "source_class": "MATRIX_ORIGINAL"
+      "source_class": "MATRIX_ORIGINAL",
+      "deployment_type": "simulation_only",
+      "production_approved": false,
+      "implementation_evidence": {
+        "audit": "docs/audits/STAGE058_OMNIE2E_SIMULATION_ACCEPTANCE_2026-12-09.md",
+        "implementation_commits": [
+          "e3d0eab272fd04e11ed749140fade21d418a927b",
+          "4f4aad08212ec134ffe3d5c1717f42a4a9b50952"
+        ],
+        "test_count": 10,
+        "test_status": "LOCAL_MIRROR_SIMULATION_PASS_NOT_HEAD_PINNED",
+        "test_command": "python3 -m unittest discover -s scripts/tests -p 'test_omnie2e_sim.py' -v",
+        "ci_run": "48416462320",
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "accepted_scope": [
+          "deterministic Android/iOS/Desktop simulation bundle receipts",
+          "tenant/run/commit binding and SHA-256 receipts",
+          "idempotent and concurrent replay rejection",
+          "declarative UI state-machine smoke scenarios",
+          "locator-only repair proposal with assertion-digest approval"
+        ],
+        "limitations": [
+          "no native Android APK/Gradle/emulator execution",
+          "no native iOS Xcode/SwiftUI build or simulator run",
+          "no native Desktop build or GUI execution",
+          "no live Playwright/Appium/device farm run",
+          "no Rust FFI compile, native signing or external release",
+          "local test harness mirrored the repository logic; exact Git HEAD blob matching was not established"
+        ],
+        "source_class": "ENGINEERING_SIMULATION",
+        "branch": "main",
+        "production_approved": false,
+        "release_admission": "DENY_EXTERNAL_RELEASE"
+      }
     },
     {
       "id": "0.59",
@@ -924,10 +957,43 @@
       "acceptance": "Sandboxed shader builds, GPU budgets and asset policy",
       "negative": "Ograniczenia testów i negatywne przypadki zgodnie z dokumentacją źródłową.",
       "dependencies": [],
-      "status": "PLANNED_OR_UNVERIFIED",
+      "status": "PRODUCTION_ACCEPTED_SIMULATION",
       "historical_status": "P3",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
-      "source_class": "MATRIX_ORIGINAL"
+      "source_class": "MATRIX_ORIGINAL",
+      "deployment_type": "simulation_only",
+      "production_approved": false,
+      "implementation_evidence": {
+        "audit": "docs/audits/STAGE059_OMNIFORGE_SIMULATION_ACCEPTANCE_2026-12-09.md",
+        "implementation_commits": [
+          "8094fc9fd654348bc381e38b4dead73d1d1d5ef2",
+          "1d60c9fbdcf5e06416a1aa610b826f4f67570ed3",
+          "dcddf8ff3391e83758e8ea6b03f9293d4d2c8ee1"
+        ],
+        "test_count": 10,
+        "test_status": "LOCAL_MIRROR_SIMULATION_PASS_NOT_HEAD_PINNED",
+        "test_command": "python3 -m unittest discover -s scripts/tests -p 'test_omniforge_sim.py' -v",
+        "ci_run": "48416462320",
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "accepted_scope": [
+          "version-pinned Bevy/Unreal profile contracts",
+          "restricted GLSL/HLSL syntax-to-simulated-IR parser",
+          "operation and workgroup budgets with unbounded loops rejected",
+          "integer fixed-step deterministic physics fixtures",
+          "allowlisted HTTPS asset provenance/license/quota and human-approval gate"
+        ],
+        "limitations": [
+          "no native Bevy/Unreal compilation",
+          "no real GLSL/HLSL compiler, SPIR-V or Vulkan/GPU execution",
+          "no CAD/mesh conversion or physical engine integration",
+          "no L402 settlement, purchase or external licensing verification",
+          "simulation HMAC/receipts are not signed engine artifacts"
+        ],
+        "source_class": "ENGINEERING_SIMULATION",
+        "branch": "main",
+        "production_approved": false,
+        "release_admission": "DENY_EXTERNAL_RELEASE"
+      }
     },
     {
       "id": "0.60",
@@ -936,10 +1002,44 @@
       "acceptance": "Permissions, rate limits, provenance; no default anti-bot bypass PDF22: real authorized end-to-end tests, negative security tests and reproducible SHA-pinned evidence; stub examples do not count.",
       "negative": "Ograniczenia testów i negatywne przypadki zgodnie z dokumentacją źródłową.",
       "dependencies": [],
-      "status": "PLANNED_OR_UNVERIFIED",
+      "status": "PRODUCTION_ACCEPTED_SIMULATION",
       "historical_status": "P2",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
-      "source_class": "MATRIX_ORIGINAL"
+      "source_class": "MATRIX_ORIGINAL",
+      "deployment_type": "simulation_only",
+      "production_approved": false,
+      "implementation_evidence": {
+        "audit": "docs/audits/STAGE060_OMNIWEB_SIMULATION_ACCEPTANCE_2026-12-09.md",
+        "implementation_commits": [
+          "ac5e94c9f29234a1975a108b577aeb22c4fe77cd",
+          "fb85cb9f8505e2335de55cfc5683b619d5e05ef3",
+          "d7d7373b5623530ad71ba01453087ce6c01fd246"
+        ],
+        "test_count": 14,
+        "test_status": "LOCAL_MIRROR_SIMULATION_PASS_NOT_HEAD_PINNED",
+        "test_command": "python3 -m unittest discover -s scripts/tests -p 'test_omniweb_sim.py' -v",
+        "ci_run": "48416462320",
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "accepted_scope": [
+          "tenant-specific HTTPS host allowlist and DNS-pinned fixture navigation",
+          "private/reserved/rebound IP and redirect denial",
+          "terms, consent, robots and per-tenant request budgets",
+          "closed-schema semantic extraction with HTML/schema SHA-256 provenance",
+          "anti-bot challenge and 401/403/429 fail-closed behavior",
+          "escaped static-site/API simulation bundle and approval-bound HMAC evidence"
+        ],
+        "limitations": [
+          "no live browser, HTTP client, DNS resolver or proxy execution",
+          "no CAPTCHA/Cloudflare/DataDome bypass or fingerprint spoofing",
+          "robots/terms/consent are injected policy evidence, not live fetched documents",
+          "no real hosting, REST deployment, TLS code signing or external release",
+          "local test harness mirrored the repository logic; exact Git HEAD blob matching was not established"
+        ],
+        "source_class": "ENGINEERING_SIMULATION",
+        "branch": "main",
+        "production_approved": false,
+        "release_admission": "DENY_EXTERNAL_RELEASE"
+      }
     },
     {
       "id": "0.61",
