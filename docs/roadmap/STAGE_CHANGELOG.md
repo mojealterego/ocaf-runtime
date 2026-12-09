@@ -1342,3 +1342,33 @@ Evidence record: docs/audits/STAGE_0_00_SOURCE_RECOVERY_2026-12-09.md.
 - Workflow run `48415533596` on commit `b11db576363aaf1a47136e998703f631515fe15a` ended before exposing job steps (`steps=null`, `logs_url=null`). Test result is NOT OBSERVED; do not mark PASS or FAIL for source tests.
 - This is an implementation checkpoint only. No native three-platform evidence manifest or successful Playwright/Appium run has been verified. Stage 0.58 remains `PLANNED_OR_UNVERIFIED`; no production approval or external release is granted.
 - Evidence: `docs/audits/STAGE058_OMNIE2E_IMPLEMENTATION_CHECKPOINT_2026-12-09.md`.
+
+
+## 2026-12-09 — Stage 0.58 OmniE2E — bounded simulation accepted
+
+- Added `scripts/omnie2e_sim.py`: source-commit and source-digest-bound Android/iOS/Desktop simulation receipts, thread-safe tenant/run idempotency, duplicate/concurrency protection, and a declarative UI state machine.
+- Added assertion-preserving locator repair proposals: the assertion digest is the explicit approval token; generated changes do not weaken or rewrite assertions.
+- Added `scripts/tests/test_omnie2e_sim.py` and an offline suite in `.github/workflows/ocaf-engineering-simulations.yml`.
+- Local isolated mirror harness: **10/10 tests PASS**. This harness used a local copy of the repository implementation logic; it is not an exact-Git-HEAD test run.
+- GitHub Actions for the simulation workflow failed before providing usable step/test output. No hosted CI PASS is claimed.
+- **Accepted scope:** `PRODUCTION_ACCEPTED_SIMULATION` for the deterministic coordinator, QA state machine and locator-approval contract only. Native Android/iOS/Desktop builds, device execution, Playwright/Appium, native Rust FFI, signing and release remain unverified. `production_approved=false`, external release DENY.
+- Evidence: `docs/audits/STAGE058_OMNIE2E_SIMULATION_ACCEPTANCE_2026-12-09.md`.
+
+## 2026-12-09 — Stage 0.59 OmniForge — bounded simulation accepted
+
+- Added `scripts/omniforge_sim.py`: restricted GLSL/HLSL parser emitting non-executable simulated IR, pinned Bevy/Unreal profile labels, shader operation/workgroup budgets and fail-closed rejection of unbounded loops/directives.
+- Added deterministic integer fixed-step physics with entity/tick/coordinate limits and SHA-256 state receipts.
+- Added a licensed asset-admission contract requiring an HTTPS host allowlist, SHA-256 provenance, license allowlist, tenant budget and human reviewer; no settlement/purchase occurs.
+- Added `scripts/tests/test_omniforge_sim.py`; local isolated mirror harness: **10/10 tests PASS**. This is not an exact-Git-HEAD test run. GitHub Actions did not expose a usable step/test result.
+- **Accepted scope:** `PRODUCTION_ACCEPTED_SIMULATION` for shader contract, physics fixture and asset policy only. Real Bevy/Unreal builds, GLSL/HLSL compiler, SPIR-V, Vulkan/GPU, CAD/mesh processing, L402 and purchases remain unverified/disabled. `production_approved=false`, external release DENY.
+- Evidence: `docs/audits/STAGE059_OMNIFORGE_SIMULATION_ACCEPTANCE_2026-12-09.md`.
+
+## 2026-12-09 — Stage 0.60 OmniWeb — authorized extraction simulation accepted
+
+- Added `scripts/omniweb_sim.py`: fixture-only authorized navigation with HTTPS host allowlists, pinned public DNS address checks, SSRF/rebinding/redirect denial, consent/robots/policy-revision gates, per-tenant budgets and idempotent evidence.
+- Added closed-schema semantic HTML extraction, safe handling of nested fields, type validation, untrusted-content labeling and URL/HTML/schema SHA-256 provenance.
+- Added escaped static HTML + JSON bundle generation with restrictive CSP and reviewer-bound simulation HMAC receipt. It never deploys.
+- Challenges and access-denied/rate-limited sources (CAPTCHA, Cloudflare, Turnstile, DataDome, 401/403/429) fail closed; no anti-bot bypass or fingerprint spoofing.
+- Added `scripts/tests/test_omniweb_sim.py`; local isolated mirror harness: **14/14 tests PASS**. This is not an exact-Git-HEAD test run. GitHub Actions did not expose a usable step/test result.
+- **Accepted scope:** `PRODUCTION_ACCEPTED_SIMULATION` for policy checks, fixture extraction, provenance and static bundle generation only. Live browser/HTTP/DNS, proxies, hosting, REST deployment and code signing remain unverified/disabled. `production_approved=false`, external release DENY.
+- Evidence: `docs/audits/STAGE060_OMNIWEB_SIMULATION_ACCEPTANCE_2026-12-09.md`.
