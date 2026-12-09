@@ -57,6 +57,8 @@ def _ident(value: str, field: str) -> str:
 
 def compile_shader_simulated(request: ShaderRequest) -> dict[str, Any]:
     """Parse a deliberately restricted shader subset; never invokes a GPU/compiler."""
+    if not isinstance(request, ShaderRequest):
+        raise OmniForgeError("shader request must use the typed contract")
     _ident(request.engine, "engine")
     if request.engine not in _ENGINES:
         raise OmniForgeError("unsupported engine profile")
@@ -64,7 +66,13 @@ def compile_shader_simulated(request: ShaderRequest) -> dict[str, Any]:
         raise OmniForgeError("engine version must be explicitly pinned")
     if request.language not in _LANGUAGES:
         raise OmniForgeError("shader language must be GLSL or HLSL")
-    if not isinstance(request.source, str) or not 1 <= len(request.source.encode("utf-8")) <= 65536:
+    if not isinstance(request.source, str):
+        raise OmniForgeError("shader source must be text")
+    try:
+        source_bytes = request.source.encode("utf-8", "strict")
+    except UnicodeEncodeError as exc:
+        raise OmniForgeError("shader source must be valid UTF-8") from exc
+    if not 1 <= len(source_bytes) <= 65536:
         raise OmniForgeError("shader source size outside bounds")
     if isinstance(request.max_operations, bool) or not isinstance(request.max_operations, int) or not 1 <= request.max_operations <= 10000:
         raise OmniForgeError("operation budget outside 1..10000")
