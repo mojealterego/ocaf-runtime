@@ -921,12 +921,14 @@
       "implementation_evidence": {
         "audit": "docs/audits/STAGE058_OMNIE2E_SIMULATION_ACCEPTANCE_2026-12-09.md",
         "implementation_commits": [
+          "062790d599f733554f467aa07f458236e46abf13",
+          "7675ee0ecaf93d4fedd72e27d09caa3781cfcda3",
           "e3d0eab272fd04e11ed749140fade21d418a927b",
           "4f4aad08212ec134ffe3d5c1717f42a4a9b50952"
         ],
-        "test_count": 10,
+        "test_count": 25,
         "test_status": "LOCAL_MIRROR_SIMULATION_PASS_NOT_HEAD_PINNED",
-        "test_command": "python3 -m unittest discover -s scripts/tests -p 'test_omnie2e_sim.py' -v",
+        "test_command": "python3 scripts/run_engineering_simulations.py --expected-head <HEAD>",
         "ci_run": "48416462320",
         "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
         "accepted_scope": [
@@ -947,7 +949,19 @@
         "source_class": "ENGINEERING_SIMULATION",
         "branch": "main",
         "production_approved": false,
-        "release_admission": "DENY_EXTERNAL_RELEASE"
+        "release_admission": "DENY_EXTERNAL_RELEASE",
+        "local_runner_result": {
+          "status": "PASS",
+          "total_tests": 49,
+          "stage_test_counts": {
+            "0.58": 25,
+            "0.59": 10,
+            "0.60": 14
+          },
+          "verification_boundary": "isolated Git mirror of repository logic; exact GitHub HEAD blob equality not established",
+          "branch": "main",
+          "production_approved": false
+        }
       }
     },
     {
