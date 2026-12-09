@@ -20,7 +20,7 @@ Decision: `PRODUCTION_ACCEPTED_SIMULATION` for the defined local simulation only
 
 Added `scripts/run_engineering_simulations.py`. It requires the `main` branch (or a detached Actions checkout explicitly identified as `refs/heads/main`), validates the expected Git SHA, rejects tracked and untracked working-tree changes, checks required source files, requires non-empty test results from all three stage suites and writes a JSON report. It reports native builds/live services/production approval as false.
 
-The runner was exercised in an isolated Git mirror of repository logic: **49/49 tests PASS** (0.58: 25, 0.59: 10, 0.60: 14). The mirror had a clean `main` branch and a pinned fixture HEAD. This does **not** establish byte-for-byte equality with GitHub `main` and is not reported as an exact-HEAD repository test run.
+The runner was exercised in an isolated Git mirror of repository logic: **51/51 tests PASS** (0.58: 27, 0.59: 10, 0.60: 14). The mirror had a clean `main` branch and a pinned fixture HEAD. This does **not** establish byte-for-byte equality with GitHub `main` and is not reported as an exact-HEAD repository test run.
 
 ## Explicit non-claims
 No native APK/Gradle/emulator execution, iOS Xcode/SwiftUI build or simulator, native Desktop build, Playwright/Appium/device-farm run, Rust FFI compile, native signing or external release is claimed. The strict native evidence gate remains required for those claims.
