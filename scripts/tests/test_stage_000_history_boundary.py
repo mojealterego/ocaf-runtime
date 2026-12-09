@@ -43,7 +43,7 @@ class Stage000HistoryBoundaryTests(unittest.TestCase):
         row = next(
             line
             for line in self.readme.splitlines()
-            if re.match(r"^\\|\\s*\\*\\*0\\.00\\*\\*\\s*\\|", line)
+            if re.match(r"^\|\s*\*\*0\.00\*\*\s*\|", line)
         )
         self.assertIn("ETAP UKOŃCZONY", row)
         self.assertIn(
