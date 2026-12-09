@@ -58,6 +58,18 @@ class ManifestContractTests(unittest.TestCase):
         with self.assertRaises(GateError):
             validate_manifest(json.dumps(data).encode())
 
+    def test_rejects_duplicate_json_keys_at_nested_levels(self):
+        raw = json.dumps(manifest_for(b"x"))
+        raw = raw.replace('"run_id": "run-20261209-001"', '"run_id": "first", "run_id": "second"')
+        with self.assertRaises(GateError):
+            validate_manifest(raw.encode("utf-8"))
+
+    def test_rejects_boolean_schema_version(self):
+        data = manifest_for(b"x")
+        data["schema_version"] = True
+        with self.assertRaises(GateError):
+            validate_manifest(json.dumps(data).encode())
+
     def test_rejects_missing_platform(self):
         data = manifest_for(b"x")
         del data["platforms"]["ios"]
@@ -116,12 +128,13 @@ class EvidenceVerificationTests(unittest.TestCase):
         with self.assertRaises(GateError):
             verify_evidence(Path("omnie2e-manifest.json"), self.root, COMMIT)
 
-    def test_rejects_path_traversal(self):
-        data = json.loads((self.root / "omnie2e-manifest.json").read_text())
-        data["platforms"]["android"]["artifact"] = "../outside.bin"
-        (self.root / "omnie2e-manifest.json").write_text(json.dumps(data))
-        with self.assertRaises(GateError):
-            verify_evidence(Path("omnie2e-manifest.json"), self.root, COMMIT)
+    def test_rejects_path_traversal_and_non_normalized_paths(self):
+        for unsafe_path in ("../outside.bin", "./artifacts/app.bin", "artifacts\\\\..\\\\outside.bin"):
+            data = json.loads((self.root / "omnie2e-manifest.json").read_text())
+            data["platforms"]["android"]["artifact"] = unsafe_path
+            (self.root / "omnie2e-manifest.json").write_text(json.dumps(data))
+            with self.subTest(path=unsafe_path), self.assertRaises(GateError):
+                verify_evidence(Path("omnie2e-manifest.json"), self.root, COMMIT)
 
     def test_rejects_symlink_artifact(self):
         target = self.root / "artifacts" / "real.bin"
