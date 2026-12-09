@@ -1293,3 +1293,12 @@ Potwierdzony aktualny kod: `src/omas_signed.rs`, `src/omas_policy.rs`; obecnoś�
 Decyzja operatora 2026-11-20: kod i artefakty własnych agentów oraz rojów w kontrolowanej strefie właściciela (rozwój, kompilacja, testy, DGM/RSI, wewnętrzne wykonanie) nie wymagają szyfrowania ani obfuskacji dystrybucyjnej. Zatwierdzony dostęp do źródeł roboczych przez uprawnionego właściciela lub izolowany wykonawca ewolucji nie jest eksportem chronionych źródeł przez OMAt. OSTc/PQC ochrony pakietu, podpis wydania i licencja obowiązują przed przekroczeniem tej granicy: sprzedaż, wynajem, instalacja u klienta, eksport lub przekazanie własnościowego artefaktu poza strefę. Nie wolno ufać deklaracji klienta o strefie; nieznany kontekst lub brak zaufanego poświadczenia oznacza odmowę wydania. Reguła nie znosi mTLS/Zenoh, uwierzytelnienia, izolacji, uprawnień narzędzi, ochrony sekretów i danych ani kontroli integralności. Publiczny GitHub nie jest prywatną strefą; ujawnionych źródeł nie można później uczynić tajnymi przez szyfrowanie. Publiczne źródła dopuszczone przez właściciela pozostają publiczne, nowe niepubliczne własnościowe źródła należy przechowywać w prywatnym środowisku. Wewnętrzne uruchomienie wymaga odrębnego autorytatywnego trybu OM Engine, gotowego modelu, testów, budżetu, polityki i audytu; nie oznacza produkcyjnego ACTIVE ani uprawnienia do chronionych źródeł. Istniejące wykonywalne bramki fail-closed pozostają bez zmian do implementacji i testów odrębnego trybu.
 
 Status: SPECIFIED / INTERNAL_RUNTIME_GATE_OPEN. Historyczne etapy, dowody, status ACTIVE i certyfikaty bez zmian.
+
+
+## 2026-12-09 — OCAF roadmap source recovery: first unresolved stage 0.00
+
+- Audited current manifest, roadmap/readme/changelog, archived v9 roadmap, historical implementation audit, and available Git history on `main`.
+- The original acceptance contract for stage `0.00` could not be recovered from repository files or the earliest repository tree. Old README phase labels do not establish a reliable mapping to IDs `0.00–0.05`.
+- No code or roadmap stage was marked complete. `0.00` remains `UNSPECIFIED_IN_CURRENT_REPO`; missing requirements are not a simulation PASS.
+- Record: `docs/audits/STAGE_0_00_SOURCE_RECOVERY_2026-12-09.md`.
+- Next ordered action: recover or owner-approve the 0.00 scope and acceptance contract, then implement/test it before moving to 0.01.
