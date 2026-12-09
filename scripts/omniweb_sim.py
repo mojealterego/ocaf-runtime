@@ -324,7 +324,7 @@ def generate_static_site(title: str, content: str, api_payload: dict[str, Any]) 
     if not isinstance(api_payload, dict) or len(api_payload) > 128:
         raise OmniWebError("API payload must be a bounded object")
     try:
-        api = json.dumps(api_payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        api = json.dumps(api_payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     except (TypeError, ValueError) as exc:
         raise OmniWebError("API payload must be canonical JSON data") from exc
     if len(api.encode("utf-8")) > 1024 * 1024:
