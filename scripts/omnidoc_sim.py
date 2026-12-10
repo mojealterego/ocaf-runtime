@@ -153,7 +153,7 @@ def build_typst_source(spec: DocSpec) -> tuple[str, dict[str, Any]]:
         '#set text(size: 10pt)',
         f'#set document(title: {_typst_string(spec.title)})',
         f'#align(center)[#text({_typst_string(spec.title)}, weight: "bold", size: 18pt)]',
-        f'#text("Template: {_typst_string(spec.template_id)} / {_typst_string(spec.template_version)}")',
+        f'#text({_typst_string("Template: " + spec.template_id + " / " + spec.template_version)})',
         "",
     ]
     source_map: list[dict[str, Any]] = []
@@ -167,9 +167,8 @@ def build_typst_source(spec: DocSpec) -> tuple[str, dict[str, Any]]:
             for ref in section.citations:
                 citation = next(item for item in spec.citations if item.source_id == ref)
                 citation_line = len(lines) + 1
-                lines.append(
-                    f'#text("[{_typst_string(citation.source_id)}] {_typst_string(citation.title)} — {_typst_string(citation.locator)}")'
-                )
+                citation_text = f"[{citation.source_id}] {citation.title} — {citation.locator}"
+                lines.append(f'#text({_typst_string(citation_text)})')
                 citation_lines.append({"source_id": ref, "line": citation_line})
         source_map.append({
             "section_id": section.section_id,
