@@ -16,7 +16,9 @@ Source basis: PDF24 semantic review (pages 15–18), PDF12–15 references and e
 ## Test assets
 - Added `scripts/tests/test_omnigov_sim.py`: **9 test methods authored** for policy bounds, quorum, role separation, signature, expiry, replay, dual-control override, journal tampering and PQC downgrade.
 - Intended command: `python3 -m unittest scripts.tests.test_omnigov_sim -v`.
-- **Execution status: NOT RUN / NOT VERIFIED.** GitHub Actions returned no usable job steps/logs; Rust compilation and the existing governance journal tests were not run.
+- **Execution status: PASS — 9/9 tests.** The exact `main` source and test files were fetched from GitHub, their Git blob SHA-1 values were recomputed locally, and both matched before execution. Module blob: `25646524e6642616cc21f340bd5504a67a250d9a`; test blob: `54c875aceef6e362f1a07029982c4dbcd527f90f`. The isolated local run completed with zero failures and zero errors. This is a local exact-source simulation test, not a hosted GitHub Actions PASS.
+
+
 
 ## Explicit non-claims
 No persistent external audit service, production key custody, legal signature, actual FIPS implementation, hybrid TLS handshake, ZKP circuit/proof or external side effect is executed. HMAC is a fixture signer only.
