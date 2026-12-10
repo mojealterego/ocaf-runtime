@@ -185,7 +185,7 @@ class GovernanceEngine:
             raise OmniGovError("approver identity not registered")
         if (isinstance(issued_at_unix, bool) or not isinstance(issued_at_unix, int)
                 or isinstance(expires_at_unix, bool) or not isinstance(expires_at_unix, int)
-                or expires_at_unix <= issued_at_unix
+                or issued_at_unix <= 0 or expires_at_unix <= issued_at_unix
                 or expires_at_unix - issued_at_unix > _MAX_APPROVAL_LIFETIME):
             raise OmniGovError("approval lifetime outside 1..900 seconds")
         payload = {
@@ -241,7 +241,10 @@ class GovernanceEngine:
                     if token.role not in rule.approver_roles:
                         reason = "APPROVER_ROLE_NOT_PERMITTED"
                         break
-                    if (token.intent_sha256 != digest or token.issued_at_unix > trusted_now_unix
+                    if (not isinstance(token.issued_at_unix, int) or isinstance(token.issued_at_unix, bool)
+                            or not isinstance(token.expires_at_unix, int) or isinstance(token.expires_at_unix, bool)
+                            or token.issued_at_unix <= 0 or token.intent_sha256 != digest
+                            or token.issued_at_unix > trusted_now_unix
                             or token.expires_at_unix <= trusted_now_unix
                             or token.expires_at_unix - token.issued_at_unix > _MAX_APPROVAL_LIFETIME):
                         reason = "APPROVAL_SCOPE_OR_EXPIRY_INVALID"
@@ -253,7 +256,8 @@ class GovernanceEngine:
                         "expires_at_unix": token.expires_at_unix, "nonce": token.nonce,
                     }
                     expected = hmac.new(credential.key, _canonical(payload), hashlib.sha256).hexdigest()
-                    if not hmac.compare_digest(expected, token.signature_hmac_sha256):
+                    if (not isinstance(token.signature_hmac_sha256, str)
+                            or not hmac.compare_digest(expected, token.signature_hmac_sha256)):
                         reason = "APPROVAL_SIGNATURE_INVALID"
                         break
                     nonce_key = (token.approver_id, token.nonce)
@@ -312,10 +316,16 @@ class GovernanceEngine:
             self._requests[request_key] = (digest, report)
             return json.loads(json.dumps(report))
 
-    def verify_journal(self) -> bool:
+    def verify_journal(self, entries: tuple[dict[str, Any], ...] | None = None) -> bool:
+        """Verify the internal journal or an exported snapshot without trusting it."""
         with self._lock:
+            source = tuple(self._journal) if entries is None else entries
+            if not isinstance(source, tuple):
+                return False
             previous = "0" * 64
-            for sequence, event in enumerate(self._journal, start=1):
+            for sequence, event in enumerate(source, start=1):
+                if not isinstance(event, dict):
+                    return False
                 body = {key: event[key] for key in (
                     "sequence", "tenant_id", "actor_id", "request_id", "action",
                     "intent_sha256", "decision", "reason", "approval_ids", "previous")}
