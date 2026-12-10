@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the offline OCAF 0.58–0.60 engineering-simulation suites.
+"""Run the offline OCAF 0.58–0.65 engineering-simulation suites.
 
 The runner requires main (or a main-branch GitHub Actions checkout), pins the
 run to HEAD, rejects dirty tracked files, requires non-empty test suites, and
