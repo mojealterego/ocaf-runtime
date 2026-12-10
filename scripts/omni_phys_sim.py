@@ -159,6 +159,12 @@ class OmniPhysSimulator:
 
         if type(now) is not int or now <= 0:
             return deny(DenyReason.INVALID_INPUT)
+        if not isinstance(command, PhysicalCommand) or not isinstance(identity, DeviceIdentity) or not isinstance(safety, SafetySnapshot):
+            return deny(DenyReason.INVALID_INPUT)
+        if type(safety.estop_latched) is not bool or type(safety.online) is not bool or type(safety.device_fault) is not bool:
+            return deny(DenyReason.INVALID_INPUT)
+        if not isinstance(command.capability, PhysicalCapability):
+            return deny(DenyReason.INVALID_CAPABILITY)
         if not all(self._valid_id(v) for v in (
             command.command_id, command.tenant_id, command.actor_id,
             command.device_id, command.action, identity.device_id,
@@ -174,6 +180,8 @@ class OmniPhysSimulator:
         if command.device_id != identity.device_id or command.tenant_id != identity.tenant_id:
             return deny(DenyReason.TENANT_MISMATCH)
         cap = command.capability
+        if not isinstance(cap.actions, frozenset) or not cap.actions or len(cap.actions) > 16 or not all(self._valid_id(a) for a in cap.actions):
+            return deny(DenyReason.INVALID_CAPABILITY)
         if (
             cap.tenant_id != command.tenant_id
             or cap.actor_id != command.actor_id
