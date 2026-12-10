@@ -346,8 +346,17 @@ class GovernanceEngine:
                 body = {key: event[key] for key in (
                     "sequence", "tenant_id", "actor_id", "request_id", "action",
                     "intent_sha256", "decision", "reason", "approval_ids", "previous")}
-                if (body["sequence"] != sequence or body["previous"] != previous
+                if (isinstance(body["sequence"], bool) or not isinstance(body["sequence"], int)
+                        or body["sequence"] != sequence or body["previous"] != previous
                         or not isinstance(body["approval_ids"], list)
+                        or not all(isinstance(item, str) for item in body["approval_ids"])
+                        or not isinstance(body["tenant_id"], str)
+                        or not isinstance(body["actor_id"], str)
+                        or not isinstance(body["request_id"], str)
+                        or not isinstance(body["action"], str)
+                        or not isinstance(body["decision"], str)
+                        or body["decision"] not in {"ALLOW", "DENY"}
+                        or not isinstance(body["reason"], str)
                         or not isinstance(body["intent_sha256"], str)
                         or not re.fullmatch(r"[0-9a-f]{64}", body["intent_sha256"])):
                     return False
