@@ -475,11 +475,14 @@ class OmniFinLedger:
         if not isinstance(lines, tuple) or not 1 <= len(lines) <= 10000:
             raise OmniFinError("invoice must contain 1..10000 lines")
         with self._lock:
-            expected = {
-                event_id: event for (tenant, agent, event_id), event in self._meter_events.items()
+            matching_events = [
+                event for event in self._meter_events.values()
                 if event["tenant_id"] == tenant_id and event["provider_id"] == provider_id
                 and event["invoice_ref"] == invoice_ref
-            }
+            ]
+            expected = {event["event_id"]: event for event in matching_events}
+            if len(expected) != len(matching_events):
+                raise OmniFinError("invoice event ids are ambiguous across agents")
             if not expected:
                 raise OmniFinError("no metering events exist for this provider invoice")
             seen_events: set[str] = set()
@@ -573,7 +576,8 @@ class OmniFinLedger:
             "expires_at_unix": approval.expires_at_unix, "nonce": approval.nonce,
         }
         expected = hmac.new(credential.key, _canonical(payload), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(expected, approval.signature_hmac_sha256):
+        if (not isinstance(approval.signature_hmac_sha256, str)
+                or not hmac.compare_digest(expected, approval.signature_hmac_sha256)):
             raise OmniFinError("business value approval signature invalid")
         nonce_key = (approval.approver_id, approval.nonce)
         key = (approval.tenant_id, approval.agent_id, approval.task_id)
