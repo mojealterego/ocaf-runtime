@@ -24,4 +24,6 @@ Source basis: PDF24 semantic review (pages 15–18), PDF12–15 references and e
 No persistent external audit service, production key custody, legal signature, actual FIPS implementation, hybrid TLS handshake, ZKP circuit/proof or external side effect is executed. HMAC is a fixture signer only.
 
 ## Status
-**IMPLEMENTATION CHECKPOINT — NOT ACCEPTED.** Test code and policy/journal simulation are committed; PASS requires running the tests on SHA-pinned `main`. `deployment_type=simulation_only`, `production_approved=false`, external effects denied.
+
+<badge>PRODUCTION_ACCEPTED_SIMULATION</badge>
+The 9/9 test suite passed on exact GitHub `main` source and test blobs; both blob SHA-1 values are recorded above. The accepted scope is policy preflight, intent-bound simulated approvals, maker-checker/quorum, replay controls, dual-control override and tamper-evident in-process journal. This does not implement production key custody, FIPS 203/204 cryptography, hybrid TLS or ZKP. Existing Rust governance code was not compiled or run. `deployment_type=simulation_only`, `production_approved=false`, external effects denied.
