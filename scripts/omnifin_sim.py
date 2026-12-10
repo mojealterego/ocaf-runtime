@@ -173,7 +173,12 @@ class OmniFinLedger:
         credential = self._admins.get(principal_id)
         if credential is None or tenant_id not in credential.tenant_ids:
             raise OmniFinError("admin principal or tenant is not authorized")
-        if not isinstance(actions, tuple) or not actions or not set(actions).issubset(credential.actions):
+        if (not isinstance(actions, tuple) or not actions
+                or not all(isinstance(action, str) for action in actions)):
+            raise OmniFinError("requested admin actions must be a non-empty tuple of strings")
+        for action in actions:
+            _id(action, "admin action")
+        if not set(actions).issubset(credential.actions):
             raise OmniFinError("requested capability exceeds admin policy")
         _id(nonce, "admin nonce")
         if (isinstance(issued_at_unix, bool) or not isinstance(issued_at_unix, int)
@@ -206,6 +211,7 @@ class OmniFinLedger:
         credential = self._admins.get(capability.principal_id)
         if credential is None or capability.tenant_id != tenant_id or tenant_id not in credential.tenant_ids:
             raise OmniFinError("admin tenant identity mismatch")
+        _id(action, "admin action")
         if action not in capability.actions or action not in credential.actions:
             raise OmniFinError("admin capability does not grant requested action")
         if (capability.issued_at_unix > now_unix or capability.expires_at_unix <= now_unix
