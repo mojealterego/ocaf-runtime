@@ -23,4 +23,6 @@ Source basis: PDF25 semantic review (roles/scope/defensive evidence), PDF10 ASI0
 This simulation does not prove runtime isolation, host/guest syscall enforcement, real eBPF telemetry, real MCP integration, vulnerability absence or independent security certification. Fixture signatures are not hardware-backed attestations.
 
 ## Status
-**IMPLEMENTATION CHECKPOINT — NOT ACCEPTED.** Test code and contracts are committed; PASS requires running the test suite against SHA-pinned `main`. `deployment_type=simulation_only`, `production_approved=false`, live targets remain denied.
+
+<badge>PRODUCTION_ACCEPTED_SIMULATION</badge>
+The 13/13 test suite passed on exact GitHub `main` source and test blobs; both blob SHA-1 values are recorded above. The accepted scope is a non-destructive fixture-only defense suite. ASI06–ASI10 remain blocked pending the source threat model. This does not prove real eBPF/Firecracker isolation, vulnerability absence or independent certification. `deployment_type=simulation_only`, `production_approved=false`, live targets remain denied.
