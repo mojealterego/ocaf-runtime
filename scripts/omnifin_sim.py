@@ -168,6 +168,8 @@ class OmniFinLedger:
     def issue_admin_capability(self, principal_id: str, tenant_id: str, actions: tuple[str, ...],
                                issued_at_unix: int, expires_at_unix: int, nonce: str) -> AdminCapability:
         """Test-only signing adapter. Production identity must be issued by OCAF IAM/OMAt."""
+        _id(principal_id, "admin principal")
+        _id(tenant_id, "admin tenant")
         credential = self._admins.get(principal_id)
         if credential is None or tenant_id not in credential.tenant_ids:
             raise OmniFinError("admin principal or tenant is not authorized")
@@ -567,6 +569,7 @@ class OmniFinLedger:
         if not isinstance(proof_sha256, str) or not _SHA.fullmatch(proof_sha256):
             raise OmniFinError("business value proof digest required")
         _id(nonce, "value approval nonce")
+        _id(approver_id, "business value approver")
         credential = self._finance.get(approver_id)
         if credential is None or credential.role != "FinanceApprover":
             raise OmniFinError("FinanceApprover required for business value attribution")
