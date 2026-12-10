@@ -1069,7 +1069,41 @@
       "status": "PLANNED_OR_UNVERIFIED",
       "historical_status": "P2",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
-      "source_class": "MATRIX_ORIGINAL"
+      "source_class": "MATRIX_ORIGINAL",
+      "deployment_type": "simulation_only",
+      "production_approved": false,
+      "implementation_evidence": {
+        "audit": "docs/audits/STAGE061_OMNISTUDIO_SIMULATION_ACCEPTANCE_2026-12-10.md",
+        "implementation_commits": [
+          "31d4e5c913d2437d9a6a8e0f0c3b0c045cb486ee",
+          "d9359621d05156a444c1e70898d6bde4b86b5e63",
+          "a4e52ab462fa349e99f3f82216a289dba9fb8a0e",
+          "771c12f15f9c2886bc39568a8e4699c1ad0b5cfa",
+          "1c4d39f32c6f3a55ad003e85dc20ea8b136987a9"
+        ],
+        "authored_test_methods": 10,
+        "test_command": "python3 -m unittest scripts.tests.test_omnistudio_sim -v",
+        "implementation_scope": [
+          "versioned image/audio/video DAG",
+          "Rezyser_Wizualny role capability contract",
+          "provider ID/version pinning and bounded retries",
+          "tenant license/consent/expiry and SHA-256 provenance",
+          "budget preflight, artifact size limits and audio/video sync checks"
+        ],
+        "limitations": [
+          "deterministic fixture bytes only; no real media model inference or codec",
+          "no live provider, storage or paid billing integration",
+          "test suite not executed"
+        ],
+        "implementation_status": "IMPLEMENTED_CHECKPOINT_TEST_EXECUTION_PENDING",
+        "test_status": "NOT_RUN",
+        "ci_run_id": 48512789736,
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
+        "branch": "main",
+        "production_approved": false,
+        "release_admission": "DENY_EXTERNAL_RELEASE"
+      }
     },
     {
       "id": "0.62",
@@ -1081,7 +1115,42 @@
       "status": "PLANNED_OR_UNVERIFIED",
       "historical_status": "P2",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
-      "source_class": "MATRIX_ORIGINAL"
+      "source_class": "MATRIX_ORIGINAL",
+      "deployment_type": "simulation_only",
+      "production_approved": false,
+      "implementation_evidence": {
+        "audit": "docs/audits/STAGE062_OMNIDOC_SIMULATION_ACCEPTANCE_2026-12-10.md",
+        "implementation_commits": [
+          "94ea904da04c95b582c4667ec129623ca29fc841",
+          "b089a50dab06107ae1408ae5d2a88dc9d9955ef2",
+          "5cb1138d4be59f422db8c8ba5871f9af55f48a28",
+          "2cc3482bfcb75e9f6f1a11fdb1344305a810d5aa",
+          "4ed9a71821e7b24a67e50e7b12b9accf42cc213b"
+        ],
+        "authored_test_methods": 7,
+        "test_command": "python3 -m unittest scripts.tests.test_omnidoc_sim -v",
+        "implementation_scope": [
+          "typed document and Architekt_Typst role contract",
+          "pinned template/version and source map",
+          "closed citation validation and SHA-256 source provenance",
+          "deterministic structurally valid PDF fixture backend",
+          "subprocess Typst CLI adapter with no shell, isolated temp workspace and timeout"
+        ],
+        "limitations": [
+          "deterministic PDF is a fixture, not actual Typst output",
+          "fake executable tests adapter boundary only; real Typst binary not run",
+          "no tagged/accessibility PDF or external publication",
+          "test suite not executed"
+        ],
+        "implementation_status": "IMPLEMENTED_CHECKPOINT_TEST_EXECUTION_PENDING",
+        "test_status": "NOT_RUN",
+        "ci_run_id": 48512789736,
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
+        "branch": "main",
+        "production_approved": false,
+        "release_admission": "DENY_EXTERNAL_RELEASE"
+      }
     },
     {
       "id": "0.63",
@@ -1093,7 +1162,38 @@
       "status": "PLANNED_OR_UNVERIFIED",
       "historical_status": "P1",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
-      "source_class": "MATRIX_ORIGINAL"
+      "source_class": "MATRIX_ORIGINAL",
+      "deployment_type": "simulation_only",
+      "production_approved": false,
+      "implementation_evidence": {
+        "audit": "docs/audits/STAGE063_OMNISEC_SIMULATION_ACCEPTANCE_2026-12-10.md",
+        "implementation_commits": [
+          "8ddc6e159d4fdb1deded257e1523afd3b4b69fee",
+          "5b39dddba8e96a023d345d004b5ba250ae6eeec4",
+          "c74ac3e0b180f7e12809cf3283098eb0749bc6ed"
+        ],
+        "authored_test_methods": 13,
+        "test_command": "python3 -m unittest scripts.tests.test_omnisec_sim -v",
+        "implementation_scope": [
+          "fixture-only no-egress security scope and five bounded PDF25 roles",
+          "defensive ASI01-ASI05 and source-defined SSRF/DNS/tenant/HTML/schema cases",
+          "SHA-256 chained evidence with simulation HMAC verification",
+          "ASI06-ASI10 denied pending explicit source threat model"
+        ],
+        "limitations": [
+          "no live target, exploit, shell, eBPF or Firecracker execution",
+          "no external certification or proof of vulnerability absence",
+          "test suite not executed"
+        ],
+        "implementation_status": "IMPLEMENTED_CHECKPOINT_TEST_EXECUTION_PENDING",
+        "test_status": "NOT_RUN",
+        "ci_run_id": 48512789736,
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
+        "branch": "main",
+        "production_approved": false,
+        "release_admission": "DENY_EXTERNAL_RELEASE"
+      }
     },
     {
       "id": "0.64",
@@ -1105,7 +1205,41 @@
       "status": "PLANNED_OR_UNVERIFIED",
       "historical_status": "P1",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
-      "source_class": "MATRIX_ORIGINAL"
+      "source_class": "MATRIX_ORIGINAL",
+      "deployment_type": "simulation_only",
+      "production_approved": false,
+      "implementation_evidence": {
+        "audit": "docs/audits/STAGE064_OMNIGOV_SIMULATION_ACCEPTANCE_2026-12-10.md",
+        "implementation_commits": [
+          "186de93046f22e4d0ff5ea9c2809f8753effa746",
+          "ca8ecbe669e4520a0b517714186a58e96d2e30db",
+          "b6c9b54d07c329f959dc130d1b4d82d91bf983d1",
+          "56b3487edad73326e40b4626dda32f7ef66ce8c2"
+        ],
+        "authored_test_methods": 9,
+        "test_command": "python3 -m unittest scripts.tests.test_omnigov_sim -v",
+        "implementation_scope": [
+          "typed policy intents, action/amount/risk caps and explicit deny",
+          "intent-bound approval tokens, role quorum, maker-checker and replay controls",
+          "dual-control manual override",
+          "hash-chain audit journal with exported snapshot verification",
+          "PQC downgrade denial gate with explicit non-claim for ML-KEM/ML-DSA and ZKP"
+        ],
+        "limitations": [
+          "HMAC is a simulation signer, no production key custody",
+          "no actual FIPS 203/204 operation, hybrid TLS handshake or ZKP",
+          "journal simulation is in-process; Rust governance journal was reviewed but not executed",
+          "test suite not executed"
+        ],
+        "implementation_status": "IMPLEMENTED_CHECKPOINT_TEST_EXECUTION_PENDING",
+        "test_status": "NOT_RUN",
+        "ci_run_id": 48512789736,
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
+        "branch": "main",
+        "production_approved": false,
+        "release_admission": "DENY_EXTERNAL_RELEASE"
+      }
     },
     {
       "id": "0.65",
@@ -1117,7 +1251,45 @@
       "status": "PLANNED_OR_UNVERIFIED",
       "historical_status": "P1",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
-      "source_class": "MATRIX_ORIGINAL"
+      "source_class": "MATRIX_ORIGINAL",
+      "deployment_type": "simulation_only",
+      "production_approved": false,
+      "implementation_evidence": {
+        "audit": "docs/audits/STAGE065_OMNIFIN_SIMULATION_ACCEPTANCE_2026-12-10.md",
+        "implementation_commits": [
+          "404ab9033e0c27353901557ff1fb5de565eff3cb",
+          "19f8710b6728629a9c9c7b0b6cfdf605b0ae2a18",
+          "06d5e4076c23915ba78b4e2a3c792698c93cdfbb",
+          "6e9a15f5d32b416cf7d720d571fc9bcff84ab991",
+          "b302210d1e963a82340101a7affcf525400b6bd0",
+          "9a038d3ee1f06aa685ca6c368f0d3f57a5c5ec94",
+          "b1d92ed34585645d817c424ca9ec0245d72cfbf6",
+          "ec01003b4c616466a163821aec3c281a02a24c8e"
+        ],
+        "authored_test_methods": 14,
+        "test_command": "python3 -m unittest scripts.tests.test_omnifin_sim -v",
+        "implementation_scope": [
+          "signed tenant-scoped admin capabilities for budgets/wallet revocation",
+          "maker-checker purchase reservation and simulation settlement/release",
+          "provider metering reserve/commit at pinned integer minor-unit rates",
+          "tenant/provider invoice reconciliation and idempotent receipts",
+          "finance-approved business value and Decimal ROI calculation"
+        ],
+        "limitations": [
+          "Python integration store is in-memory simulation; Rust SQLite WAL ledger remains durable reservation primitive",
+          "no real purchase, payment, Lightning settlement or external provider invoice API",
+          "Rust finops_ledger tests were not run",
+          "test suite not executed"
+        ],
+        "implementation_status": "IMPLEMENTED_CHECKPOINT_TEST_EXECUTION_PENDING",
+        "test_status": "NOT_RUN",
+        "ci_run_id": 48512789736,
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
+        "branch": "main",
+        "production_approved": false,
+        "release_admission": "DENY_EXTERNAL_RELEASE"
+      }
     },
     {
       "id": "0.66",
