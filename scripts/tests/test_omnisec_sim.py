@@ -124,8 +124,8 @@ class EvidenceIntegrityTests(unittest.TestCase):
 
     def test_out_of_scope_target_and_bad_expected_result_fail_closed(self):
         with self.assertRaises(OmniSecError):
-            self.runner.run(SCOPE, (case("out", "ASI01", target_id="public-host"),),
-                            1000, KEY, "tenant-a")
+            OmniSecRunner().run(SCOPE, (case("out", "ASI01", target_id="public-host"),),
+                               1000, KEY, "tenant-a")
         with self.assertRaises(OmniSecError):
             self.run_one(case("bad", "ASI01", expected_decision="MAYBE"))
 
