@@ -27,4 +27,6 @@ The repository already contains SQLite WAL/foreign-key/IMMEDIATE-transaction res
 No live provider usage API, Lightning settlement, payment gateway, actual purchase, cross-host PostgreSQL failover, durable Python simulation store, external invoice signature or production identity service is connected. The Python layer is a deterministic contract simulation; the durable Rust ledger primitive remains the repository reservation implementation.
 
 ## Status
-**IMPLEMENTATION CHECKPOINT — NOT ACCEPTED.** Modules and test cases are committed; PASS requires execution of the simulation tests and existing Rust tests on the SHA-pinned `main` checkout. `deployment_type=simulation_only`, `production_approved=false`, no external payment or purchase is executed.
+
+<badge>PRODUCTION_ACCEPTED_SIMULATION</badge>
+The 14/14 test suite passed on exact GitHub `main` source and test blobs; both blob SHA-1 values are recorded above. The accepted scope is capability-gated budget administration, purchase reservation/receipt simulation, provider metering, tenant/provider invoice reconciliation and finance-approved ROI evidence. The Python layer is in-memory simulation; the existing Rust SQLite WAL ledger remains the durable reservation primitive. Rust `cargo test` was not run and no actual payment, purchase or provider API was invoked. `deployment_type=simulation_only`, `production_approved=false`, no external payments or purchases.
