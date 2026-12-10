@@ -123,8 +123,9 @@ class JournalAndCryptoTests(unittest.TestCase):
         self.assertEqual(receipt, replay)
         self.assertTrue(e.verify_journal())
         self.assertEqual(len(e.journal_snapshot()), 1)
-        altered = e.journal_snapshot()[0]
-        self.assertNotEqual(altered["digest"], "0" * 64)
+        snapshot = [dict(item) for item in e.journal_snapshot()]
+        snapshot[0]["reason"] = "ALTERED"
+        self.assertFalse(e.verify_journal(tuple(snapshot)))
 
     def test_changed_request_replay_is_rejected(self):
         e = engine()
