@@ -231,6 +231,16 @@ class GovernanceEngine:
                     if not isinstance(token, ApprovalToken):
                         reason = "INVALID_APPROVAL_TOKEN"
                         break
+                    try:
+                        _id(token.approver_id, "approval approver_id")
+                        _id(token.role, "approval role")
+                        _id(token.nonce, "approval nonce")
+                    except OmniGovError:
+                        reason = "INVALID_APPROVAL_TOKEN"
+                        break
+                    if not isinstance(token.intent_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", token.intent_sha256):
+                        reason = "INVALID_APPROVAL_TOKEN"
+                        break
                     credential = self._credentials.get(token.approver_id)
                     if credential is None or token.role != credential.role:
                         reason = "UNKNOWN_APPROVER_OR_ROLE_MISMATCH"
@@ -326,10 +336,20 @@ class GovernanceEngine:
             for sequence, event in enumerate(source, start=1):
                 if not isinstance(event, dict):
                     return False
+                expected_keys = {
+                    "sequence", "tenant_id", "actor_id", "request_id", "action",
+                    "intent_sha256", "decision", "reason", "approval_ids", "previous",
+                    "digest", "signature_hmac_sha256",
+                }
+                if set(event) != expected_keys:
+                    return False
                 body = {key: event[key] for key in (
                     "sequence", "tenant_id", "actor_id", "request_id", "action",
                     "intent_sha256", "decision", "reason", "approval_ids", "previous")}
-                if body["sequence"] != sequence or body["previous"] != previous:
+                if (body["sequence"] != sequence or body["previous"] != previous
+                        or not isinstance(body["approval_ids"], list)
+                        or not isinstance(body["intent_sha256"], str)
+                        or not re.fullmatch(r"[0-9a-f]{64}", body["intent_sha256"])):
                     return False
                 digest = hashlib.sha256(_canonical(body)).hexdigest()
                 signature = hmac.new(self._journal_key, digest.encode("ascii"), hashlib.sha256).hexdigest()
