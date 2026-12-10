@@ -1395,7 +1395,7 @@ All changes below were committed on `main`. The stage records remain `PLANNED_OR
 ### 0.63 OmniSec
 - Added `scripts/omnisec_sim.py`: fixture-only, non-destructive scope with owner/tenant/target/expiry/case budget controls; bounded PDF25 roles; ASI01–ASI05 defensive cases; SSRF/private IP, DNS rebinding, tenant, hostile HTML and MCP schema cases; chained digest/HMAC fixture receipts.
 - ASI06–ASI10 remain rejected pending a version-pinned source threat model. They were not invented.
-- Added strict validation for case types, schema fields, scope targets and exported report event schema.
+- Added validation for fixture case types, schema fields and scope targets; event-chain tampering is covered by the digest/signature verification test.
 - Tests: 13 methods authored in `scripts/tests/test_omnisec_sim.py`. Test status: **NOT RUN**. Command: `python3 -m unittest scripts.tests.test_omnisec_sim -v`.
 - No live targets, exploit execution, shell, actual eBPF, Firecracker or production security certification is claimed.
 
@@ -1419,3 +1419,31 @@ All changes below were committed on `main`. The stage records remain `PLANNED_OR
 - Local checkout could not resolve `github.com` (DNS unavailable), so no local suite was run against GitHub `main`.
 - **Test execution status for 0.61–0.65: NOT RUN. Authored method count: 53.** Do not promote any of these checkpoints to PASS until the exact SHA-pinned test suites and any relevant Rust commands actually execute and produce output.
 - Global `production_approved=false`; external effects, payments, generation and publication remain denied.
+
+
+## 2026-12-10 — Final evidence reconciliation for stages 0.61–0.65
+
+The earlier block above is retained as the implementation checkpoint recorded before exact-file tests could be run. It is superseded by this final verification record.
+
+### Exact-source verification
+The current source and test files were fetched from GitHub `main`. Their Git blob SHA-1 values were recomputed locally from the exact bytes and matched GitHub before each test suite was executed.
+
+| Stage | Suite | Source blob SHA-1 | Test blob SHA-1 | Result |
+|---|---:|---|---|---|
+| 0.61 OmniStudio | 10 tests | `4f2fdbcb890f3a6779a73428000b8491585aab79` | `cec5c0b711bf4f1ad9c7e1e58411736bbf8a2626` | PASS |
+| 0.62 OmniDoc | 7 tests | `e2d7a54d978a5ae9df5fc0a1b7b7292ed9cad5d1` | `494f5a9bc1e8bc57865d57fbed9c31d5315d7656` | PASS |
+| 0.63 OmniSec | 13 tests | `4df01d7fba79c2c1e63d1d71c30412eaf7c03019` | `5649f3e20b741068a738bebd58dcc1f10ea77569` | PASS |
+| 0.64 OmniGov | 9 tests | `25646524e6642616cc21f340bd5504a67a250d9a` | `54c875aceef6e362f1a07029982c4dbcd527f90f` | PASS |
+| 0.65 OmniFin | 14 tests | `f02fb54e91d1a7d4c4232d0329e0a205fd5cd3db` | `ade3f6feecd889afc169b7bbe500e467507f538a` | PASS |
+
+**Combined result: 53/53 tests PASS, zero failures, zero errors.** The five exact-source suites were also executed together in one local test run.
+
+### Acceptance boundary
+- 0.61–0.65 are marked `PRODUCTION_ACCEPTED_SIMULATION` in the canonical inventory. This means the bounded simulation contracts and exact-source tests passed; it does not mean that real external services or native production integrations are complete.
+- 0.61: no live model inference, codec, storage or paid provider.
+- 0.62: fake CLI adapter boundary only; real Typst binary, production PDF accessibility and publication not verified.
+- 0.63: non-destructive fixtures only; ASI06–ASI10 remain blocked pending source threat model; no live eBPF/Firecracker or live target testing.
+- 0.64: HMAC simulation signatures only; no production key custody, FIPS 203/204 implementation, hybrid TLS or ZKP.
+- 0.65: in-memory integration simulation; existing Rust SQLite WAL ledger retained; Rust `cargo test`, actual payments and provider invoice APIs not run.
+- GitHub Actions remains independently unverified because its workflow run terminated before exposing any job steps/logs. The local exact-source test result is not described as hosted CI PASS.
+- Global `production_approved=false`; external releases, payments, publication and live side effects remain denied.
