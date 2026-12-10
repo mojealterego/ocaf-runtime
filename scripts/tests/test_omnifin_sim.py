@@ -193,12 +193,12 @@ class InvoiceAndRoiTests(unittest.TestCase):
             self.system.reconcile_invoice("tenant-a", "provider-a", "invoice-1",
                                           (InvoiceLine("l1", "e1", "provider-a", 200),))
         with self.assertRaises(OmniFinError):
-            self.system.reconcile_invoice("provider-a", "invoice-1", (
+            self.system.reconcile_invoice("tenant-a", "provider-a", "invoice-1", (
                 InvoiceLine("l1", "e1", "provider-a", 200),
                 InvoiceLine("l1", "e2", "provider-a", 50),
             ))
         with self.assertRaises(OmniFinError):
-            self.system.reconcile_invoice("provider-a", "invoice-1", (
+            self.system.reconcile_invoice("tenant-a", "provider-a", "invoice-1", (
                 InvoiceLine("l1", "e1", "provider-a", 201),
                 InvoiceLine("l2", "e2", "provider-a", 50),
             ))
