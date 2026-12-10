@@ -19,7 +19,9 @@ The repository already contains SQLite WAL/foreign-key/IMMEDIATE-transaction res
 ## Test assets
 - Added `scripts/tests/test_omnifin_sim.py`: **14 test methods authored** for capability scope, budget reduction, wallet revocation, purchase approval, maker-checker, reservation/settlement/release, metering rate/idempotency/concurrency, invoice reconciliation and ROI.
 - Intended command: `python3 -m unittest scripts.tests.test_omnifin_sim -v`.
-- **Execution status: NOT RUN / NOT VERIFIED.** GitHub Actions returned no usable job steps/logs. Existing Rust `finops_ledger.rs` and its five Rust tests were reviewed but `cargo test` was not run.
+- **Execution status: PASS — 14/14 tests.** The exact `main` source and test files were fetched from GitHub, their Git blob SHA-1 values were recomputed locally, and both matched before execution. Module blob: `f02fb54e91d1a7d4c4232d0329e0a205fd5cd3db`; test blob: `ade3f6feecd889afc169b7bbe500e467507f538a`. The isolated local run completed with zero failures and zero errors. This is a local exact-source simulation test, not a hosted GitHub Actions PASS.
+
+
 
 ## Explicit non-claims
 No live provider usage API, Lightning settlement, payment gateway, actual purchase, cross-host PostgreSQL failover, durable Python simulation store, external invoice signature or production identity service is connected. The Python layer is a deterministic contract simulation; the durable Rust ledger primitive remains the repository reservation implementation.
