@@ -202,6 +202,11 @@ class InvoiceAndRoiTests(unittest.TestCase):
                 InvoiceLine("l1", "e1", "provider-a", 201),
                 InvoiceLine("l2", "e2", "provider-a", 50),
             ))
+        with self.assertRaises(OmniFinError):
+            self.system.reconcile_invoice("tenant-b", "provider-a", "invoice-1", (
+                InvoiceLine("l1", "e1", "provider-a", 200),
+                InvoiceLine("l2", "e2", "provider-a", 50),
+            ))
 
     def test_approved_value_produces_auditable_integer_roi(self):
         approval = self.system.issue_business_value_approval(
@@ -220,9 +225,9 @@ class InvoiceAndRoiTests(unittest.TestCase):
         )
         with self.assertRaises(OmniFinError):
             self.system.record_business_value(replace(approval, value_minor=501), 1000)
-        self.system.record_business_value(approval, 1000)
-        with self.assertRaises(OmniFinError):
-            self.system.record_business_value(approval, 1000)
+        first = self.system.record_business_value(approval, 1000)
+        replay = self.system.record_business_value(approval, 1000)
+        self.assertEqual(first, replay)
 
 
 if __name__ == "__main__":
