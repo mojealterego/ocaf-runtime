@@ -22,6 +22,11 @@ SUITES = (
     ("0.58", "OmniE2E", "test_omnie2e*.py"),
     ("0.59", "OmniForge", "test_omniforge*.py"),
     ("0.60", "OmniWeb", "test_omniweb*.py"),
+    ("0.61", "OmniStudio", "test_omnistudio*.py"),
+    ("0.62", "OmniDoc", "test_omnidoc*.py"),
+    ("0.63", "OmniSec", "test_omnisec*.py"),
+    ("0.64", "OmniGov", "test_omnigov*.py"),
+    ("0.65", "OmniFin", "test_omnifin*.py"),
 )
 SOURCE_FILES = (
     "scripts/omnie2e_gate.py",
@@ -29,6 +34,11 @@ SOURCE_FILES = (
     "scripts/omniforge_sim.py",
     "scripts/omniweb_sim.py",
     "scripts/run_engineering_simulations.py",
+    "scripts/omnistudio_sim.py",
+    "scripts/omnidoc_sim.py",
+    "scripts/omnisec_sim.py",
+    "scripts/omnigov_sim.py",
+    "scripts/omnifin_sim.py",
 )
 SHA_RE = re.compile(r"^[0-9a-f]{40,64}$")
 TEST_SUMMARY_RE = re.compile(r"Ran\s+(\d+)\s+tests?\s+in\s+([0-9.]+)s")
@@ -130,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
         all_passed = all(item["status"] == "PASS" for item in suites)
         report = {
             "schema_version": 1,
-            "stages": ["0.58", "0.59", "0.60"],
+            "stages": ["0.58", "0.59", "0.60", "0.61", "0.62", "0.63", "0.64", "0.65"],
             "branch": branch,
             "head_sha": head,
             "status": "PASS" if all_passed else "FAIL",
@@ -148,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     except (RunnerError, OSError, ValueError) as exc:
         print(json.dumps({
             "schema_version": 1,
-            "stages": ["0.58", "0.59", "0.60"],
+            "stages": ["0.58", "0.59", "0.60", "0.61", "0.62", "0.63", "0.64", "0.65"],
             "status": "NO_GO",
             "production_approved": False,
             "release_admission": "DENY",
