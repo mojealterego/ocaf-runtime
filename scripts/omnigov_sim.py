@@ -210,7 +210,10 @@ class GovernanceEngine:
             if prior is not None:
                 if prior[0] != digest:
                     raise OmniGovError("request id reused for a different intent")
-                return json.loads(json.dumps(prior[1]))
+                if prior[1]["status"] == "ALLOW":
+                    return json.loads(json.dumps(prior[1]))
+                # A DENY is a non-terminal preflight result. The same intent can be
+                # re-evaluated with fresh, valid approvals; no external effect occurred.
             reason = "POLICY_ALLOW"
             rule = self._rules.get(intent.action)
             if rule is None or rule.allowed is not True:
