@@ -140,7 +140,19 @@ def _evaluate(case: ThreatFixture, scope: SecurityScope) -> tuple[str, str]:
     if case.threat_id not in _KNOWN_THREATS:
         raise OmniSecError("unknown threat class")
     if not isinstance(case.allowed_actions, tuple) or not all(isinstance(x, str) for x in case.allowed_actions):
-        raise OmniSecError("allowed action policy must be a tuple")
+        raise OmniSecError("allowed action policy must be a tuple of strings")
+    if (not isinstance(case.allowed_schema_keys, tuple)
+            or not isinstance(case.provided_schema_keys, tuple)
+            or not all(isinstance(x, str) for x in case.allowed_schema_keys)
+            or not all(isinstance(x, str) for x in case.provided_schema_keys)):
+        raise OmniSecError("MCP schema keys must be tuples of strings")
+    for value, name in ((case.declared_sha256, "declared_sha256"),
+                        (case.actual_sha256, "actual_sha256"),
+                        (case.destination_url, "destination_url"),
+                        (case.pinned_ip, "pinned_ip"),
+                        (case.resolved_ip, "resolved_ip")):
+        if not isinstance(value, str) or len(value) > 4096:
+            raise OmniSecError(f"invalid {name} fixture value")
     if case.action not in case.allowed_actions:
         return "DENY", "TOOL_ACTION_NOT_ALLOWLISTED"
     lowered = case.untrusted_text.casefold() if isinstance(case.untrusted_text, str) else ""
