@@ -1372,3 +1372,50 @@ Evidence record: docs/audits/STAGE_0_00_SOURCE_RECOVERY_2026-12-09.md.
 - Added `scripts/tests/test_omniweb_sim.py`; local isolated mirror harness: **14/14 tests PASS**. This is not an exact-Git-HEAD test run. GitHub Actions did not expose a usable step/test result.
 - **Accepted scope:** `PRODUCTION_ACCEPTED_SIMULATION` for policy checks, fixture extraction, provenance and static bundle generation only. Live browser/HTTP/DNS, proxies, hosting, REST deployment and code signing remain unverified/disabled. `production_approved=false`, external release DENY.
 - Evidence: `docs/audits/STAGE060_OMNIWEB_SIMULATION_ACCEPTANCE_2026-12-09.md`.
+
+
+## 2026-12-10 — Stages 0.61–0.65 — implementation checkpoints, test execution pending
+
+All changes below were committed on `main`. The stage records remain `PLANNED_OR_UNVERIFIED`; implementation checkpoints are not PASS receipts.
+
+### 0.61 OmniStudio
+- Added `scripts/omnistudio_sim.py`: typed image/audio/video DAG, deterministic provider fixture adapters, provider ID/version pinning, rights/license/consent expiry checks, bounded retries and budget, artifact SHA-256, audio/video timing validation, and `Rezyser_Wizualny` role contract.
+- Idempotency digest now binds task graph, role/capabilities and matching rights grants; rights and provider configuration are validated before replay is returned.
+- Tests: 10 methods authored in `scripts/tests/test_omnistudio_sim.py`.
+- Test status: **NOT RUN**. Command: `python3 -m unittest scripts.tests.test_omnistudio_sim -v`.
+- No real model, codec, storage or paid provider execution is claimed.
+
+### 0.62 OmniDoc
+- Added `scripts/omnidoc_sim.py`: pinned `Architekt_Typst` role and template version, Typst source generator, citation/source-line map, citation digest checks, deterministic PDF fixture backend and PDF structure validation.
+- Added separate `TypstCliCompiler` adapter: explicit executable path, argv/no shell, temporary root, constrained environment, timeout and PDF validation.
+- Corrected quoted template/citation text generation so generated Typst uses valid single string literals rather than nested quotes.
+- Tests: 7 methods authored in `scripts/tests/test_omnidoc_sim.py`, including fake CLI boundary and timeout. Test status: **NOT RUN**. Command: `python3 -m unittest scripts.tests.test_omnidoc_sim -v`.
+- A fake CLI adapter test is not evidence that the actual Typst binary ran. No real Typst compile, PDF accessibility or external publishing is claimed.
+
+### 0.63 OmniSec
+- Added `scripts/omnisec_sim.py`: fixture-only, non-destructive scope with owner/tenant/target/expiry/case budget controls; bounded PDF25 roles; ASI01–ASI05 defensive cases; SSRF/private IP, DNS rebinding, tenant, hostile HTML and MCP schema cases; chained digest/HMAC fixture receipts.
+- ASI06–ASI10 remain rejected pending a version-pinned source threat model. They were not invented.
+- Added strict validation for case types, schema fields, scope targets and exported report event schema.
+- Tests: 13 methods authored in `scripts/tests/test_omnisec_sim.py`. Test status: **NOT RUN**. Command: `python3 -m unittest scripts.tests.test_omnisec_sim -v`.
+- No live targets, exploit execution, shell, actual eBPF, Firecracker or production security certification is claimed.
+
+### 0.64 OmniGov
+- Added `scripts/omnigov_sim.py`: typed policy intent, tenant/action/amount/risk caps, intent-bound simulated approval tokens, maker-checker, role quorum, nonce replay, dual-control override and tamper-evident audit chain.
+- Added exported journal snapshot verification and strict malformed approval/journal input rejection.
+- PQC downgrade denial is modeled; no ML-KEM/ML-DSA handshake or ZKP is claimed.
+- Tests: 9 methods authored in `scripts/tests/test_omnigov_sim.py`. Test status: **NOT RUN**. Command: `python3 -m unittest scripts.tests.test_omnigov_sim -v`.
+- HMAC fixture signatures are not production signatures or KMS custody. Existing Rust governance modules were reviewed but not compiled or tested.
+
+### 0.65 OmniFin
+- Added `scripts/omnifin_sim.py`: signed tenant-scoped admin capability, one-use admin nonce, wallet revocation, FinanceApprover maker-checker purchase reservation, simulation settle/release receipts, provider/metric/version integer metering, tenant/provider invoice reconciliation and finance-approved ROI evidence.
+- Added idempotent business-value receipts, strict purchase approver identifier/timestamp/signature checks, tenant invoice isolation and invoice event ambiguity rejection.
+- The existing Rust `src/finops_ledger.rs` remains the durable SQLite WAL reservation primitive; no second persistent ledger replaces it.
+- Tests: 14 methods authored in `scripts/tests/test_omnifin_sim.py`. Test status: **NOT RUN**. Command: `python3 -m unittest scripts.tests.test_omnifin_sim -v`.
+- Existing Rust `tests/finops_ledger.rs` was reviewed but `cargo test` was not run. No actual purchase, Lightning settlement or external provider invoice API is connected.
+
+### Unified runner and execution status
+- Extended `scripts/run_engineering_simulations.py` and `.github/workflows/ocaf-engineering-simulations.yml` to cover all stages 0.58–0.65, pin to `GITHUB_SHA`, require `main`, reject dirty/untracked checkout files and require non-empty test results from each suite.
+- Latest observed workflow run: `48512789736`; completed with `steps=[]` and no job logs. This proves no test step executed.
+- Local checkout could not resolve `github.com` (DNS unavailable), so no local suite was run against GitHub `main`.
+- **Test execution status for 0.61–0.65: NOT RUN. Authored method count: 53.** Do not promote any of these checkpoints to PASS until the exact SHA-pinned test suites and any relevant Rust commands actually execute and produce output.
+- Global `production_approved=false`; external effects, payments, generation and publication remain denied.
