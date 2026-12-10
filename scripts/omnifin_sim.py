@@ -268,6 +268,7 @@ class OmniFinLedger:
         _id(request_id, "request_id")
         amount = _amount(amount_minor, "purchase amount")
         _id(nonce, "purchase approval nonce")
+        _id(approver_id, "FinanceApprover principal")
         credential = self._finance.get(approver_id)
         if credential is None or credential.role != "FinanceApprover":
             raise OmniFinError("independent FinanceApprover required")
@@ -289,6 +290,9 @@ class OmniFinLedger:
                                   actor_id: str, now_unix: int) -> tuple[str, str]:
         if not isinstance(approval, PurchaseApproval):
             raise OmniFinError("explicit purchase approval required")
+        _id(approval.approver_id, "purchase approver")
+        _id(approval.role, "purchase approval role")
+        _id(approval.nonce, "purchase approval nonce")
         credential = self._finance.get(approval.approver_id)
         if credential is None or credential.role != "FinanceApprover" or approval.role != credential.role:
             raise OmniFinError("purchase approver identity or role invalid")
@@ -313,7 +317,8 @@ class OmniFinLedger:
             "nonce": approval.nonce,
         }
         expected = hmac.new(credential.key, _canonical(payload), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(expected, approval.signature_hmac_sha256):
+        if (not isinstance(approval.signature_hmac_sha256, str)
+                or not hmac.compare_digest(expected, approval.signature_hmac_sha256)):
             raise OmniFinError("purchase approval signature invalid")
         nonce_key = (approval.approver_id, approval.nonce)
         return nonce_key
