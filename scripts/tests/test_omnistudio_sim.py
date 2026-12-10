@@ -82,6 +82,12 @@ class RightsAndOrchestrationTests(unittest.TestCase):
         with self.assertRaises(StudioError):
             self.runner.run("tenant-a", "same", (task("other", "image", "img"),),
                             (rights(),), self.providers, 10, 100)
+        changed_grant = RightsGrant(
+            "tenant-a", "rights-owner", "CC-BY-4.0", "consent-002", ("image", "audio", "video"),
+            ("generate",), 9999999999, hashlib.sha256(b"different licensed source").hexdigest()
+        )
+        with self.assertRaises(StudioError):
+            self.runner.run("tenant-a", "same", graph, (changed_grant,), self.providers, 10, 100)
 
     def test_rejects_cross_tenant_expired_unlicensed_and_over_budget_workflows(self):
         graph = (task("voice", "audio", "aud"),)
