@@ -15,7 +15,9 @@ Source basis: PDF23 semantic review, pages 15–17. The source requires versione
 ## Test assets
 - Added `scripts/tests/test_omnidoc_sim.py`: **7 test methods authored** for source mapping, citation failures, pinned roles/templates, deterministic PDF, malformed PDF and CLI adapter success/timeout.
 - Intended command: `python3 -m unittest scripts.tests.test_omnidoc_sim -v`.
-- **Execution status: NOT RUN / NOT VERIFIED.** The hosted simulation workflow has no usable job steps or logs. The CLI test uses a fake executable and is not evidence that real Typst was installed or invoked.
+- **Execution status: PASS — 7/7 tests.** The exact `main` source and test files were fetched from GitHub, their Git blob SHA-1 values were recomputed locally, and both matched before execution. Module blob: `e2d7a54d978a5ae9df5fc0a1b7b7292ed9cad5d1`; test blob: `494f5a9bc1e8bc57865d57fbed9c31d5315d7656`. The isolated local run completed with zero failures and zero errors. This is a local exact-source simulation test, not a hosted GitHub Actions PASS.
+
+
 
 ## Explicit non-claims
 No real Typst compiler execution, full font embedding, multi-page layout fidelity, accessibility/tagged PDF, real citation retrieval or external publishing is claimed. The deterministic PDF is a test fixture.
