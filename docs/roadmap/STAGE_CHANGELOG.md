@@ -1415,7 +1415,7 @@ All changes below were committed on `main`. The stage records remain `PLANNED_OR
 
 ### Unified runner and execution status
 - Extended `scripts/run_engineering_simulations.py` and `.github/workflows/ocaf-engineering-simulations.yml` to cover all stages 0.58–0.65, pin to `GITHUB_SHA`, require `main`, reject dirty/untracked checkout files and require non-empty test results from each suite.
-- Latest observed workflow run: `48512789736`; completed with `steps=[]` and no job logs. This proves no test step executed.
+- Latest observed workflow run for the extended 0.58–0.65 workflow: `48515688506`; the job completed with `steps=null` and `logs_url=null`, so no hosted test step ran. This proves no test step executed.
 - Local checkout could not resolve `github.com` (DNS unavailable), so no local suite was run against GitHub `main`.
 - **Test execution status for 0.61–0.65: NOT RUN. Authored method count: 53.** Do not promote any of these checkpoints to PASS until the exact SHA-pinned test suites and any relevant Rust commands actually execute and produce output.
 - Global `production_approved=false`; external effects, payments, generation and publication remain denied.
