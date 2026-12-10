@@ -8,6 +8,16 @@ on:
       - "scripts/omniforge_sim.py"
       - "scripts/omniweb_sim.py"
       - "scripts/run_engineering_simulations.py"
+      - "scripts/tests/test_omnifin_sim.py"
+      - "scripts/tests/test_omnigov_sim.py"
+      - "scripts/tests/test_omnisec_sim.py"
+      - "scripts/tests/test_omnidoc_sim.py"
+      - "scripts/tests/test_omnistudio_sim.py"
+      - "scripts/omnifin_sim.py"
+      - "scripts/omnigov_sim.py"
+      - "scripts/omnisec_sim.py"
+      - "scripts/omnidoc_sim.py"
+      - "scripts/omnistudio_sim.py"
       - "scripts/tests/test_omnie2e_gate.py"
       - "scripts/tests/test_omnie2e_sim.py"
       - "scripts/tests/test_omniforge_sim.py"
@@ -30,6 +40,6 @@ jobs:
           cache: false
       - name: Python syntax validation
         run: |
-          python3 -m py_compile scripts/omnie2e_gate.py scripts/omnie2e_sim.py scripts/omniforge_sim.py scripts/omniweb_sim.py scripts/run_engineering_simulations.py
+          python3 -m py_compile scripts/omnie2e_gate.py scripts/omnie2e_sim.py scripts/omniforge_sim.py scripts/omniweb_sim.py scripts/omnistudio_sim.py scripts/omnidoc_sim.py scripts/omnisec_sim.py scripts/omnigov_sim.py scripts/omnifin_sim.py scripts/run_engineering_simulations.py
       - name: Run main-pinned offline stage suites
         run: python3 scripts/run_engineering_simulations.py --expected-head "$GITHUB_SHA"
