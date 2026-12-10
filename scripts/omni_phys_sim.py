@@ -14,7 +14,7 @@ import re
 import threading
 from typing import FrozenSet
 
-_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\\Z")
+_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z")
 _MAX_TTL_SECONDS = 30
 _MAX_CLOCK_SKEW_SECONDS = 2
 
