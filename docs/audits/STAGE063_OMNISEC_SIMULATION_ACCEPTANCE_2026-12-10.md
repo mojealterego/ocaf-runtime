@@ -15,7 +15,9 @@ Source basis: PDF25 semantic review (roles/scope/defensive evidence), PDF10 ASI0
 ## Test assets
 - Added `scripts/tests/test_omnisec_sim.py`: **13 test methods authored** for scope, roles, ASI01–ASI05, SSRF, DNS rebinding, tenant isolation, hostile HTML, schema mutation, underspecified threats and tamper detection.
 - Intended command: `python3 -m unittest scripts.tests.test_omnisec_sim -v`.
-- **Execution status: NOT RUN / NOT VERIFIED.** GitHub Actions returned no usable steps or logs. No live target testing is claimed.
+- **Execution status: PASS — 13/13 tests.** The exact `main` source and test files were fetched from GitHub, their Git blob SHA-1 values were recomputed locally, and both matched before execution. Module blob: `4df01d7fba79c2c1e63d1d71c30412eaf7c03019`; test blob: `5649f3e20b741068a738bebd58dcc1f10ea77569`. The isolated local run completed with zero failures and zero errors. This is a local exact-source simulation test, not a hosted GitHub Actions PASS.
+
+
 
 ## Explicit non-claims
 This simulation does not prove runtime isolation, host/guest syscall enforcement, real eBPF telemetry, real MCP integration, vulnerability absence or independent security certification. Fixture signatures are not hardware-backed attestations.
