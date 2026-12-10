@@ -1,0 +1,48 @@
+# Stage 0.66 OmniPhys — deterministic safety simulation checkpoint
+
+Date: 2026-12-10
+Branch: `main`
+Source basis: canonical ROADMAP.md stage 0.66; PDF24 semantic review, pages 15–18 and PDF24-004; existing child-ai-robotics-agent package.
+
+## Source reconciliation
+
+- Canonical 0.66 is OmniPhys: robotics and physical-action connector swarm; acceptance explicitly requires simulation-first behavior, emergency stop and separate physical permissions.
+- PDF24-004 maps its hardware interlock/watchdog/offline-safe-state requirement to canonical 0.39. It is not renumbered or duplicated here.
+- Existing `Agenci OCAF/packages/child-ai-robotics-agent` is a DRAFT candidate: `active_admission=DENY`, OM Engine/OMAs/OMAt not connected, native build and model execution unverified. Its existing tests are not counted as executed evidence for this checkpoint.
+
+## Implemented increment
+
+Added `scripts/omni_phys_sim.py`, an isolated deterministic reference model:
+- tenant-, actor- and device-bound HMAC simulation capabilities with exact action allowlists and maximum 30-second lifetime;
+- authenticated device identity gate and strict tenant/device binding;
+- replay protection for capability nonce and command ID, serialized under a process-local lock;
+- emergency-stop latch, watchdog heartbeat timeout, closed-interlock checks, device fault and offline fail-closed gates;
+- canonical command digest and explicit `SIMULATION_ONLY` / `SAFE_SIMULATED_HOLD` result;
+- no hardware access, Zenoh publication, process launch, motor actuation or external side effect.
+
+Added `scripts/tests/test_omni_phys_sim.py`: 15 deterministic tests covering allowed simulation path, identity/tenant/device mismatch, permission scope, expiry, capability tampering, nonce and command replay, concurrency, e-stop, watchdog, interlocks, offline, device fault, stale command timestamps and invalid clock/lifetime.
+
+## Exact-source local test evidence
+
+Command: `python3 -m unittest scripts.tests.test_omni_phys_sim -v`
+
+Result: **15/15 PASS**, 0 failures, 0 errors, runtime approximately 0.003 seconds on the local Python runner.
+
+The source/test blob IDs are:
+- `scripts/omni_phys_sim.py`: `c7740adaa45e7fd3da24fb4aec9b9c70cd5ac66e`
+- `scripts/tests/test_omni_phys_sim.py`: `99d46cf2ca0f986202a9e85db1a9efd890cfcd49`
+
+These IDs are Git blob SHA-1 values computed over the exact UTF-8 bytes uploaded in this commit. This is a local engineering simulation, not a GitHub Actions PASS.
+
+## Explicit non-claims and remaining work
+
+- HMAC key is a deterministic test fixture, not device PKI, secure element or production identity.
+- Replay state is in-memory and process-local; no durable cluster ledger or cross-host fencing is claimed.
+- Watchdog and interlock inputs are supplied test snapshots, not hardware-sourced signals.
+- No real e-stop circuit, PLC/safety controller, authenticated Zenoh device session, robot/IoT adapter, hardware-in-loop test, physical risk assessment or deployment is implemented.
+- Existing child robotics agent remains DRAFT/DENY and must be integrated only through separate OMAs identity, OMAt tool authorization and OM Engine admission gates.
+- Rust compilation and physical-device acceptance are not claimed.
+
+## Status
+
+`IMPLEMENTED` + `TESTED_ENGINEERING_SIMULATION` for the isolated safety decision contract only. Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN` pending native Rust/Zenoh adapter integration, durable replay/fencing, real device identity and hardware-in-loop evidence. `deployment_type=simulation_only`, `production_approved=false`.
