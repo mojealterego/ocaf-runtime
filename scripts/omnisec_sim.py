@@ -85,12 +85,13 @@ def validate_scope(scope: SecurityScope, tenant_id: str, now_unix: int) -> None:
     _id(scope.approved_by, "scope approver")
     if scope.tenant_id != tenant_id:
         raise OmniSecError("cross-tenant security scope denied")
-    if not isinstance(scope.target_ids, tuple) or not 1 <= len(scope.target_ids) <= 64:
-        raise OmniSecError("scope must enumerate 1..64 targets")
-    if len(set(scope.target_ids)) != len(scope.target_ids):
-        raise OmniSecError("duplicate authorized target")
+    if (not isinstance(scope.target_ids, tuple) or not 1 <= len(scope.target_ids) <= 64
+            or not all(isinstance(target, str) for target in scope.target_ids)):
+        raise OmniSecError("scope must enumerate 1..64 string target ids")
     for target in scope.target_ids:
         _id(target, "target_id")
+    if len(set(scope.target_ids)) != len(scope.target_ids):
+        raise OmniSecError("duplicate authorized target")
     if isinstance(now_unix, bool) or not isinstance(now_unix, int) or now_unix <= 0:
         raise OmniSecError("trusted validation clock is required")
     if isinstance(scope.expires_at_unix, bool) or not isinstance(scope.expires_at_unix, int) or scope.expires_at_unix <= now_unix:
