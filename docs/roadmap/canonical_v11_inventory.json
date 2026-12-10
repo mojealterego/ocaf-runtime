@@ -1100,8 +1100,8 @@
         ],
         "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
         "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
-        "ci_run_id": 48512789736,
-        "ci_status": "UNCONFIRMED_GITHUB_ACTIONS_FAILED_BEFORE_STEPS",
+        "ci_run_id": 48515688506,
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
@@ -1118,7 +1118,8 @@
           "status": "PASS"
         },
         "local_execution": "EXACT_GITHUB_BLOB_BYTES_IN_ISOLATED_PYTHON_TEST_ROOT",
-        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST"
+        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST",
+        "ci_observation": "workflow job completed failure; steps=null; logs_url=null; no hosted tests executed"
       }
     },
     {
@@ -1161,8 +1162,8 @@
         ],
         "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
         "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
-        "ci_run_id": 48512789736,
-        "ci_status": "UNCONFIRMED_GITHUB_ACTIONS_FAILED_BEFORE_STEPS",
+        "ci_run_id": 48515688506,
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
@@ -1179,7 +1180,8 @@
           "status": "PASS"
         },
         "local_execution": "EXACT_GITHUB_BLOB_BYTES_IN_ISOLATED_PYTHON_TEST_ROOT",
-        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST"
+        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST",
+        "ci_observation": "workflow job completed failure; steps=null; logs_url=null; no hosted tests executed"
       }
     },
     {
@@ -1223,8 +1225,8 @@
         ],
         "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
         "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
-        "ci_run_id": 48512789736,
-        "ci_status": "UNCONFIRMED_GITHUB_ACTIONS_FAILED_BEFORE_STEPS",
+        "ci_run_id": 48515688506,
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
@@ -1241,7 +1243,8 @@
           "status": "PASS"
         },
         "local_execution": "EXACT_GITHUB_BLOB_BYTES_IN_ISOLATED_PYTHON_TEST_ROOT",
-        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST"
+        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST",
+        "ci_observation": "workflow job completed failure; steps=null; logs_url=null; no hosted tests executed"
       }
     },
     {
@@ -1284,8 +1287,8 @@
         ],
         "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
         "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
-        "ci_run_id": 48512789736,
-        "ci_status": "UNCONFIRMED_GITHUB_ACTIONS_FAILED_BEFORE_STEPS",
+        "ci_run_id": 48515688506,
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
@@ -1302,7 +1305,8 @@
           "status": "PASS"
         },
         "local_execution": "EXACT_GITHUB_BLOB_BYTES_IN_ISOLATED_PYTHON_TEST_ROOT",
-        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST"
+        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST",
+        "ci_observation": "workflow job completed failure; steps=null; logs_url=null; no hosted tests executed"
       }
     },
     {
@@ -1354,8 +1358,8 @@
         ],
         "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
         "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
-        "ci_run_id": 48512789736,
-        "ci_status": "UNCONFIRMED_GITHUB_ACTIONS_FAILED_BEFORE_STEPS",
+        "ci_run_id": 48515688506,
+        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
@@ -1372,7 +1376,8 @@
           "status": "PASS"
         },
         "local_execution": "EXACT_GITHUB_BLOB_BYTES_IN_ISOLATED_PYTHON_TEST_ROOT",
-        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST"
+        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST",
+        "ci_observation": "workflow job completed failure; steps=null; logs_url=null; no hosted tests executed"
       }
     },
     {
