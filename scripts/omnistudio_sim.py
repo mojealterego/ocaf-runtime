@@ -87,9 +87,9 @@ def validate_studio_role(contract: StudioRoleContract) -> None:
     _id(contract.role_id, "studio role")
     if contract.role_id not in _STUDIO_ROLE_CAPABILITIES:
         raise StudioError("unknown OmniStudio role")
-    if not isinstance(contract.capabilities, tuple) or not set(contract.capabilities).issubset(
-        _STUDIO_ROLE_CAPABILITIES[contract.role_id]
-    ):
+    if (not isinstance(contract.capabilities, tuple)
+            or not all(isinstance(item, str) for item in contract.capabilities)
+            or not set(contract.capabilities).issubset(_STUDIO_ROLE_CAPABILITIES[contract.role_id])):
         raise StudioError("OmniStudio role attempted unauthorized capability delegation")
     required = _STUDIO_ROLE_CAPABILITIES[contract.role_id]
     if set(contract.capabilities) != set(required):
@@ -125,8 +125,10 @@ def validate_graph(tasks: tuple[MediaTask, ...]) -> tuple[MediaTask, ...]:
             raise StudioError("task cost must fit signed 64-bit non-negative units")
         if isinstance(task.max_retries, bool) or not isinstance(task.max_retries, int) or not 0 <= task.max_retries <= 5:
             raise StudioError("retry count outside 0..5")
-        if not isinstance(task.dependencies, tuple) or len(set(task.dependencies)) != len(task.dependencies):
-            raise StudioError("dependencies must be a unique tuple")
+        if (not isinstance(task.dependencies, tuple)
+                or not all(isinstance(item, str) and _ID.fullmatch(item) for item in task.dependencies)
+                or len(set(task.dependencies)) != len(task.dependencies)):
+            raise StudioError("dependencies must be unique valid task identifiers")
         if task.task_id in by_id:
             raise StudioError("duplicate task id")
         by_id[task.task_id] = task
@@ -285,37 +287,70 @@ class MediaOrchestrator:
             raise StudioError("total media workflow cost exceeds signed 64-bit range")
         if total_cost > budget_units:
             raise StudioError("media workflow exceeds tenant budget")
-        grants = {grant.license_id: grant for grant in rights if isinstance(grant, RightsGrant)}
-        if not grants or len(grants) != len(rights):
-            raise StudioError("typed rights grants required")
-        graph_digest = hashlib.sha256(json.dumps([
-            {"id": t.task_id, "type": t.media_type, "provider": t.provider_id,
-             "version": t.provider_version, "prompt": t.prompt_digest,
-             "deps": list(t.dependencies), "cost": t.cost_units, "retries": t.max_retries}
-            for t in ordered
-        ], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        if not isinstance(rights, tuple) or not rights or not all(isinstance(grant, RightsGrant) for grant in rights):
+            raise StudioError("a non-empty tuple of typed rights grants is required")
+        if not isinstance(providers, dict) or not providers:
+            raise StudioError("a non-empty provider registry is required")
+        if isinstance(now_unix, bool) or not isinstance(now_unix, int) or now_unix <= 0:
+            raise StudioError("trusted current time is required")
+        grants = {grant.license_id: grant for grant in rights}
+        if len(grants) != len(rights):
+            raise StudioError("duplicate license grant identifiers are not allowed")
+        rights_by_task: dict[str, RightsGrant] = {}
+        providers_by_task: dict[str, MediaProvider] = {}
+        for task in ordered:
+            matching_rights = [
+                grant for grant in rights
+                if task.media_type in grant.media_types and "generate" in grant.operations
+            ]
+            if len(matching_rights) != 1:
+                raise StudioError("exactly one matching rights grant is required")
+            grant = matching_rights[0]
+            validate_rights(grant, tenant_id, task.media_type, "generate", now_unix)
+            rights_by_task[task.task_id] = grant
+            candidates = [
+                provider for provider in providers.values()
+                if getattr(provider, "provider_id", None) == task.provider_id
+            ]
+            if len(candidates) != 1:
+                raise StudioError("provider must be uniquely registered")
+            provider = candidates[0]
+            if getattr(provider, "provider_version", None) != task.provider_version:
+                raise StudioError("provider version is not pinned")
+            providers_by_task[task.task_id] = provider
+        graph_payload = {
+            "tasks": [
+                {"id": t.task_id, "type": t.media_type, "provider": t.provider_id,
+                 "version": t.provider_version, "prompt": t.prompt_digest,
+                 "deps": list(t.dependencies), "cost": t.cost_units, "retries": t.max_retries}
+                for t in ordered
+            ],
+            "rights": [
+                {"task_id": task.task_id, "license_id": rights_by_task[task.task_id].license_id,
+                 "owner_id": rights_by_task[task.task_id].owner_id,
+                 "consent_ref": rights_by_task[task.task_id].consent_ref,
+                 "valid_until_unix": rights_by_task[task.task_id].valid_until_unix,
+                 "source_digest": rights_by_task[task.task_id].source_digest}
+                for task in ordered
+            ],
+            "role_id": role_contract.role_id if role_contract is not None else "Rezyser_Wizualny",
+            "role_capabilities": list(role_contract.capabilities) if role_contract is not None
+                                 else ["plan_media_dag", "generate_media", "align_tracks", "enforce_rights"],
+        }
+        graph_digest = hashlib.sha256(json.dumps(
+            graph_payload, sort_keys=True, separators=(",", ":")
+        ).encode()).hexdigest()
         key = (tenant_id, graph_id)
         with self._lock:
             existing = self._receipts.get(key)
             if existing is not None:
                 if existing[0] != graph_digest:
-                    raise StudioError("graph idempotency key reused for different graph")
+                    raise StudioError("graph idempotency key reused for different graph or rights")
                 return json.loads(json.dumps(existing[1]))
             artifacts: list[dict[str, Any]] = []
             for task in ordered:
-                candidates = [provider for provider in providers.values()
-                              if getattr(provider, "provider_id", None) == task.provider_id]
-                if len(candidates) != 1:
-                    raise StudioError("provider must be uniquely registered")
-                provider = candidates[0]
-                if getattr(provider, "provider_version", None) != task.provider_version:
-                    raise StudioError("provider version is not pinned")
-                matching_rights = [grant for grant in grants.values()
-                                   if task.media_type in grant.media_types
-                                   and "generate" in grant.operations]
-                if len(matching_rights) != 1:
-                    raise StudioError("exactly one matching rights grant is required")
-                validate_rights(matching_rights[0], tenant_id, task.media_type, "generate", now_unix)
+                provider = providers_by_task[task.task_id]
+                matching_grant = rights_by_task[task.task_id]
                 last_error = "provider did not return an artifact"
                 for attempt in range(task.max_retries + 1):
                     try:
@@ -341,8 +376,8 @@ class MediaOrchestrator:
                     "artifact_sha256": hashlib.sha256(artifact.content).hexdigest(),
                     "bytes": len(artifact.content),
                     "artifact_kind": "SIMULATED_MEDIA_FIXTURE",
-                    "rights_license_id": matching_rights[0].license_id,
-                    "consent_ref": matching_rights[0].consent_ref,
+                    "rights_license_id": matching_grant.license_id,
+                    "consent_ref": matching_grant.consent_ref,
                 })
             receipt = {
                 "stage_id": "0.61",
