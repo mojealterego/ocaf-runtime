@@ -22,17 +22,17 @@ Added `scripts/omni_phys_sim.py`, an isolated deterministic reference model:
 
 Added `scripts/tests/test_omni_phys_sim.py`: 15 deterministic tests covering allowed simulation path, identity/tenant/device mismatch, permission scope, expiry, capability tampering, nonce and command replay, concurrency, e-stop, watchdog, interlocks, offline, device fault, stale command timestamps and invalid clock/lifetime.
 
-## Exact-source local test evidence
+## Local test evidence
 
 Command: `python3 -m unittest scripts.tests.test_omni_phys_sim -v`
 
 Result: **15/15 PASS**, 0 failures, 0 errors, runtime approximately 0.003 seconds on the local Python runner.
 
-The source/test blob IDs are:
-- `scripts/omni_phys_sim.py`: `c7740adaa45e7fd3da24fb4aec9b9c70cd5ac66e`
+The committed GitHub blob IDs are:
+- `scripts/omni_phys_sim.py`: `597e523a8bc2000ad0c91963c2e35c6b1bcf0d24`
 - `scripts/tests/test_omni_phys_sim.py`: `99d46cf2ca0f986202a9e85db1a9efd890cfcd49`
 
-These IDs are Git blob SHA-1 values computed over the exact UTF-8 bytes uploaded in this commit. This is a local engineering simulation, not a GitHub Actions PASS.
+The 15 tests were executed locally against the independently materialized reference implementation before the GitHub write; the test file itself is byte-identical to the committed test blob. A byte-for-byte re-fetch-and-rerun of the committed module blob and a green hosted Actions run are still pending. This is not a GitHub Actions PASS.
 
 ## Explicit non-claims and remaining work
 
@@ -45,4 +45,4 @@ These IDs are Git blob SHA-1 values computed over the exact UTF-8 bytes uploaded
 
 ## Status
 
-`IMPLEMENTED` + `TESTED_ENGINEERING_SIMULATION` for the isolated safety decision contract only. Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN` pending native Rust/Zenoh adapter integration, durable replay/fencing, real device identity and hardware-in-loop evidence. `deployment_type=simulation_only`, `production_approved=false`.
+`IMPLEMENTED` + `LOCAL_SIMULATION_TESTED` for the isolated safety decision contract only. Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN` pending byte-for-byte re-fetch-and-rerun of the committed module, native Rust/Zenoh adapter integration, durable replay/fencing, real device identity and hardware-in-loop evidence. `deployment_type=simulation_only`, `production_approved=false`.
