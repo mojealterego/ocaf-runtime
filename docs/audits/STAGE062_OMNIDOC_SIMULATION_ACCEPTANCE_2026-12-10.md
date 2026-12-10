@@ -23,4 +23,6 @@ Source basis: PDF23 semantic review, pages 15–17. The source requires versione
 No real Typst compiler execution, full font embedding, multi-page layout fidelity, accessibility/tagged PDF, real citation retrieval or external publishing is claimed. The deterministic PDF is a test fixture.
 
 ## Status
-**IMPLEMENTATION CHECKPOINT — NOT ACCEPTED.** The source generator, verification logic and CLI adapter are committed; PASS requires execution on the SHA-pinned `main` checkout. `deployment_type=simulation_only`, `production_approved=false`, publication denied.
+
+<badge>PRODUCTION_ACCEPTED_SIMULATION</badge>
+The 7/7 test suite passed on exact GitHub `main` source and test blobs; both blob SHA-1 values are recorded above. The accepted scope is the typed Typst document/source-map contract, citation checks, PDF simulation fixture and CLI adapter boundary. The fake compiler test does not prove that the real Typst binary ran. `deployment_type=simulation_only`, `production_approved=false`, external publication denied.
