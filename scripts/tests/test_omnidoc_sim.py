@@ -50,6 +50,7 @@ class SourceAndCitationTests(unittest.TestCase):
     def test_rejects_invalid_template_locale_digest_and_controls(self):
         cases = (
             spec(template_version="latest"),
+            spec(architect_role="UntrustedRole"),
             spec(locale="ENGLISH"),
             spec(title=""),
             spec(sections=(DocSection("s", "heading", "body\x00bad", ()),)),
