@@ -213,8 +213,9 @@ class OmniSecRunner:
     """Deterministic fixture runner; reports signed, chained non-production evidence."""
 
     def run(self, scope: SecurityScope, cases: tuple[ThreatFixture, ...],
-            now_unix: int, audit_key: bytes) -> dict[str, Any]:
-        validate_scope(scope, scope.tenant_id, now_unix)
+            now_unix: int, audit_key: bytes, expected_tenant_id: str) -> dict[str, Any]:
+        _id(expected_tenant_id, "caller tenant_id")
+        validate_scope(scope, expected_tenant_id, now_unix)
         if not isinstance(audit_key, bytes) or len(audit_key) < 32:
             raise OmniSecError("simulation audit key must contain at least 32 bytes")
         if not isinstance(cases, tuple) or not 1 <= len(cases) <= scope.max_cases:
