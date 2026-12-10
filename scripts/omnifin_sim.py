@@ -191,12 +191,23 @@ class OmniFinLedger:
                       action: str, now_unix: int) -> None:
         if not isinstance(capability, AdminCapability):
             raise OmniFinError("signed admin capability required")
+        _id(capability.principal_id, "admin principal")
+        _id(capability.tenant_id, "admin tenant")
+        _id(capability.nonce, "admin nonce")
+        if (not isinstance(capability.actions, tuple)
+                or not all(isinstance(item, str) for item in capability.actions)):
+            raise OmniFinError("admin capability actions invalid")
+        if (isinstance(now_unix, bool) or not isinstance(now_unix, int) or now_unix <= 0
+                or isinstance(capability.issued_at_unix, bool) or not isinstance(capability.issued_at_unix, int)
+                or isinstance(capability.expires_at_unix, bool) or not isinstance(capability.expires_at_unix, int)):
+            raise OmniFinError("admin capability timestamps invalid")
         credential = self._admins.get(capability.principal_id)
         if credential is None or capability.tenant_id != tenant_id or tenant_id not in credential.tenant_ids:
             raise OmniFinError("admin tenant identity mismatch")
         if action not in capability.actions or action not in credential.actions:
             raise OmniFinError("admin capability does not grant requested action")
         if (capability.issued_at_unix > now_unix or capability.expires_at_unix <= now_unix
+                or capability.expires_at_unix <= capability.issued_at_unix
                 or capability.expires_at_unix - capability.issued_at_unix > 900):
             raise OmniFinError("admin capability expired or not yet valid")
         payload = {
@@ -205,8 +216,11 @@ class OmniFinLedger:
             "expires_at_unix": capability.expires_at_unix, "nonce": capability.nonce,
         }
         expected = hmac.new(credential.key, _canonical(payload), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(expected, capability.signature_hmac_sha256):
+        if (not isinstance(capability.signature_hmac_sha256, str)
+                or not hmac.compare_digest(expected, capability.signature_hmac_sha256)):
             raise OmniFinError("admin capability signature invalid")
+        if (capability.principal_id, capability.nonce) in self._used_admin_nonces:
+            raise OmniFinError("admin capability replay detected")
 
     def configure_budget(self, capability: AdminCapability, agent_id: str,
                          limit_minor: int, now_unix: int) -> dict[str, Any]:
@@ -225,10 +239,13 @@ class OmniFinLedger:
                 raise OmniFinError("budget cannot be reduced below reserved plus committed spend")
             current["limit_minor"] = limit
             self._budgets[key] = current
+            self._used_admin_nonces.add((capability.principal_id, capability.nonce))
             return self.snapshot(*key)
 
     def revoke_wallet(self, capability: AdminCapability, agent_id: str,
                       reason: str, now_unix: int) -> dict[str, Any]:
+        if not isinstance(capability, AdminCapability):
+            raise OmniFinError("signed admin capability required")
         _id(agent_id, "agent_id")
         if not isinstance(reason, str) or not reason.strip() or len(reason) > 512:
             raise OmniFinError("wallet revocation reason required")
@@ -239,6 +256,7 @@ class OmniFinLedger:
             if budget is None:
                 raise OmniFinError("budget must be configured before wallet revocation")
             budget["wallet_revoked"] = True
+            self._used_admin_nonces.add((capability.principal_id, capability.nonce))
             return self.snapshot(*key)
 
     def issue_purchase_approval(self, tenant_id: str, agent_id: str, request_id: str,
@@ -279,7 +297,12 @@ class OmniFinLedger:
         if (approval.tenant_id != tenant_id or approval.agent_id != agent_id
                 or approval.request_id != request_id or approval.amount_minor != amount):
             raise OmniFinError("purchase approval scope mismatch")
-        if (approval.issued_at_unix > now_unix or approval.expires_at_unix <= now_unix
+        if (isinstance(now_unix, bool) or not isinstance(now_unix, int) or now_unix <= 0
+                or isinstance(approval.issued_at_unix, bool) or not isinstance(approval.issued_at_unix, int)
+                or isinstance(approval.expires_at_unix, bool) or not isinstance(approval.expires_at_unix, int)
+                or approval.issued_at_unix <= 0 or approval.issued_at_unix > now_unix
+                or approval.expires_at_unix <= now_unix
+                or approval.expires_at_unix <= approval.issued_at_unix
                 or approval.expires_at_unix - approval.issued_at_unix > 900):
             raise OmniFinError("purchase approval expired")
         payload = {
@@ -564,6 +587,7 @@ class OmniFinLedger:
         _amount(approval.value_minor, "business value", allow_zero=True)
         if not isinstance(approval.proof_sha256, str) or not _SHA.fullmatch(approval.proof_sha256):
             raise OmniFinError("business value proof SHA-256 invalid")
+        _id(approval.approver_id, "business value approver")
         credential = self._finance.get(approval.approver_id)
         if credential is None or credential.role != "FinanceApprover":
             raise OmniFinError("business value approver invalid")
