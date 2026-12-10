@@ -51,6 +51,12 @@ class MediaArtifact:
 
 
 @dataclass(frozen=True)
+class StudioRoleContract:
+    role_id: str
+    capabilities: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class SyncTrack:
     track_id: str
     media_type: str
@@ -70,6 +76,24 @@ _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 _MEDIA_TYPES = {"image", "audio", "video"}
 _ALLOWED_OPERATIONS = {"generate", "transform", "transcribe", "align"}
+_STUDIO_ROLE_CAPABILITIES = {
+    "Rezyser_Wizualny": frozenset({"plan_media_dag", "generate_media", "align_tracks", "enforce_rights"})
+}
+
+
+def validate_studio_role(contract: StudioRoleContract) -> None:
+    if not isinstance(contract, StudioRoleContract):
+        raise StudioError("typed Rezyser_Wizualny role contract required")
+    _id(contract.role_id, "studio role")
+    if contract.role_id not in _STUDIO_ROLE_CAPABILITIES:
+        raise StudioError("unknown OmniStudio role")
+    if not isinstance(contract.capabilities, tuple) or not set(contract.capabilities).issubset(
+        _STUDIO_ROLE_CAPABILITIES[contract.role_id]
+    ):
+        raise StudioError("OmniStudio role attempted unauthorized capability delegation")
+    required = _STUDIO_ROLE_CAPABILITIES[contract.role_id]
+    if set(contract.capabilities) != set(required):
+        raise StudioError("OmniStudio role contract is incomplete")
 
 
 def _id(value: str, field: str) -> str:
@@ -246,8 +270,12 @@ class MediaOrchestrator:
 
     def run(self, tenant_id: str, graph_id: str, tasks: tuple[MediaTask, ...],
             rights: tuple[RightsGrant, ...], providers: dict[str, MediaProvider],
-            budget_units: int, now_unix: int) -> dict[str, Any]:
+            budget_units: int, now_unix: int,
+            role_contract: StudioRoleContract | None = None) -> dict[str, Any]:
         _id(tenant_id, "tenant_id")
+        validate_studio_role(role_contract or StudioRoleContract(
+            "Rezyser_Wizualny", ("plan_media_dag", "generate_media", "align_tracks", "enforce_rights")
+        ))
         _id(graph_id, "graph_id")
         ordered = validate_graph(tasks)
         if isinstance(budget_units, bool) or not isinstance(budget_units, int) or budget_units < 0:
@@ -327,6 +355,7 @@ class MediaOrchestrator:
                 "total_cost_units": total_cost,
                 "artifacts": artifacts,
                 "provider_execution": "DETERMINISTIC_FIXTURE",
+                "role_id": "Rezyser_Wizualny",
                 "deployment_type": "simulation_only",
                 "production_approved": False,
                 "external_media_generation": "NOT_PERFORMED",
