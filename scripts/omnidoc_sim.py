@@ -57,6 +57,7 @@ class DocSpec:
     sections: tuple[DocSection, ...]
     citations: tuple[CitationSource, ...]
     locale: str = "en"
+    architect_role: str = "Architekt_Typst"
 
 
 class DocumentCompiler(Protocol):
@@ -102,6 +103,10 @@ def validate_spec(spec: DocSpec) -> None:
         raise OmniDocError("document title cannot be empty")
     if not isinstance(spec.locale, str) or not re.fullmatch(r"[a-z]{2}(?:-[A-Z]{2})?", spec.locale):
         raise OmniDocError("locale must be a pinned BCP-47-like identifier")
+    if spec.architect_role != "Architekt_Typst":
+        raise OmniDocError("document role must be Architekt_Typst")
+    if spec.template_version.casefold() in {"latest", "current", "auto"}:
+        raise OmniDocError("document template version must be pinned")
     if not isinstance(spec.sections, tuple) or not 1 <= len(spec.sections) <= 128:
         raise OmniDocError("document must contain 1..128 sections")
     if not isinstance(spec.citations, tuple) or len(spec.citations) > 512:
