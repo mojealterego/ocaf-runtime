@@ -43,7 +43,7 @@ class CapabilityAndBudgetTests(unittest.TestCase):
         self.system.configure_budget(cap, "agent-a", 100, 1000)
         self.assertEqual(self.system.snapshot("tenant-a", "agent-a")["limit_minor"], 100)
 
-    def test_admin_capability_tamper_expiry_and_cross_tenant_are_denied(self):
+    def test_admin_capability_tamper_expiry_cross_tenant_and_replay_are_denied(self):
         cap = capability(self.system)
         tampered = replace(cap, tenant_id="tenant-b")
         with self.assertRaises(OmniFinError):
@@ -53,6 +53,9 @@ class CapabilityAndBudgetTests(unittest.TestCase):
         with self.assertRaises(OmniFinError):
             self.system.issue_admin_capability("admin-1", "tenant-b", ("configure_budget",),
                                                900, 1200, "other")
+        self.system.configure_budget(cap, "agent-a", 100, 1000)
+        with self.assertRaises(OmniFinError):
+            self.system.configure_budget(cap, "agent-a", 100, 1000)
 
     def test_budget_cannot_be_reduced_below_reservations_or_committed_cost(self):
         self.system.configure_budget(capability(self.system), "agent-a", 100, 1000)
