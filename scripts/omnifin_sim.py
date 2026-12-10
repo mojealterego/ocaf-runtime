@@ -210,6 +210,8 @@ class OmniFinLedger:
 
     def configure_budget(self, capability: AdminCapability, agent_id: str,
                          limit_minor: int, now_unix: int) -> dict[str, Any]:
+        if not isinstance(capability, AdminCapability):
+            raise OmniFinError("signed admin capability required")
         _id(agent_id, "agent_id")
         limit = _amount(limit_minor, "limit", allow_zero=True)
         _id(capability.tenant_id, "tenant_id")
@@ -291,8 +293,6 @@ class OmniFinLedger:
         if not hmac.compare_digest(expected, approval.signature_hmac_sha256):
             raise OmniFinError("purchase approval signature invalid")
         nonce_key = (approval.approver_id, approval.nonce)
-        if nonce_key in self._used_finance_nonces:
-            raise OmniFinError("purchase approval replay detected")
         return nonce_key
 
     def reserve_purchase(self, tenant_id: str, agent_id: str, request_id: str,
@@ -321,6 +321,8 @@ class OmniFinLedger:
                 if prior["fingerprint"] != fingerprint or prior["state"] == "RELEASED":
                     raise OmniFinError("purchase request idempotency conflict")
                 return dict(prior)
+            if nonce_key in self._used_finance_nonces:
+                raise OmniFinError("purchase approval replay detected")
             if budget["wallet_revoked"]:
                 raise OmniFinError("wallet is revoked; new purchases denied")
             available = budget["limit_minor"] - budget["reserved_minor"] - budget["committed_minor"]
@@ -335,6 +337,52 @@ class OmniFinLedger:
                 "approver_id": approval.approver_id,
             }
             self._reservations[reservation_key] = reservation
+            return dict(reservation)
+
+    def settle_purchase(self, tenant_id: str, agent_id: str, request_id: str,
+                        invoice_ref: str, receipt_sha256: str, now_unix: int) -> dict[str, Any]:
+        _id(invoice_ref, "purchase invoice_ref")
+        if not isinstance(receipt_sha256, str) or not _SHA.fullmatch(receipt_sha256):
+            raise OmniFinError("simulated purchase receipt SHA-256 required")
+        if isinstance(now_unix, bool) or not isinstance(now_unix, int) or now_unix <= 0:
+            raise OmniFinError("trusted purchase settlement timestamp required")
+        key = (tenant_id, agent_id, request_id)
+        with self._lock:
+            reservation = self._reservations.get(key)
+            if reservation is None or reservation["kind"] != "PURCHASE":
+                raise OmniFinError("purchase reservation not found")
+            if reservation["state"] == "COMMITTED":
+                if reservation.get("invoice_ref") != invoice_ref or reservation.get("receipt_sha256") != receipt_sha256:
+                    raise OmniFinError("purchase settlement replay conflict")
+                return dict(reservation)
+            if reservation["state"] != "RESERVED":
+                raise OmniFinError("purchase reservation is not committable")
+            budget = self._budgets[(tenant_id, agent_id)]
+            budget["reserved_minor"] -= reservation["amount_minor"]
+            budget["committed_minor"] += reservation["amount_minor"]
+            reservation["state"] = "COMMITTED"
+            reservation["invoice_ref"] = invoice_ref
+            reservation["receipt_sha256"] = receipt_sha256
+            reservation["committed_at_unix"] = now_unix
+            reservation["settlement_kind"] = "SIMULATED_RECEIPT_NOT_PAYMENT"
+            return dict(reservation)
+
+    def release_purchase(self, tenant_id: str, agent_id: str,
+                         request_id: str, reason: str) -> dict[str, Any]:
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 512:
+            raise OmniFinError("purchase release reason required")
+        key = (tenant_id, agent_id, request_id)
+        with self._lock:
+            reservation = self._reservations.get(key)
+            if reservation is None or reservation["kind"] != "PURCHASE":
+                raise OmniFinError("purchase reservation not found")
+            if reservation["state"] == "RELEASED":
+                return dict(reservation)
+            if reservation["state"] != "RESERVED":
+                raise OmniFinError("committed purchase cannot be released")
+            self._budgets[(tenant_id, agent_id)]["reserved_minor"] -= reservation["amount_minor"]
+            reservation["state"] = "RELEASED"
+            reservation["release_reason"] = reason
             return dict(reservation)
 
     def reserve_metering(self, tenant_id: str, agent_id: str, event_id: str,
@@ -419,8 +467,9 @@ class OmniFinLedger:
             self._meter_events[event_key] = event
             return dict(event)
 
-    def reconcile_invoice(self, provider_id: str, invoice_ref: str,
+    def reconcile_invoice(self, tenant_id: str, provider_id: str, invoice_ref: str,
                           lines: tuple[InvoiceLine, ...]) -> dict[str, Any]:
+        _id(tenant_id, "tenant_id")
         _id(provider_id, "provider_id")
         _id(invoice_ref, "invoice_ref")
         if not isinstance(lines, tuple) or not 1 <= len(lines) <= 10000:
@@ -428,7 +477,8 @@ class OmniFinLedger:
         with self._lock:
             expected = {
                 event_id: event for (tenant, agent, event_id), event in self._meter_events.items()
-                if event["provider_id"] == provider_id and event["invoice_ref"] == invoice_ref
+                if event["tenant_id"] == tenant_id and event["provider_id"] == provider_id
+                and event["invoice_ref"] == invoice_ref
             }
             if not expected:
                 raise OmniFinError("no metering events exist for this provider invoice")
@@ -453,19 +503,21 @@ class OmniFinLedger:
             if seen_events != set(expected):
                 raise OmniFinError("invoice is missing one or more metering events")
             total = sum(line.amount_minor for line in lines)
+            if total > _MAX_MINOR:
+                raise OmniFinError("invoice total exceeds signed 64-bit range")
             digest = hashlib.sha256(_canonical([
                 {"line_id": x.line_id, "event_id": x.event_id,
                  "provider_id": x.provider_id, "amount_minor": x.amount_minor}
                 for x in sorted(lines, key=lambda x: x.line_id)
             ])).hexdigest()
-            key = (provider_id, invoice_ref)
+            key = (tenant_id, provider_id, invoice_ref)
             prior = self._invoice_receipts.get(key)
             if prior is not None:
                 if prior["lines_sha256"] != digest:
                     raise OmniFinError("invoice replay differs from reconciled receipt")
                 return dict(prior)
             receipt = {
-                "provider_id": provider_id, "invoice_ref": invoice_ref,
+                "tenant_id": tenant_id, "provider_id": provider_id, "invoice_ref": invoice_ref,
                 "line_count": len(lines), "total_minor": total,
                 "lines_sha256": digest, "status": "RECONCILED_SIMULATION",
                 "external_invoice_verified": False,
@@ -498,12 +550,21 @@ class OmniFinLedger:
         return BusinessValueApproval(**payload, signature_hmac_sha256=signature)
 
     def record_business_value(self, approval: BusinessValueApproval, now_unix: int) -> dict[str, Any]:
+        if isinstance(now_unix, bool) or not isinstance(now_unix, int) or now_unix <= 0:
+            raise OmniFinError("trusted business value timestamp required")
         if not isinstance(approval, BusinessValueApproval):
             raise OmniFinError("approved business value record required")
+        _id(approval.tenant_id, "tenant_id")
+        _id(approval.agent_id, "agent_id")
+        _id(approval.task_id, "task_id")
+        _id(approval.nonce, "value approval nonce")
+        _amount(approval.value_minor, "business value", allow_zero=True)
+        if not isinstance(approval.proof_sha256, str) or not _SHA.fullmatch(approval.proof_sha256):
+            raise OmniFinError("business value proof SHA-256 invalid")
         credential = self._finance.get(approval.approver_id)
         if credential is None or credential.role != "FinanceApprover":
             raise OmniFinError("business value approver invalid")
-        if approval.expires_at_unix <= now_unix:
+        if isinstance(approval.expires_at_unix, bool) or not isinstance(approval.expires_at_unix, int) or approval.expires_at_unix <= now_unix:
             raise OmniFinError("business value approval expired")
         payload = {
             "approver_id": approval.approver_id, "tenant_id": approval.tenant_id,
