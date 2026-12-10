@@ -377,6 +377,9 @@ class OmniFinLedger:
 
     def settle_purchase(self, tenant_id: str, agent_id: str, request_id: str,
                         invoice_ref: str, receipt_sha256: str, now_unix: int) -> dict[str, Any]:
+        _id(tenant_id, "tenant_id")
+        _id(agent_id, "agent_id")
+        _id(request_id, "request_id")
         _id(invoice_ref, "purchase invoice_ref")
         if not isinstance(receipt_sha256, str) or not _SHA.fullmatch(receipt_sha256):
             raise OmniFinError("simulated purchase receipt SHA-256 required")
@@ -405,6 +408,9 @@ class OmniFinLedger:
 
     def release_purchase(self, tenant_id: str, agent_id: str,
                          request_id: str, reason: str) -> dict[str, Any]:
+        _id(tenant_id, "tenant_id")
+        _id(agent_id, "agent_id")
+        _id(request_id, "request_id")
         if not isinstance(reason, str) or not reason.strip() or len(reason) > 512:
             raise OmniFinError("purchase release reason required")
         key = (tenant_id, agent_id, request_id)
@@ -470,6 +476,9 @@ class OmniFinLedger:
 
     def commit_metering(self, tenant_id: str, agent_id: str, event_id: str,
                         invoice_ref: str, outcome_sha256: str, now_unix: int) -> dict[str, Any]:
+        _id(tenant_id, "tenant_id")
+        _id(agent_id, "agent_id")
+        _id(event_id, "event_id")
         _id(invoice_ref, "invoice_ref")
         if not isinstance(outcome_sha256, str) or not _SHA.fullmatch(outcome_sha256):
             raise OmniFinError("meter outcome SHA-256 required")
