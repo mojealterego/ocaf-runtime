@@ -582,13 +582,15 @@ class OmniFinLedger:
         nonce_key = (approval.approver_id, approval.nonce)
         key = (approval.tenant_id, approval.agent_id, approval.task_id)
         with self._lock:
-            if nonce_key in self._used_finance_nonces:
-                raise OmniFinError("business value approval replay detected")
-            prior = self._business_values.get(key)
             record = {"value_minor": approval.value_minor, "proof_sha256": approval.proof_sha256,
                       "approver_id": approval.approver_id}
-            if prior is not None and prior != record:
-                raise OmniFinError("business value replay conflict")
+            prior = self._business_values.get(key)
+            if prior is not None:
+                if prior != record:
+                    raise OmniFinError("business value replay conflict")
+                return dict(prior)
+            if nonce_key in self._used_finance_nonces:
+                raise OmniFinError("business value approval replay detected")
             self._business_values[key] = record
             self._used_finance_nonces.add(nonce_key)
             return dict(record)
