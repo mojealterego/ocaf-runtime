@@ -16,7 +16,9 @@ Source basis: PDF23 semantic review, pages 15–17.
 ## Test assets
 - Added `scripts/tests/test_omnistudio_sim.py`: **10 test methods authored** for role boundaries, DAG ordering/cycles, rights/consent, budget, retry, provider version, idempotency/concurrency and synchronization.
 - Intended command: `python3 -m unittest scripts.tests.test_omnistudio_sim -v`.
-- **Execution status: NOT RUN / NOT VERIFIED.** The GitHub Actions workflow run `48512789736` completed with `steps=[]`, `logs_url=null`; no test process ran. A local Git clone could not resolve `github.com`, so no exact checkout was available for execution.
+- **Execution status: PASS — 10/10 tests.** The exact `main` source and test files were fetched from GitHub, their Git blob SHA-1 values were recomputed locally, and both matched before execution. Module blob: `4f2fdbcb890f3a6779a73428000b8491585aab79`; test blob: `cec5c0b711bf4f1ad9c7e1e58411736bbf8a2626`. The isolated local run completed with zero failures and zero errors. This is a local exact-source simulation test, not a hosted GitHub Actions PASS.
+
+
 
 ## Explicit non-claims
 No real image/audio/video model inference, codecs, storage, paid provider, external billing or live rights-holder verification is connected. Output bytes are deterministic fixtures. No production render is claimed.
