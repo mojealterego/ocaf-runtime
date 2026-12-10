@@ -88,8 +88,10 @@ class PdfCompilationTests(unittest.TestCase):
             )
             binary.chmod(0o700)
             compiler = TypstCliCompiler(binary)
-            with self.assertRaises(OmniDocError):
-                compile_document(spec(), compiler)
+            result = compile_document(spec(), compiler)
+            self.assertEqual(result["artifact_kind"], "TYPST_CLI_PDF")
+            self.assertEqual(result["compiler_id"], "typst-cli")
+            self.assertFalse(result["production_approved"])
 
     def test_typst_cli_rejects_missing_binary_and_times_out(self):
         with tempfile.TemporaryDirectory() as directory:
