@@ -166,8 +166,18 @@ def validate_rights(grant: RightsGrant, tenant_id: str, media_type: str,
     _id(grant.license_id, "license_id")
     _id(grant.consent_ref, "consent_ref")
     _digest(grant.source_digest, "rights source_digest")
+    if (not isinstance(grant.media_types, tuple) or not grant.media_types
+            or not all(isinstance(item, str) for item in grant.media_types)
+            or not set(grant.media_types).issubset(_MEDIA_TYPES)):
+        raise StudioError("invalid rights media type set")
+    if (not isinstance(grant.operations, tuple) or not grant.operations
+            or not all(isinstance(item, str) for item in grant.operations)
+            or not set(grant.operations).issubset(_ALLOWED_OPERATIONS)):
+        raise StudioError("invalid rights operation set")
     if grant.tenant_id != tenant_id:
         raise StudioError("cross-tenant rights grant denied")
+    if not isinstance(media_type, str) or not isinstance(operation, str):
+        raise StudioError("requested media operation must be text")
     if media_type not in grant.media_types or operation not in grant.operations:
         raise StudioError("license does not grant requested media operation")
     if grant.license_id == "UNKNOWN" or not grant.consent_ref.strip():
@@ -178,14 +188,6 @@ def validate_rights(grant: RightsGrant, tenant_id: str, media_type: str,
         raise StudioError("rights grant expiry must be an integer timestamp")
     if grant.valid_until_unix <= now_unix:
         raise StudioError("rights grant expired")
-    if (not isinstance(grant.media_types, tuple) or not grant.media_types
-            or not all(isinstance(item, str) for item in grant.media_types)
-            or not set(grant.media_types).issubset(_MEDIA_TYPES)):
-        raise StudioError("invalid rights media type set")
-    if (not isinstance(grant.operations, tuple) or not grant.operations
-            or not all(isinstance(item, str) for item in grant.operations)
-            or not set(grant.operations).issubset(_ALLOWED_OPERATIONS)):
-        raise StudioError("invalid rights operation set")
 
 
 class DeterministicMediaProvider:
@@ -293,6 +295,25 @@ class MediaOrchestrator:
             raise StudioError("a non-empty provider registry is required")
         if isinstance(now_unix, bool) or not isinstance(now_unix, int) or now_unix <= 0:
             raise StudioError("trusted current time is required")
+        for grant in rights:
+            validate_rights_record = (
+                isinstance(grant.media_types, tuple) and bool(grant.media_types)
+                and all(isinstance(item, str) and item in _MEDIA_TYPES for item in grant.media_types)
+                and isinstance(grant.operations, tuple) and bool(grant.operations)
+                and all(isinstance(item, str) and item in _ALLOWED_OPERATIONS for item in grant.operations)
+            )
+            if not validate_rights_record:
+                raise StudioError("rights grant contains invalid media types or operations")
+            _id(grant.license_id, "license_id")
+            _id(grant.owner_id, "rights owner_id")
+            _id(grant.consent_ref, "consent_ref")
+            _digest(grant.source_digest, "rights source_digest")
+            if grant.tenant_id != tenant_id:
+                raise StudioError("cross-tenant rights grant denied")
+            if (isinstance(grant.valid_until_unix, bool)
+                    or not isinstance(grant.valid_until_unix, int)
+                    or grant.valid_until_unix <= now_unix):
+                raise StudioError("rights grant expiry invalid or expired")
         grants = {grant.license_id: grant for grant in rights}
         if len(grants) != len(rights):
             raise StudioError("duplicate license grant identifiers are not allowed")
