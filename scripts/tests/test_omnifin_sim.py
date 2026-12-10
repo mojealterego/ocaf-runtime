@@ -96,11 +96,34 @@ class PurchaseAndMeteringTests(unittest.TestCase):
         with self.assertRaises(OmniFinError):
             self.system.reserve_purchase("tenant-a", "agent-a", "purchase-1",
                                          "agent-buyer", 41, altered, 1000)
-        self.system.reserve_purchase("tenant-a", "agent-a", "purchase-1",
-                                     "agent-buyer", 40, approval, 1000)
+        first = self.system.reserve_purchase("tenant-a", "agent-a", "purchase-1",
+                                             "agent-buyer", 40, approval, 1000)
+        replay = self.system.reserve_purchase("tenant-a", "agent-a", "purchase-1",
+                                              "agent-buyer", 40, approval, 1000)
+        self.assertEqual(first, replay)
         with self.assertRaises(OmniFinError):
-            self.system.reserve_purchase("tenant-a", "agent-a", "purchase-1",
-                                         "agent-buyer", 40, approval, 1000)
+            other = purchase_approval(self.system, "purchase-2", 40, "purchase-approval")
+            self.system.reserve_purchase("tenant-a", "agent-a", "purchase-2",
+                                         "agent-buyer", 40, other, 1000)
+
+    def test_purchase_settlement_and_release_are_idempotent(self):
+        approval = purchase_approval(self.system, "purchase-settle", 40, "purchase-settle-approval")
+        reserved = self.system.reserve_purchase("tenant-a", "agent-a", "purchase-settle",
+                                                "agent-buyer", 40, approval, 1000)
+        receipt_digest = hashlib.sha256(b"simulated purchase receipt").hexdigest()
+        committed = self.system.settle_purchase("tenant-a", "agent-a", "purchase-settle",
+                                                 "invoice-purchase", receipt_digest, 1001)
+        replay = self.system.settle_purchase("tenant-a", "agent-a", "purchase-settle",
+                                             "invoice-purchase", receipt_digest, 1002)
+        self.assertEqual(committed, replay)
+        self.assertEqual(committed["state"], "COMMITTED")
+        self.assertEqual(committed["settlement_kind"], "SIMULATED_RECEIPT_NOT_PAYMENT")
+        approval2 = purchase_approval(self.system, "purchase-release", 10, "purchase-release-approval")
+        self.system.reserve_purchase("tenant-a", "agent-a", "purchase-release",
+                                     "agent-buyer", 10, approval2, 1000)
+        released = self.system.release_purchase("tenant-a", "agent-a", "purchase-release", "cancelled")
+        self.assertEqual(released["state"], "RELEASED")
+        self.assertEqual(self.system.snapshot("tenant-a", "agent-a")["reserved_minor"], 0)
 
     def test_metering_reservation_uses_pinned_integer_rate_and_commit(self):
         reservation = self.system.reserve_metering(
@@ -158,7 +181,7 @@ class InvoiceAndRoiTests(unittest.TestCase):
                                         "invoice-1", PROOF, 1001)
 
     def test_invoice_reconciles_exact_event_set_and_amounts(self):
-        receipt = self.system.reconcile_invoice("provider-a", "invoice-1", (
+        receipt = self.system.reconcile_invoice("tenant-a", "provider-a", "invoice-1", (
             InvoiceLine("line-1", "e1", "provider-a", 200),
             InvoiceLine("line-2", "e2", "provider-a", 50),
         ))
@@ -167,7 +190,7 @@ class InvoiceAndRoiTests(unittest.TestCase):
 
     def test_invoice_denies_missing_duplicate_wrong_provider_and_wrong_amount(self):
         with self.assertRaises(OmniFinError):
-            self.system.reconcile_invoice("provider-a", "invoice-1",
+            self.system.reconcile_invoice("tenant-a", "provider-a", "invoice-1",
                                           (InvoiceLine("l1", "e1", "provider-a", 200),))
         with self.assertRaises(OmniFinError):
             self.system.reconcile_invoice("provider-a", "invoice-1", (
