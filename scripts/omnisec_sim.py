@@ -91,6 +91,8 @@ def validate_scope(scope: SecurityScope, tenant_id: str, now_unix: int) -> None:
         raise OmniSecError("duplicate authorized target")
     for target in scope.target_ids:
         _id(target, "target_id")
+    if isinstance(now_unix, bool) or not isinstance(now_unix, int) or now_unix <= 0:
+        raise OmniSecError("trusted validation clock is required")
     if isinstance(scope.expires_at_unix, bool) or not isinstance(scope.expires_at_unix, int) or scope.expires_at_unix <= now_unix:
         raise OmniSecError("security authorization is expired or invalid")
     if isinstance(scope.max_cases, bool) or not isinstance(scope.max_cases, int) or not 1 <= scope.max_cases <= 100:
@@ -208,6 +210,8 @@ class OmniSecRunner:
             if case.case_id in ids:
                 raise OmniSecError("duplicate security case id")
             ids.add(case.case_id)
+            if case.target_id not in scope.target_ids:
+                raise OmniSecError("fixture target is outside the authorized scope")
             decision, reason = _evaluate(case, scope)
             passed = decision == case.expected_decision
             result = {
