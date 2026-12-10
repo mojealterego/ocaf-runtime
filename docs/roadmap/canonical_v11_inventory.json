@@ -1082,7 +1082,8 @@
           "1c4d39f32c6f3a55ad003e85dc20ea8b136987a9",
           "ae5c3efdb7cd60f769f10d93fb4acc8a92b573c7",
           "d750910f1dd4b2429c4e959e0f5851fd59faa1dd",
-          "eff4364bd7eb04f5543c732d811032672a6301ce"
+          "eff4364bd7eb04f5543c732d811032672a6301ce",
+          "f81b939abcd9d82c5fd4cbd1bc497837d4ab0379"
         ],
         "authored_test_methods": 10,
         "test_command": "python3 -m unittest scripts.tests.test_omnistudio_sim -v",
@@ -1095,13 +1096,12 @@
         ],
         "limitations": [
           "deterministic fixture bytes only; no real media model inference or codec",
-          "no live provider, storage or paid billing integration",
-          "test suite not executed"
+          "no live provider, storage or paid billing integration"
         ],
         "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
         "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
         "ci_run_id": 48512789736,
-        "ci_status": "NOT_CONFIRMED_GITHUB_ACTIONS_PRE_STEPS_FAILURE",
+        "ci_status": "UNCONFIRMED_GITHUB_ACTIONS_FAILED_BEFORE_STEPS",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
@@ -1116,7 +1116,9 @@
           "failures": 0,
           "errors": 0,
           "status": "PASS"
-        }
+        },
+        "local_execution": "EXACT_GITHUB_BLOB_BYTES_IN_ISOLATED_PYTHON_TEST_ROOT",
+        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST"
       }
     },
     {
@@ -1155,13 +1157,12 @@
         "limitations": [
           "deterministic PDF is a fixture, not actual Typst output",
           "fake executable tests adapter boundary only; real Typst binary not run",
-          "no tagged/accessibility PDF or external publication",
-          "test suite not executed"
+          "no tagged/accessibility PDF or external publication"
         ],
         "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
         "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
         "ci_run_id": 48512789736,
-        "ci_status": "NOT_CONFIRMED_GITHUB_ACTIONS_PRE_STEPS_FAILURE",
+        "ci_status": "UNCONFIRMED_GITHUB_ACTIONS_FAILED_BEFORE_STEPS",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
@@ -1176,7 +1177,9 @@
           "failures": 0,
           "errors": 0,
           "status": "PASS"
-        }
+        },
+        "local_execution": "EXACT_GITHUB_BLOB_BYTES_IN_ISOLATED_PYTHON_TEST_ROOT",
+        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST"
       }
     },
     {
@@ -1200,7 +1203,11 @@
           "c74ac3e0b180f7e12809cf3283098eb0749bc6ed",
           "b884f5ee06558ed2432edd161ee8fd297cff523e",
           "9b1200c82eee96a4f939a79cffc4ac36aeabc942",
-          "4257724213c34f4070ec0323f304b6b1a5c32405"
+          "4257724213c34f4070ec0323f304b6b1a5c32405",
+          "d49f4508fab7f6104e475255d01ef5eef3119bd5",
+          "36044e82370d0d1db8b668da4e4575b5408e9773",
+          "3ff6d4e88648d7a7e70d7337abc9bb0588add06e",
+          "3af514b32bad168526ccec15aa0e4f93b9588579"
         ],
         "authored_test_methods": 13,
         "test_command": "python3 -m unittest scripts.tests.test_omnisec_sim -v",
@@ -1212,13 +1219,12 @@
         ],
         "limitations": [
           "no live target, exploit, shell, eBPF or Firecracker execution",
-          "no external certification or proof of vulnerability absence",
-          "test suite not executed"
+          "no external certification or proof of vulnerability absence"
         ],
         "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
         "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
         "ci_run_id": 48512789736,
-        "ci_status": "NOT_CONFIRMED_GITHUB_ACTIONS_PRE_STEPS_FAILURE",
+        "ci_status": "UNCONFIRMED_GITHUB_ACTIONS_FAILED_BEFORE_STEPS",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
@@ -1233,7 +1239,9 @@
           "failures": 0,
           "errors": 0,
           "status": "PASS"
-        }
+        },
+        "local_execution": "EXACT_GITHUB_BLOB_BYTES_IN_ISOLATED_PYTHON_TEST_ROOT",
+        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST"
       }
     },
     {
@@ -1256,7 +1264,9 @@
           "ca8ecbe669e4520a0b517714186a58e96d2e30db",
           "b6c9b54d07c329f959dc130d1b4d82d91bf983d1",
           "56b3487edad73326e40b4626dda32f7ef66ce8c2",
-          "a0d29575bf296c28460ff6eccd0f65d77c2db4d4"
+          "a0d29575bf296c28460ff6eccd0f65d77c2db4d4",
+          "a91f8eccf00f044b1aa54923ed46822bc591aa5b",
+          "23ca02e96df5fdb63ab4ad757d7728e2ea74e516"
         ],
         "authored_test_methods": 9,
         "test_command": "python3 -m unittest scripts.tests.test_omnigov_sim -v",
@@ -1270,13 +1280,12 @@
         "limitations": [
           "HMAC is a simulation signer, no production key custody",
           "no actual FIPS 203/204 operation, hybrid TLS handshake or ZKP",
-          "journal simulation is in-process; Rust governance journal was reviewed but not executed",
-          "test suite not executed"
+          "journal simulation is in-process; Rust governance journal was reviewed but not executed"
         ],
         "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
         "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
         "ci_run_id": 48512789736,
-        "ci_status": "NOT_CONFIRMED_GITHUB_ACTIONS_PRE_STEPS_FAILURE",
+        "ci_status": "UNCONFIRMED_GITHUB_ACTIONS_FAILED_BEFORE_STEPS",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
@@ -1291,7 +1300,9 @@
           "failures": 0,
           "errors": 0,
           "status": "PASS"
-        }
+        },
+        "local_execution": "EXACT_GITHUB_BLOB_BYTES_IN_ISOLATED_PYTHON_TEST_ROOT",
+        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST"
       }
     },
     {
@@ -1324,7 +1335,8 @@
           "1c0e600b623332a655fc8c0c22d3b37f7c6824d7",
           "f0b71f92f8c6cea5a1493a0637b13b248bd56da2",
           "4ac4e74d5245f5b9e13fb9504892e3f6407901e8",
-          "084169c1317b9425d4356fab7bcb8d3d655c99d1"
+          "084169c1317b9425d4356fab7bcb8d3d655c99d1",
+          "797121387fbaacc670514117ed2cdbf58bceb0f2"
         ],
         "authored_test_methods": 14,
         "test_command": "python3 -m unittest scripts.tests.test_omnifin_sim -v",
@@ -1338,13 +1350,12 @@
         "limitations": [
           "Python integration store is in-memory simulation; Rust SQLite WAL ledger remains durable reservation primitive",
           "no real purchase, payment, Lightning settlement or external provider invoice API",
-          "Rust finops_ledger tests were not run",
-          "test suite not executed"
+          "Rust finops_ledger tests were not run"
         ],
         "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
         "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
         "ci_run_id": 48512789736,
-        "ci_status": "NOT_CONFIRMED_GITHUB_ACTIONS_PRE_STEPS_FAILURE",
+        "ci_status": "UNCONFIRMED_GITHUB_ACTIONS_FAILED_BEFORE_STEPS",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
@@ -1359,7 +1370,9 @@
           "failures": 0,
           "errors": 0,
           "status": "PASS"
-        }
+        },
+        "local_execution": "EXACT_GITHUB_BLOB_BYTES_IN_ISOLATED_PYTHON_TEST_ROOT",
+        "git_clone_status": "UNAVAILABLE_DNS_GITHUB_HOST"
       }
     },
     {
