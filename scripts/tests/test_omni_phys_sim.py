@@ -117,6 +117,15 @@ class OmniPhysSimulationTests(unittest.TestCase):
         self.assertEqual(self.evaluate(command=stale).reason,
                          DenyReason.EXPIRED_CAPABILITY.value)
 
+    def test_malformed_safety_and_capability_inputs_fail_closed(self):
+        malformed_safety = replace(self.safety, online="false")
+        self.assertEqual(self.evaluate(safety=malformed_safety).reason,
+                         DenyReason.INVALID_INPUT.value)
+        malformed_capability = replace(self.cap, actions=None)
+        malformed_command = replace(self.command, capability=malformed_capability)
+        self.assertEqual(self.evaluate(command=malformed_command).reason,
+                         DenyReason.INVALID_CAPABILITY.value)
+
     def test_invalid_clock_and_unbounded_capability_denied(self):
         self.assertEqual(self.evaluate(now=0).reason, DenyReason.INVALID_INPUT.value)
         with self.assertRaises(ValueError):
