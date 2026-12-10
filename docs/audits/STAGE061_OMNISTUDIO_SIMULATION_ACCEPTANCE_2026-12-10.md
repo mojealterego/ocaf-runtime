@@ -24,4 +24,6 @@ Source basis: PDF23 semantic review, pages 15–17.
 No real image/audio/video model inference, codecs, storage, paid provider, external billing or live rights-holder verification is connected. Output bytes are deterministic fixtures. No production render is claimed.
 
 ## Status
-**IMPLEMENTATION CHECKPOINT — NOT ACCEPTED.** The simulation contract and tests are committed; PASS requires executing the listed test command on the SHA-pinned `main` checkout. `deployment_type=simulation_only`, `production_approved=false`, external media generation disabled.
+
+<badge>PRODUCTION_ACCEPTED_SIMULATION</badge>
+The 10/10 test suite passed on exact GitHub `main` source and test blobs; both blob SHA-1 values are recorded above. The accepted scope is the deterministic, rights-aware media DAG and provider fixture contract only. Actual model inference, codec pipelines, storage, paid-provider billing and live rights verification remain unimplemented. `deployment_type=simulation_only`, `production_approved=false`, no external media generation or release.
