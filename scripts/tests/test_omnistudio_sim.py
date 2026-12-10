@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from scripts.omnistudio_sim import (
     DeterministicMediaProvider, MediaOrchestrator, MediaTask, RightsGrant,
-    StudioError, SyncTrack, validate_graph, validate_sync,
+    StudioError, StudioRoleContract, SyncTrack, validate_graph, validate_sync, validate_studio_role,
 )
 
 
@@ -17,6 +17,18 @@ def rights(tenant="tenant-a", media_types=("image", "audio", "video"),
            operations=("generate",), expiry=9999999999):
     return RightsGrant(tenant, "rights-owner", "CC-BY-4.0", "consent-001",
                        media_types, operations, expiry, hashlib.sha256(b"licensed-source").hexdigest())
+
+
+class StudioRoleTests(unittest.TestCase):
+    def test_rezyser_wizualny_has_only_declared_capabilities(self):
+        valid = StudioRoleContract(
+            "Rezyser_Wizualny", ("plan_media_dag", "generate_media", "align_tracks", "enforce_rights")
+        )
+        validate_studio_role(valid)
+        with self.assertRaises(StudioError):
+            validate_studio_role(StudioRoleContract("Rezyser_Wizualny", ("execute_shell",)))
+        with self.assertRaises(StudioError):
+            validate_studio_role(StudioRoleContract("unknown", ()))
 
 
 class GraphValidationTests(unittest.TestCase):
