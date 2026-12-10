@@ -97,8 +97,8 @@ def validate_graph(tasks: tuple[MediaTask, ...]) -> tuple[MediaTask, ...]:
         _digest(task.prompt_digest, "prompt_digest")
         if task.media_type not in _MEDIA_TYPES:
             raise StudioError("unsupported media type")
-        if isinstance(task.cost_units, bool) or not isinstance(task.cost_units, int) or task.cost_units < 0:
-            raise StudioError("task cost must be a non-negative integer")
+        if isinstance(task.cost_units, bool) or not isinstance(task.cost_units, int) or not 0 <= task.cost_units <= 2**63 - 1:
+            raise StudioError("task cost must fit signed 64-bit non-negative units")
         if isinstance(task.max_retries, bool) or not isinstance(task.max_retries, int) or not 0 <= task.max_retries <= 5:
             raise StudioError("retry count outside 0..5")
         if not isinstance(task.dependencies, tuple) or len(set(task.dependencies)) != len(task.dependencies):
@@ -148,11 +148,17 @@ def validate_rights(grant: RightsGrant, tenant_id: str, media_type: str,
         raise StudioError("license or explicit consent reference missing")
     if isinstance(now_unix, bool) or not isinstance(now_unix, int) or now_unix <= 0:
         raise StudioError("trusted clock value is invalid")
+    if isinstance(grant.valid_until_unix, bool) or not isinstance(grant.valid_until_unix, int):
+        raise StudioError("rights grant expiry must be an integer timestamp")
     if grant.valid_until_unix <= now_unix:
         raise StudioError("rights grant expired")
-    if not grant.media_types or not set(grant.media_types).issubset(_MEDIA_TYPES):
+    if (not isinstance(grant.media_types, tuple) or not grant.media_types
+            or not all(isinstance(item, str) for item in grant.media_types)
+            or not set(grant.media_types).issubset(_MEDIA_TYPES)):
         raise StudioError("invalid rights media type set")
-    if not grant.operations or not set(grant.operations).issubset(_ALLOWED_OPERATIONS):
+    if (not isinstance(grant.operations, tuple) or not grant.operations
+            or not all(isinstance(item, str) for item in grant.operations)
+            or not set(grant.operations).issubset(_ALLOWED_OPERATIONS)):
         raise StudioError("invalid rights operation set")
 
 
@@ -247,6 +253,8 @@ class MediaOrchestrator:
         if isinstance(budget_units, bool) or not isinstance(budget_units, int) or budget_units < 0:
             raise StudioError("budget must be a non-negative integer")
         total_cost = sum(task.cost_units for task in ordered)
+        if total_cost > 2**63 - 1:
+            raise StudioError("total media workflow cost exceeds signed 64-bit range")
         if total_cost > budget_units:
             raise StudioError("media workflow exceeds tenant budget")
         grants = {grant.license_id: grant for grant in rights if isinstance(grant, RightsGrant)}
@@ -287,6 +295,8 @@ class MediaOrchestrator:
                         break
                     except TimeoutError:
                         last_error = "provider transient timeout"
+                    except Exception as exc:
+                        raise StudioError("provider adapter failed: " + type(exc).__name__) from exc
                 else:
                     raise StudioError(last_error)
                 if (not isinstance(artifact, MediaArtifact) or not isinstance(artifact.content, bytes)
