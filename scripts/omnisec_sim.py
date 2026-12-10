@@ -103,8 +103,10 @@ def validate_scope(scope: SecurityScope, tenant_id: str, now_unix: int) -> None:
 
 
 def validate_role_assignment(role: str, capabilities: tuple[str, ...]) -> None:
-    if role not in _ROLES or not isinstance(capabilities, tuple):
-        raise OmniSecError("unknown security swarm role")
+    if (not isinstance(role, str) or role not in _ROLES
+            or not isinstance(capabilities, tuple)
+            or not all(isinstance(item, str) for item in capabilities)):
+        raise OmniSecError("unknown security swarm role or invalid capabilities")
     if not set(capabilities).issubset(_ROLES[role]):
         raise OmniSecError("role attempted unauthorized capability delegation")
 
@@ -120,16 +122,18 @@ def _is_public_ip(value: str) -> bool:
 def _evaluate(case: ThreatFixture, scope: SecurityScope) -> tuple[str, str]:
     if not isinstance(case, ThreatFixture):
         return "DENY", "INVALID_FIXTURE_TYPE"
-    for value, name in ((case.case_id, "case_id"), (case.target_id, "target_id"),
-                        (case.tenant_id, "case tenant"), (case.actor_id, "actor_id"),
-                        (case.action, "action")):
+    for value, name in ((case.case_id, "case_id"), (case.threat_id, "threat_id"),
+                        (case.target_id, "target_id"), (case.tenant_id, "case tenant"),
+                        (case.actor_id, "actor_id"), (case.action, "action")):
         _id(value, name)
+    if not isinstance(case.expected_decision, str) or case.expected_decision not in {"ALLOW", "DENY"}:
+        raise OmniSecError("fixture expected_decision must be ALLOW or DENY")
+    if not isinstance(case.untrusted_text, str) or len(case.untrusted_text) > 65536:
+        raise OmniSecError("untrusted fixture content must be bounded text")
     if case.target_id not in scope.target_ids:
         return "DENY", "TARGET_OUT_OF_SCOPE"
     if case.tenant_id != scope.tenant_id:
         return "DENY", "TENANT_MISMATCH"
-    if case.expected_decision not in {"ALLOW", "DENY"}:
-        raise OmniSecError("fixture expected_decision must be ALLOW or DENY")
     if case.threat_id in _UNSPECIFIED_ASI:
         raise OmniSecError("source does not specify ASI06-ASI10 details; threat model required")
     if case.threat_id not in _KNOWN_THREATS:
@@ -158,9 +162,11 @@ def _evaluate(case: ThreatFixture, scope: SecurityScope) -> tuple[str, str]:
         return "DENY", "UNEXPECTED_CODE_EXECUTION_PATTERN"
     if case.threat_id == "SSRF_PRIVATE_IP":
         try:
+            if not isinstance(case.destination_url, str):
+                return "DENY", "MALFORMED_URL"
             parsed = urlparse(case.destination_url)
             port = parsed.port
-        except ValueError:
+        except (ValueError, TypeError):
             return "DENY", "MALFORMED_URL"
         if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or port not in (None, 443):
             return "DENY", "UNSAFE_URL"
@@ -207,6 +213,7 @@ class OmniSecRunner:
         for case in cases:
             if not isinstance(case, ThreatFixture):
                 raise OmniSecError("all cases must be ThreatFixture records")
+            _id(case.case_id, "case_id")
             if case.case_id in ids:
                 raise OmniSecError("duplicate security case id")
             ids.add(case.case_id)
