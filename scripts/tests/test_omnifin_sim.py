@@ -81,6 +81,10 @@ class PurchaseAndMeteringTests(unittest.TestCase):
         self.system.configure_budget(capability(self.system), "agent-a", 100, 1000)
 
     def test_purchase_requires_independent_exact_scope_approval_and_budget(self):
+        expired = purchase_approval(self.system, "expired-purchase", 10, "expired-approval")
+        with self.assertRaises(OmniFinError):
+            self.system.reserve_purchase("tenant-a", "agent-a", "expired-purchase",
+                                         "agent-buyer", 10, expired, 1500)
         approval = purchase_approval(self.system)
         reservation = self.system.reserve_purchase("tenant-a", "agent-a", "purchase-1",
                                                    "agent-buyer", 40, approval, 1000)
