@@ -1066,7 +1066,7 @@
       "acceptance": "Model/provider adapters, asset provenance, rights, spending quotas",
       "negative": "Ograniczenia testów i negatywne przypadki zgodnie z dokumentacją źródłową.",
       "dependencies": [],
-      "status": "PLANNED_OR_UNVERIFIED",
+      "status": "PRODUCTION_ACCEPTED_SIMULATION",
       "historical_status": "P2",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
       "source_class": "MATRIX_ORIGINAL",
@@ -1098,14 +1098,25 @@
           "no live provider, storage or paid billing integration",
           "test suite not executed"
         ],
-        "implementation_status": "IMPLEMENTED_CHECKPOINT_TEST_EXECUTION_PENDING",
-        "test_status": "NOT_RUN",
+        "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
+        "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
         "ci_run_id": 48512789736,
-        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "ci_status": "NOT_CONFIRMED_GITHUB_ACTIONS_PRE_STEPS_FAILURE",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
-        "release_admission": "DENY_EXTERNAL_RELEASE"
+        "release_admission": "DENY_EXTERNAL_RELEASE",
+        "test_count": 10,
+        "source_blob_sha1": "4f2fdbcb890f3a6779a73428000b8491585aab79",
+        "test_blob_sha1": "cec5c0b711bf4f1ad9c7e1e58411736bbf8a2626",
+        "verification": "Git blob SHA-1 recomputed locally for exact GitHub main source and test files before execution",
+        "combined_suite_result": {
+          "stages": "0.61-0.65",
+          "tests": 53,
+          "failures": 0,
+          "errors": 0,
+          "status": "PASS"
+        }
       }
     },
     {
@@ -1115,7 +1126,7 @@
       "acceptance": "Reproducible PDFs and citations; source-map tests",
       "negative": "Ograniczenia testów i negatywne przypadki zgodnie z dokumentacją źródłową.",
       "dependencies": [],
-      "status": "PLANNED_OR_UNVERIFIED",
+      "status": "PRODUCTION_ACCEPTED_SIMULATION",
       "historical_status": "P2",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
       "source_class": "MATRIX_ORIGINAL",
@@ -1147,14 +1158,25 @@
           "no tagged/accessibility PDF or external publication",
           "test suite not executed"
         ],
-        "implementation_status": "IMPLEMENTED_CHECKPOINT_TEST_EXECUTION_PENDING",
-        "test_status": "NOT_RUN",
+        "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
+        "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
         "ci_run_id": 48512789736,
-        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "ci_status": "NOT_CONFIRMED_GITHUB_ACTIONS_PRE_STEPS_FAILURE",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
-        "release_admission": "DENY_EXTERNAL_RELEASE"
+        "release_admission": "DENY_EXTERNAL_RELEASE",
+        "test_count": 7,
+        "source_blob_sha1": "e2d7a54d978a5ae9df5fc0a1b7b7292ed9cad5d1",
+        "test_blob_sha1": "494f5a9bc1e8bc57865d57fbed9c31d5315d7656",
+        "verification": "Git blob SHA-1 recomputed locally for exact GitHub main source and test files before execution",
+        "combined_suite_result": {
+          "stages": "0.61-0.65",
+          "tests": 53,
+          "failures": 0,
+          "errors": 0,
+          "status": "PASS"
+        }
       }
     },
     {
@@ -1164,7 +1186,7 @@
       "acceptance": "Authorization checks, non-destructive default, explicit approval Independent negative test receipts and explicit deny decisions. Per-threat adversarial tests and audit traces; signed manifest/schema pinning, explicit human approval for side-effectful tools, fail-closed privilege boundaries. PDF11: testy E2E, negatywne, dowód wykonania, benchmarki bez symulacji. PDF12: verified integration, negative tests, reproducible measurements and commit SHA; no PASS from source claims. PDF13: real tests, negative cases and evidence SHA required. PDF14: E2E and negative tests, commit SHA. PDF15: negative security, integration and reproducible evidence tests; demo is not implementation proof. PDF21: actual integration tests, negative security tests, reproducible SHA-bound evidence; example code is a stub. PDF22: real authorized end-to-end tests, negative security tests and reproducible SHA-pinned evidence; stub examples do not count.",
       "negative": "Ograniczenia testów i negatywne przypadki zgodnie z dokumentacją źródłową.",
       "dependencies": [],
-      "status": "PLANNED_OR_UNVERIFIED",
+      "status": "PRODUCTION_ACCEPTED_SIMULATION",
       "historical_status": "P1",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
       "source_class": "MATRIX_ORIGINAL",
@@ -1193,14 +1215,25 @@
           "no external certification or proof of vulnerability absence",
           "test suite not executed"
         ],
-        "implementation_status": "IMPLEMENTED_CHECKPOINT_TEST_EXECUTION_PENDING",
-        "test_status": "NOT_RUN",
+        "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
+        "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
         "ci_run_id": 48512789736,
-        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "ci_status": "NOT_CONFIRMED_GITHUB_ACTIONS_PRE_STEPS_FAILURE",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
-        "release_admission": "DENY_EXTERNAL_RELEASE"
+        "release_admission": "DENY_EXTERNAL_RELEASE",
+        "test_count": 13,
+        "source_blob_sha1": "4df01d7fba79c2c1e63d1d71c30412eaf7c03019",
+        "test_blob_sha1": "5649f3e20b741068a738bebd58dcc1f10ea77569",
+        "verification": "Git blob SHA-1 recomputed locally for exact GitHub main source and test files before execution",
+        "combined_suite_result": {
+          "stages": "0.61-0.65",
+          "tests": 53,
+          "failures": 0,
+          "errors": 0,
+          "status": "PASS"
+        }
       }
     },
     {
@@ -1210,7 +1243,7 @@
       "acceptance": "Tamper-evident approvals, manual override constraints PDF12: verified integration, negative tests, reproducible measurements and commit SHA; no PASS from source claims. PDF13: real tests, negative cases and evidence SHA required. PDF14: E2E and negative tests, commit SHA. PDF15: negative security, integration and reproducible evidence tests; demo is not implementation proof.",
       "negative": "Ograniczenia testów i negatywne przypadki zgodnie z dokumentacją źródłową.",
       "dependencies": [],
-      "status": "PLANNED_OR_UNVERIFIED",
+      "status": "PRODUCTION_ACCEPTED_SIMULATION",
       "historical_status": "P1",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
       "source_class": "MATRIX_ORIGINAL",
@@ -1240,14 +1273,25 @@
           "journal simulation is in-process; Rust governance journal was reviewed but not executed",
           "test suite not executed"
         ],
-        "implementation_status": "IMPLEMENTED_CHECKPOINT_TEST_EXECUTION_PENDING",
-        "test_status": "NOT_RUN",
+        "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
+        "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
         "ci_run_id": 48512789736,
-        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "ci_status": "NOT_CONFIRMED_GITHUB_ACTIONS_PRE_STEPS_FAILURE",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
-        "release_admission": "DENY_EXTERNAL_RELEASE"
+        "release_admission": "DENY_EXTERNAL_RELEASE",
+        "test_count": 9,
+        "source_blob_sha1": "25646524e6642616cc21f340bd5504a67a250d9a",
+        "test_blob_sha1": "54c875aceef6e362f1a07029982c4dbcd527f90f",
+        "verification": "Git blob SHA-1 recomputed locally for exact GitHub main source and test files before execution",
+        "combined_suite_result": {
+          "stages": "0.61-0.65",
+          "tests": 53,
+          "failures": 0,
+          "errors": 0,
+          "status": "PASS"
+        }
       }
     },
     {
@@ -1257,7 +1301,7 @@
       "acceptance": "Per-agent quotas and denied over-budget purchases",
       "negative": "Ograniczenia testów i negatywne przypadki zgodnie z dokumentacją źródłową.",
       "dependencies": [],
-      "status": "PLANNED_OR_UNVERIFIED",
+      "status": "PRODUCTION_ACCEPTED_SIMULATION",
       "historical_status": "P1",
       "source": "docs/ROADMAP_FULL_ECOSYSTEM_2026.md",
       "source_class": "MATRIX_ORIGINAL",
@@ -1297,14 +1341,25 @@
           "Rust finops_ledger tests were not run",
           "test suite not executed"
         ],
-        "implementation_status": "IMPLEMENTED_CHECKPOINT_TEST_EXECUTION_PENDING",
-        "test_status": "NOT_RUN",
+        "implementation_status": "SIMULATION_ACCEPTED_EXACT_SOURCE_TESTS_PASS",
+        "test_status": "LOCAL_EXACT_GITHUB_BLOB_PASS",
         "ci_run_id": 48512789736,
-        "ci_status": "FAILED_BEFORE_STEPS_NO_LOGS",
+        "ci_status": "NOT_CONFIRMED_GITHUB_ACTIONS_PRE_STEPS_FAILURE",
         "local_checkout_status": "UNAVAILABLE_DNS_RESOLUTION_FAILED",
         "branch": "main",
         "production_approved": false,
-        "release_admission": "DENY_EXTERNAL_RELEASE"
+        "release_admission": "DENY_EXTERNAL_RELEASE",
+        "test_count": 14,
+        "source_blob_sha1": "f02fb54e91d1a7d4c4232d0329e0a205fd5cd3db",
+        "test_blob_sha1": "ade3f6feecd889afc169b7bbe500e467507f538a",
+        "verification": "Git blob SHA-1 recomputed locally for exact GitHub main source and test files before execution",
+        "combined_suite_result": {
+          "stages": "0.61-0.65",
+          "tests": 53,
+          "failures": 0,
+          "errors": 0,
+          "status": "PASS"
+        }
       }
     },
     {
