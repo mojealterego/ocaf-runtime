@@ -26,13 +26,17 @@ Added `scripts/tests/test_omni_phys_sim.py`: 15 deterministic tests covering all
 
 Command: `python3 -m unittest scripts.tests.test_omni_phys_sim -v`
 
-Result: **15/15 PASS**, 0 failures, 0 errors, runtime approximately 0.003 seconds on the local Python runner.
+Result: **16/16 PASS**, 0 failures, 0 errors, runtime approximately 0.003 seconds on the local Python runner.
 
 The committed GitHub blob IDs are:
-- `scripts/omni_phys_sim.py`: `597e523a8bc2000ad0c91963c2e35c6b1bcf0d24`
-- `scripts/tests/test_omni_phys_sim.py`: `99d46cf2ca0f986202a9e85db1a9efd890cfcd49`
+- `scripts/omni_phys_sim.py`: `d4ce6d78b723214403b0ca4f80959b09412663e8`
+- `scripts/tests/test_omni_phys_sim.py`: `a9177a6eed4fd7c6499c0e29aad265d3caeb8e77`
 
-The 15 tests were executed locally against the independently materialized reference implementation before the GitHub write; the test file itself is byte-identical to the committed test blob. A byte-for-byte re-fetch-and-rerun of the committed module blob and a green hosted Actions run are still pending. This is not a GitHub Actions PASS.
+The 16 tests were executed locally against the independently materialized reference implementation before the GitHub write; the test file itself is byte-identical to the committed test blob. A byte-for-byte re-fetch-and-rerun of the committed module blob and a green hosted Actions run are still pending. This is not a GitHub Actions PASS.
+
+## CI status
+
+The GitHub Actions runs triggered by the documentation and implementation commits are completing with `failure` in the workflow API. The associated job endpoint currently returns no step records and the job-log endpoint returns `BlobNotFound`; therefore no failing command can be attributed to this change, and no hosted Rust/Python CI PASS is claimed. Rust toolchain is unavailable in this execution environment.
 
 ## Explicit non-claims and remaining work
 
