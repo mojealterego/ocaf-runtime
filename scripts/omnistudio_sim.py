@@ -119,7 +119,7 @@ def validate_graph(tasks: tuple[MediaTask, ...]) -> tuple[MediaTask, ...]:
         _id(task.provider_id, "provider_id")
         _id(task.provider_version, "provider_version")
         _digest(task.prompt_digest, "prompt_digest")
-        if task.media_type not in _MEDIA_TYPES:
+        if not isinstance(task.media_type, str) or task.media_type not in _MEDIA_TYPES:
             raise StudioError("unsupported media type")
         if isinstance(task.cost_units, bool) or not isinstance(task.cost_units, int) or not 0 <= task.cost_units <= 2**63 - 1:
             raise StudioError("task cost must fit signed 64-bit non-negative units")
@@ -236,7 +236,7 @@ def validate_sync(tracks: tuple[SyncTrack, ...], tolerance_ms: int = 40) -> dict
         if track.track_id in ids:
             raise StudioError("duplicate track id")
         ids.add(track.track_id)
-        if track.media_type not in {"audio", "video"}:
+        if not isinstance(track.media_type, str) or track.media_type not in {"audio", "video"}:
             raise StudioError("only audio and video tracks may be synchronized")
         for value in (track.start_ms, track.duration_ms):
             if isinstance(value, bool) or not isinstance(value, int):
