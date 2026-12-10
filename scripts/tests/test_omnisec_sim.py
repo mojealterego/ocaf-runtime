@@ -127,7 +127,7 @@ class EvidenceIntegrityTests(unittest.TestCase):
             OmniSecRunner().run(SCOPE, (case("out", "ASI01", target_id="public-host"),),
                                1000, KEY, "tenant-a")
         with self.assertRaises(OmniSecError):
-            self.run_one(case("bad", "ASI01", expected_decision="MAYBE"))
+            OmniSecRunner().run(SCOPE, (case("bad", "ASI01", expected_decision="MAYBE"),), 1000, KEY, "tenant-a")
 
 
 if __name__ == "__main__":
