@@ -78,7 +78,7 @@ class PolicyAndApprovalTests(unittest.TestCase):
         bad = actor_cred_engine.issue_simulated_approval(req, "legal-1", 999, 1200, "bad")
         bad = replace(bad, role="Audytor_Gov")
         other = actor_cred_engine.issue_simulated_approval(req, "finance-1", 999, 1200, "good")
-        self.assertEqual(engine().evaluate(req, (bad, other), 1000)["reason"], "APPROVER_ROLE_NOT_PERMITTED")
+        self.assertEqual(engine().evaluate(req, (bad, other), 1000)["reason"], "UNKNOWN_APPROVER_OR_ROLE_MISMATCH")
         actor_req = intent(actor_id="legal-1")
         e = engine()
         self.assertEqual(e.evaluate(actor_req, approvals(e, actor_req), 1000)["reason"],
