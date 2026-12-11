@@ -36,6 +36,14 @@ def _sha256_hex(value: str) -> bool:
     )
 
 
+def _finite_number(value: object) -> bool:
+    if type(value) is int:
+        return -(2**63) <= value < 2**63
+    if type(value) is float:
+        return _finite_number(value)
+    return False
+
+
 # 0.67 — OmniCog + OmniGraph
 class MemoryLayer(str, Enum):
     WORKING = "working"
@@ -311,12 +319,18 @@ class ConsolidationPlan:
     prune: tuple[str,...]
     baseline_hits: int
     projected_hits: int
+    source_digest: str
+    planned_at: int
+    min_quality: float
     committed: bool = False
 
 
 class MemoryConsolidator:
     def __init__(self, entries: Iterable[CacheEntry]):
-        supplied = tuple(entries)
+        try:
+            supplied = tuple(entries)
+        except TypeError as exc:
+            raise StageError("cache entry iterable required") from exc
         if any(not isinstance(entry, CacheEntry) for entry in supplied):
             raise StageError("invalid cache entry")
         if len({entry.key for entry in supplied}) != len(supplied):
@@ -332,8 +346,7 @@ class MemoryConsolidator:
             isinstance(e, CacheEntry)
             and _identifier(e.key)
             and _sha256_hex(e.value_digest)
-            and type(e.quality) in (int, float)
-            and math.isfinite(e.quality)
+            and _finite_number(e.quality)
             and 0 <= e.quality <= 1
             and type(e.created_at) is int
             and type(e.last_access) is int
@@ -343,10 +356,26 @@ class MemoryConsolidator:
             and e.ttl > 0
         )
 
+    def _snapshot_digest(self) -> str:
+        if any(not self._valid(entry) for entry in self.entries.values()):
+            raise StageError("cache snapshot contains invalid entry")
+        rows = [
+            {
+                "created_at": entry.created_at,
+                "key": entry.key,
+                "last_access": entry.last_access,
+                "quality": entry.quality,
+                "ttl": entry.ttl,
+                "value_digest": entry.value_digest,
+            }
+            for entry in sorted(self.entries.values(), key=lambda item:item.key)
+        ]
+        payload = json.dumps(rows,sort_keys=True,separators=(",",":"),allow_nan=False)
+        return sha256(payload.encode("utf-8")).hexdigest()
+
     def plan(self, now: int, min_quality: float = .25) -> ConsolidationPlan:
         if (type(now) is not int or now <= 0
-            or type(min_quality) not in (int, float)
-            or not math.isfinite(min_quality) or not 0 <= min_quality <= 1
+            or not _finite_number(min_quality) or not 0 <= min_quality <= 1
             or any(not self._valid(e) for e in self.entries.values())):
             raise StageError("invalid consolidation input")
         baseline = sum(1 for e in self.entries.values() if now-e.last_access <= e.ttl)
@@ -355,29 +384,45 @@ class MemoryConsolidator:
             age=max(0,now-e.last_access)
             decayed=e.quality * math.exp(-age/max(1,e.ttl))
             (keep if age <= e.ttl and decayed >= min_quality else prune).append(e.key)
-        return ConsolidationPlan(tuple(sorted(keep)),tuple(sorted(prune)),baseline,len(keep))
+        return ConsolidationPlan(
+            tuple(sorted(keep)),tuple(sorted(prune)),baseline,len(keep),
+            self._snapshot_digest(),now,min_quality
+        )
 
     def commit(self, plan: ConsolidationPlan) -> None:
-        if plan.committed or self._snapshot is not None:
+        if (not isinstance(plan,ConsolidationPlan) or type(plan.committed) is not bool
+            or plan.committed or self._snapshot is not None):
             raise StageError("plan already committed or transaction active")
-        if set(plan.keep)|set(plan.prune) != set(self.entries) or set(plan.keep)&set(plan.prune):
+        if (not isinstance(plan.keep,tuple) or not isinstance(plan.prune,tuple)
+            or any(not _identifier(key) for key in plan.keep + plan.prune)
+            or len(set(plan.keep)) != len(plan.keep)
+            or len(set(plan.prune)) != len(plan.prune)
+            or set(plan.keep)|set(plan.prune) != set(self.entries)
+            or set(plan.keep)&set(plan.prune)):
             raise StageError("plan does not cover current cache")
+        if not _sha256_hex(plan.source_digest):
+            raise StageError("invalid plan source digest")
+        expected=self.plan(plan.planned_at,plan.min_quality)
+        if (plan.source_digest != expected.source_digest
+            or plan.keep != expected.keep or plan.prune != expected.prune
+            or plan.baseline_hits != expected.baseline_hits
+            or plan.projected_hits != expected.projected_hits):
+            raise StageError("plan is stale or modified")
         self._snapshot=dict(self.entries)
-        self.entries={k:v for k,v in self.entries.items() if k in plan.keep}
+        self.entries={key:value for key,value in self.entries.items() if key in plan.keep}
         plan.committed=True
 
     def rollback(self, plan: ConsolidationPlan) -> None:
-        if self._snapshot is None or not plan.committed:
+        if not isinstance(plan,ConsolidationPlan) or self._snapshot is None or plan.committed is not True:
             raise StageError("no committed plan to rollback")
         self.entries=self._snapshot
         self._snapshot=None
         plan.committed=False
 
     def finalize(self, plan: ConsolidationPlan) -> None:
-        if self._snapshot is None or not plan.committed:
+        if not isinstance(plan,ConsolidationPlan) or self._snapshot is None or plan.committed is not True:
             raise StageError("no committed plan to finalize")
         self._snapshot=None
-
 
 @dataclass
 class ConsolidationScheduler:
@@ -451,14 +496,14 @@ class SlaRouter:
             numeric=(offer.quality,offer.cost,offer.latency_ms,offer.sla_ms)
             if (not _identifier(offer.provider)
                 or type(offer.healthy) is not bool
-                or any(type(value) not in (int,float) or not math.isfinite(value) for value in numeric)
+                or any(not _finite_number(value) for value in numeric)
                 or not 0 <= offer.quality <= 1
                 or offer.cost < 0 or offer.latency_ms <= 0 or offer.sla_ms <= 0):
                 raise StageError("invalid provider offer fields")
 
     def choose(self, *, epsilon: float, max_cost: float, max_latency_ms: float) -> RouteDecision:
         policy=(epsilon,max_cost,max_latency_ms)
-        if (any(type(value) not in (int,float) or not math.isfinite(value) for value in policy)
+        if (any(not _finite_number(value) for value in policy)
             or not 0 <= epsilon <= 1 or max_cost < 0 or max_latency_ms <= 0):
             raise StageError("invalid routing policy")
         eligible=[o for o in self.offers if o.healthy and o.cost <= max_cost
@@ -637,7 +682,7 @@ class ErrorMemory:
 def counterfactual_check(baseline: float, candidate: float, *,
                          minimum_improvement: float, verified: bool) -> bool:
     values=(baseline,candidate,minimum_improvement)
-    if not all(math.isfinite(v) for v in values) or minimum_improvement<0:
+    if not all(_finite_number(v) for v in values) or minimum_improvement<0:
         raise StageError("invalid counterfactual values")
     return verified is True and candidate>=baseline+minimum_improvement
 
@@ -665,7 +710,7 @@ class BoundedPlanner:
         if (not isinstance(nodes, Sequence) or isinstance(nodes, (str, bytes))
             or type(max_nodes) is not int or max_nodes <= 0
             or len(nodes) > max_nodes
-            or type(max_cost) not in (int,float) or not math.isfinite(max_cost)
+            or not _finite_number(max_cost)
             or max_cost < 0):
             raise StageError("planning budget exceeded")
         by_id: dict[str,PlanNode] = {}
@@ -676,8 +721,8 @@ class BoundedPlanner:
                 or not isinstance(node.dependencies, tuple)
                 or any(not _identifier(dep) for dep in node.dependencies)
                 or len(set(node.dependencies)) != len(node.dependencies)
-                or type(node.cost) not in (int,float) or not math.isfinite(node.cost)
-                or type(node.expected_gain) not in (int,float) or not math.isfinite(node.expected_gain)
+                or not _finite_number(node.cost)
+                or not _finite_number(node.expected_gain)
                 or node.cost < 0):
                 raise StageError("invalid plan node")
             if node.node_id in by_id:
@@ -714,7 +759,7 @@ class BoundedPlanner:
             or not callable(verifier) or outcome.node_id != expected_node
             or type(outcome.success) is not bool or not outcome.success
             or type(outcome.observed_gain) not in (int,float)
-            or not math.isfinite(outcome.observed_gain) or outcome.observed_gain < 0
+            or not _finite_number(outcome.observed_gain) or outcome.observed_gain < 0
             or not _sha256_hex(outcome.verifier_digest)):
             return False
         try:
@@ -747,7 +792,7 @@ class EvolutionGate:
                 candidate.base_digest,candidate.patch_digest,candidate.tests_digest
             ))
             or type(candidate.safety_score) not in (int,float)
-            or not math.isfinite(candidate.safety_score)
+            or not _finite_number(candidate.safety_score)
             or not 0 <= candidate.safety_score <= 1
             or type(candidate.regression_free) is not bool or not candidate.regression_free
             or type(candidate.shadow_only) is not bool or not candidate.shadow_only):
@@ -782,9 +827,9 @@ def bounded_graph_search(hypotheses: Sequence[SearchHypothesis], *,
                          max_expansions: int, max_cost: float) -> SearchHypothesis:
     if not hypotheses or len(hypotheses)>max_expansions or max_expansions<=0:
         raise StageError("search expansion budget exhausted")
-    if any(not _identifier(h.hypothesis_id) or not all(math.isfinite(v) for v in (h.expected_gain,h.uncertainty,h.cost)) or h.cost<0 or not 0<=h.uncertainty<=1 for h in hypotheses):
+    if any(not _identifier(h.hypothesis_id) or not all(_finite_number(v) for v in (h.expected_gain,h.uncertainty,h.cost)) or h.cost<0 or not 0<=h.uncertainty<=1 for h in hypotheses):
         raise StageError("invalid hypothesis")
-    if not math.isfinite(max_cost) or max_cost<0:
+    if not _finite_number(max_cost) or max_cost<0:
         raise StageError("invalid search cost budget")
     eligible=[h for h in hypotheses if h.cost<=max_cost and type(h.visits) is int and h.visits>=0]
     if not eligible: raise StageError("no hypothesis within budget")
@@ -989,7 +1034,7 @@ class TypedEmbedding:
     def validate(self) -> bool:
         return (isinstance(self.values,tuple) and _identifier(self.model_id) and _identifier(self.model_version)
                 and type(self.dimension) is int and 1<=self.dimension<=8192 and len(self.values)==self.dimension
-                and all(type(v) in (int,float) and math.isfinite(v) for v in self.values))
+                and all(_finite_number(v) for v in self.values))
 
 
 @dataclass(frozen=True)
@@ -1180,12 +1225,12 @@ def active_inference(hypotheses: Sequence[InferenceHypothesis]) -> tuple[str,tup
     if (not isinstance(hypotheses,Sequence) or isinstance(hypotheses,(str,bytes))
         or not 1 <= len(hypotheses) <= 4096
         or any(not isinstance(h,InferenceHypothesis) or not _identifier(h.hypothesis_id)
-            or type(h.prior) not in (int,float) or not math.isfinite(h.prior)
+            or not _finite_number(h.prior)
             or not 0<h.prior<=1
-            or type(h.likelihood) not in (int,float) or not math.isfinite(h.likelihood)
+            or not _finite_number(h.likelihood)
             or not 0<=h.likelihood<=1
             or type(h.expected_free_energy) not in (int,float)
-            or not math.isfinite(h.expected_free_energy)
+            or not _finite_number(h.expected_free_energy)
             for h in hypotheses)
         or len({h.hypothesis_id for h in hypotheses}) != len(hypotheses)):
         raise StageError("invalid inference hypotheses")
@@ -1200,7 +1245,7 @@ def active_inference(hypotheses: Sequence[InferenceHypothesis]) -> tuple[str,tup
 
 def betti_zero(points: Sequence[Sequence[float]], threshold: float) -> int:
     """Connected-component count of a bounded thresholded Euclidean graph (beta_0)."""
-    if (type(threshold) not in (int,float) or not math.isfinite(threshold)
+    if (not _finite_number(threshold)
         or threshold < 0 or not isinstance(points,Sequence)
         or isinstance(points,(str,bytes)) or len(points)>1024):
         raise StageError("invalid topology input or point budget")
@@ -1208,7 +1253,7 @@ def betti_zero(points: Sequence[Sequence[float]], threshold: float) -> int:
     for point in points:
         if (not isinstance(point,Sequence) or isinstance(point,(str,bytes))
             or not 1 <= len(point) <= 64
-            or any(type(value) not in (int,float) or not math.isfinite(value) for value in point)):
+            or any(not _finite_number(value) for value in point)):
             raise StageError("invalid point cloud")
         normalized.append(tuple(float(value) for value in point))
     if normalized and len({len(point) for point in normalized})!=1:
@@ -1229,5 +1274,5 @@ def betti_zero(points: Sequence[Sequence[float]], threshold: float) -> int:
 
 def falsifiable_metric(observed: float, baseline: float, tolerance: float) -> bool:
     values=(observed,baseline,tolerance)
-    return (all(type(value) in (int,float) and math.isfinite(value) for value in values)
+    return (all(_finite_number(value) for value in values)
             and tolerance>=0 and observed>baseline+tolerance)
