@@ -1049,43 +1049,69 @@ class EqualityProofGraph:
     """Small independently checked equality graph; not a Lean/Z3 kernel."""
     ALLOWED_RULES=frozenset({"commutativity","identity","reflexivity"})
 
-    def __init__(self):
+    def __init__(self, *, max_nodes: int = 4096, max_steps: int = 8192):
+        if (type(max_nodes) is not int or not 1 <= max_nodes <= 65536
+            or type(max_steps) is not int or not 1 <= max_steps <= 131072):
+            raise StageError("invalid proof graph budget")
+        self.max_nodes=max_nodes
+        self.max_steps=max_steps
         self.parent: dict[str,str]={}
         self.steps: list[EqualityStep]=[]
+
+    @staticmethod
+    def _valid_expression(value: str) -> bool:
+        return (isinstance(value,str) and 0 < len(value) <= 256
+                and value.isascii() and all(
+                    character.isalnum() or character in "_+*/(). -" for character in value
+                ) and value.strip() == value)
 
     def _root(self,x: str) -> str:
         self.parent.setdefault(x,x)
         if self.parent[x]!=x: self.parent[x]=self._root(self.parent[x])
         return self.parent[x]
 
+    def _existing_root(self, value: str) -> str:
+        current=value
+        while current in self.parent and self.parent[current] != current:
+            current=self.parent[current]
+        return current
+
     @classmethod
     def _valid_step(cls, step: EqualityStep) -> bool:
-        if not step.left or not step.right or step.rule not in cls.ALLOWED_RULES:
+        if (not isinstance(step,EqualityStep)
+            or not cls._valid_expression(step.left)
+            or not cls._valid_expression(step.right)
+            or step.rule not in cls.ALLOWED_RULES):
             return False
         if step.rule == "reflexivity":
             return step.left == step.right
         if step.rule == "commutativity":
             parts=step.left.split("+")
-            return len(parts)==2 and step.right == parts[1] + "+" + parts[0]
+            return len(parts)==2 and all(part.strip() for part in parts) and step.right == parts[1] + "+" + parts[0]
         if step.rule == "identity":
-            return (step.left.endswith("+0") and step.right == step.left[:-2]
-                    or step.right.endswith("+0") and step.left == step.right[:-2])
+            return (step.left.endswith("+0") and bool(step.left[:-2]) and step.right == step.left[:-2]
+                    or step.right.endswith("+0") and bool(step.right[:-2]) and step.left == step.right[:-2])
         return False
 
     def add(self, step: EqualityStep) -> None:
         if not self._valid_step(step):
             raise StageError("untrusted or unsupported proof step")
+        new_nodes={step.left,step.right}-self.parent.keys()
+        if len(self.steps)>=self.max_steps or len(self.parent)+len(new_nodes)>self.max_nodes:
+            raise StageError("proof graph resource budget exceeded")
         a=self._root(step.left); b=self._root(step.right)
         if a!=b: self.parent[max(a,b)]=min(a,b)
         self.steps.append(step)
 
     def proves_equal(self,left: str,right: str) -> bool:
-        return bool(left and right and self._root(left)==self._root(right))
+        if not self._valid_expression(left) or not self._valid_expression(right):
+            return False
+        return self._existing_root(left)==self._existing_root(right)
 
     def verify_receipt(self, *, theorem: str, source_digest: str,
                        proof_digest: str, kernel: str, kernel_verified: bool) -> bool:
         return (_identifier(theorem) and _sha256_hex(source_digest) and _sha256_hex(proof_digest)
-                and kernel=="lean4" and kernel_verified is True)
+                and kernel=="lean4" and type(kernel_verified) is bool and kernel_verified is True)
 
 
 # 0.77 — OmniInference + OmniTDA
@@ -1098,9 +1124,17 @@ class InferenceHypothesis:
 
 
 def active_inference(hypotheses: Sequence[InferenceHypothesis]) -> tuple[str,tuple[tuple[str,float],...]]:
-    if not hypotheses or len({h.hypothesis_id for h in hypotheses}) != len(hypotheses) or any(not _identifier(h.hypothesis_id) or
-        not 0<h.prior<=1 or not 0<=h.likelihood<=1 or not math.isfinite(h.expected_free_energy)
-        for h in hypotheses):
+    if (not isinstance(hypotheses,Sequence) or isinstance(hypotheses,(str,bytes))
+        or not 1 <= len(hypotheses) <= 4096
+        or any(not isinstance(h,InferenceHypothesis) or not _identifier(h.hypothesis_id)
+            or type(h.prior) not in (int,float) or not math.isfinite(h.prior)
+            or not 0<h.prior<=1
+            or type(h.likelihood) not in (int,float) or not math.isfinite(h.likelihood)
+            or not 0<=h.likelihood<=1
+            or type(h.expected_free_energy) not in (int,float)
+            or not math.isfinite(h.expected_free_energy)
+            for h in hypotheses)
+        or len({h.hypothesis_id for h in hypotheses}) != len(hypotheses)):
         raise StageError("invalid inference hypotheses")
     weights=[h.prior*h.likelihood*math.exp(-max(-50,min(50,h.expected_free_energy))) for h in hypotheses]
     total=sum(weights)
@@ -1112,24 +1146,35 @@ def active_inference(hypotheses: Sequence[InferenceHypothesis]) -> tuple[str,tup
 
 
 def betti_zero(points: Sequence[Sequence[float]], threshold: float) -> int:
-    """Connected-component count of a thresholded Euclidean graph (beta_0)."""
-    if not 0<=threshold or not math.isfinite(threshold): raise StageError("invalid topology threshold")
-    if any(not p or any(not math.isfinite(v) for v in p) for p in points):
-        raise StageError("invalid point cloud")
-    if points and len({len(p) for p in points})!=1: raise StageError("dimension mismatch")
-    parent=list(range(len(points)))
-    def root(i):
-        while parent[i]!=i:
-            parent[i]=parent[parent[i]]; i=parent[i]
-        return i
-    for i in range(len(points)):
-        for j in range(i+1,len(points)):
-            distance=math.sqrt(sum((a-b)**2 for a,b in zip(points[i],points[j])))
+    """Connected-component count of a bounded thresholded Euclidean graph (beta_0)."""
+    if (type(threshold) not in (int,float) or not math.isfinite(threshold)
+        or threshold < 0 or not isinstance(points,Sequence)
+        or isinstance(points,(str,bytes)) or len(points)>1024):
+        raise StageError("invalid topology input or point budget")
+    normalized: list[tuple[float,...]]=[]
+    for point in points:
+        if (not isinstance(point,Sequence) or isinstance(point,(str,bytes))
+            or not 1 <= len(point) <= 64
+            or any(type(value) not in (int,float) or not math.isfinite(value) for value in point)):
+            raise StageError("invalid point cloud")
+        normalized.append(tuple(float(value) for value in point))
+    if normalized and len({len(point) for point in normalized})!=1:
+        raise StageError("dimension mismatch")
+    parent=list(range(len(normalized)))
+    def root(index: int) -> int:
+        while parent[index]!=index:
+            parent[index]=parent[parent[index]]
+            index=parent[index]
+        return index
+    for i in range(len(normalized)):
+        for j in range(i+1,len(normalized)):
+            distance=math.dist(normalized[i],normalized[j])
             if distance<=threshold:
-                a=root(i); b=root(j)
-                if a!=b: parent[max(a,b)]=min(a,b)
-    return len({root(i) for i in range(len(points))})
-
+                left=root(i); right=root(j)
+                if left!=right: parent[max(left,right)]=min(left,right)
+    return len({root(index) for index in range(len(normalized))})
 
 def falsifiable_metric(observed: float, baseline: float, tolerance: float) -> bool:
-    return all(math.isfinite(v) for v in (observed,baseline,tolerance)) and tolerance>=0 and observed>baseline+tolerance
+    values=(observed,baseline,tolerance)
+    return (all(type(value) in (int,float) and math.isfinite(value) for value in values)
+            and tolerance>=0 and observed>baseline+tolerance)
