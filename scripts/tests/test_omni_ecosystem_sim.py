@@ -17,6 +17,16 @@ from scripts.omni_ecosystem_sim import (
 
 
 class Stage067CogTests(unittest.TestCase):
+    def test_merge_proposals_reject_malformed_event_shapes(self):
+        for events in (
+            None,
+            [("event", "parent")],
+            [("event", "parent", "a" * 64, "extra")],
+            [("event", [], "a" * 64)],
+        ):
+            with self.subTest(events=events), self.assertRaises(StageError):
+                BitemporalGraph.merge_proposals(events)
+
     def test_identifier_grammar_accepts_underscores_and_utf8_is_strict(self):
         with tempfile.TemporaryDirectory() as d:
             graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
@@ -231,6 +241,11 @@ class Stage068SleepTests(unittest.TestCase):
         tampered_plan = replace(tampered_plan, keep=(), prune=("x",))
         with self.assertRaises(StageError):
             store.commit(tampered_plan)
+
+    def test_cache_constructor_rejects_unhashable_keys_as_domain_errors(self):
+        invalid = CacheEntry([], "a" * 64, .5, 1, 1, 10)
+        with self.assertRaises(StageError):
+            MemoryConsolidator([invalid])
 
     def test_commit_rejects_boolean_plan_counters(self):
         entry = CacheEntry("x", "a" * 64, .9, 1, 1, 10)
