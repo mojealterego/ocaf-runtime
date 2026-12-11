@@ -27,6 +27,12 @@ def _identifier(value: str, limit: int = 128) -> bool:
     ) and ".." not in value
 
 
+def _sha256_hex(value: str) -> bool:
+    return isinstance(value, str) and len(value) == 64 and all(
+        ch in "0123456789abcdef" for ch in value
+    )
+
+
 # 0.67 — OmniCog + OmniGraph
 class MemoryLayer(str, Enum):
     WORKING = "working"
@@ -73,7 +79,7 @@ class BitemporalGraph:
         self.db.close()
 
     def put(self, record: MemoryRecord) -> str:
-        if (not _identifier(record.tenant) or not _identifier(record.memory_id)
+        if (not isinstance(record.layer,MemoryLayer) or not _identifier(record.tenant) or not _identifier(record.memory_id)
             or not _identifier(record.source) or len(record.content) > 65536
             or not record.content or record.valid_from <= 0
             or record.transaction_time <= 0 or not 0 <= record.trust <= 100
@@ -341,12 +347,12 @@ class StepOutcome:
 class BoundedPlanner:
     def plan(self, nodes: Sequence[PlanNode], *, max_nodes: int,
              max_cost: float) -> tuple[str,...]:
-        if len(nodes)>max_nodes or max_nodes<=0 or max_cost<0:
+        if len(nodes)>max_nodes or max_nodes<=0 or not math.isfinite(max_cost) or max_cost<0:
             raise StageError("planning budget exceeded")
         by_id={n.node_id:n for n in nodes}
         if len(by_id)!=len(nodes): raise StageError("duplicate node")
         for n in nodes:
-            if not _identifier(n.node_id) or not _identifier(n.action) or n.cost<0:
+            if not _identifier(n.node_id) or not _identifier(n.action) or not math.isfinite(n.cost) or not math.isfinite(n.expected_gain) or n.cost<0:
                 raise StageError("invalid plan node")
             if any(d not in by_id for d in n.dependencies): raise StageError("missing dependency")
         order=[]; visiting=set(); visited=set()
@@ -364,7 +370,7 @@ class BoundedPlanner:
     def verify_outcome(expected_node: str, outcome: StepOutcome,
                        verifier: Callable[[StepOutcome],bool]) -> bool:
         return (outcome.node_id==expected_node and outcome.observed_gain>=0
-                and len(outcome.verifier_digest)==64 and verifier(outcome) is True)
+                and _sha256_hex(outcome.verifier_digest) and verifier(outcome) is True)
 
 
 # 0.72 — OmniSense + OmniEvolve
@@ -386,7 +392,7 @@ class EvolutionGate:
 
     def submit(self, candidate: EvolutionCandidate) -> None:
         if (not all(_identifier(x) for x in (candidate.candidate_id,))
-            or any(len(x)!=64 for x in (candidate.base_digest,candidate.patch_digest,candidate.tests_digest))
+            or not all(_sha256_hex(x) for x in (candidate.base_digest,candidate.patch_digest,candidate.tests_digest))
             or not 0 <= candidate.safety_score <= 1 or not candidate.regression_free
             or not candidate.shadow_only):
             raise StageError("candidate failed shadow gate")
@@ -417,7 +423,7 @@ def bounded_graph_search(hypotheses: Sequence[SearchHypothesis], *,
                          max_expansions: int, max_cost: float) -> SearchHypothesis:
     if not hypotheses or len(hypotheses)>max_expansions or max_expansions<=0:
         raise StageError("search expansion budget exhausted")
-    if any(not _identifier(h.hypothesis_id) or h.cost<0 or not 0<=h.uncertainty<=1 for h in hypotheses):
+    if any(not _identifier(h.hypothesis_id) or not all(math.isfinite(v) for v in (h.expected_gain,h.uncertainty,h.cost)) or h.cost<0 or not 0<=h.uncertainty<=1 for h in hypotheses):
         raise StageError("invalid hypothesis")
     eligible=[h for h in hypotheses if h.cost<=max_cost]
     if not eligible: raise StageError("no hypothesis within budget")
@@ -456,7 +462,7 @@ class ResourceBudget:
     cpu_ms: int = 0
 
     def __post_init__(self) -> None:
-        if min(self.token_limit,self.memory_limit,self.cpu_ms_limit) < 0:
+        if any(type(v) is not int or v < 0 for v in (self.token_limit,self.memory_limit,self.cpu_ms_limit)):
             raise StageError("resource limits cannot be negative")
 
     def reserve(self, *, tokens: int, memory: int, cpu_ms: int) -> bool:
@@ -520,7 +526,7 @@ class DeploymentApproval:
     consumed: bool = False
 
     def consume(self, *, candidate_digest: str, now: int) -> None:
-        if (self.consumed or len(self.candidate_digest)!=64 or candidate_digest!=self.candidate_digest
+        if (self.consumed or not _sha256_hex(self.candidate_digest) or candidate_digest!=self.candidate_digest
             or not _identifier(self.approver) or not _identifier(self.nonce)
             or now<=0 or now>=self.expires_at):
             raise StageError("invalid or consumed deployment approval")
@@ -536,9 +542,9 @@ class TypedEmbedding:
     values: tuple[float,...]
 
     def validate(self) -> bool:
-        return (_identifier(self.model_id) and _identifier(self.model_version)
-                and 1<=self.dimension<=8192 and len(self.values)==self.dimension
-                and all(math.isfinite(v) for v in self.values))
+        return (isinstance(self.values,tuple) and _identifier(self.model_id) and _identifier(self.model_version)
+                and type(self.dimension) is int and 1<=self.dimension<=8192 and len(self.values)==self.dimension
+                and all(type(v) in (int,float) and math.isfinite(v) for v in self.values))
 
 
 @dataclass
@@ -640,7 +646,7 @@ class EqualityProofGraph:
 
     def verify_receipt(self, *, theorem: str, source_digest: str,
                        proof_digest: str, kernel: str, kernel_verified: bool) -> bool:
-        return (_identifier(theorem) and len(source_digest)==64 and len(proof_digest)==64
+        return (_identifier(theorem) and _sha256_hex(source_digest) and _sha256_hex(proof_digest)
                 and kernel=="lean4" and kernel_verified is True)
 
 
@@ -654,7 +660,7 @@ class InferenceHypothesis:
 
 
 def active_inference(hypotheses: Sequence[InferenceHypothesis]) -> tuple[str,tuple[tuple[str,float],...]]:
-    if not hypotheses or any(not _identifier(h.hypothesis_id) or
+    if not hypotheses or len({h.hypothesis_id for h in hypotheses}) != len(hypotheses) or any(not _identifier(h.hypothesis_id) or
         not 0<h.prior<=1 or not 0<=h.likelihood<=1 or not math.isfinite(h.expected_free_energy)
         for h in hypotheses):
         raise StageError("invalid inference hypotheses")
