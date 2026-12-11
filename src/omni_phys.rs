@@ -668,6 +668,42 @@ mod tests {
     }
 
     #[test]
+    fn durable_replay_store_rejects_legacy_unscoped_entries() {
+        let directory = tempfile::tempdir().unwrap();
+        let db_path = directory.path().join("legacy-replay.sqlite");
+        let gate = OmniPhysGate::with_replay_db(
+            b"omni-phys-native-test-key-material-32!".to_vec(),
+            &db_path,
+        ).unwrap();
+        {
+            let connection = rusqlite::Connection::open(&db_path).unwrap();
+            connection.execute(
+                "INSERT INTO omni_phys_replay(replay_key,first_seen_at) VALUES(?1,?2)",
+                ("nonce:legacy_nonce", 100_i64),
+            ).unwrap();
+        }
+        let identity = DeviceIdentity {
+            device_id: "robot_1".into(), tenant_id: "tenant_a".into(), authenticated: true,
+        };
+        let safety = SafetySnapshot {
+            emergency_stop_latched: false, watchdog_heartbeat_at: 100, watchdog_timeout_secs: 5,
+            interlocks_closed: vec![true], online: true, device_fault: false,
+        };
+        let capability = gate.issue_capability(
+            "tenant_a".into(), "operator_1".into(), "robot_1".into(),
+            ["arm.move".to_string()].into_iter().collect(), 100, 120, "legacy_nonce".into(),
+        ).unwrap();
+        let command = PhysicalCommand {
+            command_id: "legacy_command".into(), tenant_id: "tenant_a".into(),
+            actor_id: "operator_1".into(), device_id: "robot_1".into(),
+            action: "arm.move".into(), issued_at: 100, capability,
+        };
+        assert_eq!(
+            gate.evaluate(&command, &identity, &safety, 101),
+            Decision::Deny(DenyReason::Replay)
+        );
+    }
+    #[test]
     fn unavailable_durable_replay_store_fails_closed() {
         let dir = tempfile::tempdir().unwrap();
         let invalid_path = dir.path().join("missing-parent").join("store.sqlite");
@@ -753,6 +789,22 @@ mod tests {
         }
     }
 
+    #[test]
+    fn simulation_adapter_dispatches_only_gate_admitted_commands() {
+        let (gate, identity, safety, command) = setup();
+        let messages = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let adapter = OmniPhysTransportAdapter::new(
+            gate,
+            CapturingSimulationPublisher { messages: messages.clone(), fail: false },
+        );
+        let first = adapter.dispatch(&command, &identity, &safety, 101).unwrap();
+        assert!(matches!(first, Decision::AllowSimulation { .. }));
+        let second = adapter.dispatch(&command, &identity, &safety, 101).unwrap();
+        assert_eq!(second, Decision::Deny(DenyReason::Replay));
+        let captured = messages.lock().unwrap();
+        assert_eq!(captured.len(), 1);
+        assert_eq!(captured[0].0, OMNI_PHYS_SIMULATION_TOPIC);
+    }
     #[test]
     fn simulation_adapter_denial_never_publishes() {
         let messages = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
