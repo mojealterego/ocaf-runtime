@@ -125,3 +125,20 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Current source pins: `scripts/omni_ecosystem_sim.py` `ec2705b552d22c96a3e74bc2027313428a7b503b`; `scripts/tests/test_omni_ecosystem_sim.py` `5273b863b751bd983bc9e5ad7f3553dedc8cd614`; `src/omni_phys.rs` `3d3d940845b0547e9cf99fb7676e59b979161074`; `scripts/tests/test_omni_phys_sim.py` `a9177a6eed4fd7c6499c0e29aad265d3caeb8e77`.
 - OmniPhys 0.66 inventory: 16 Python and 7 Rust authored tests. The native SQLite concurrency case uses separate SQLite connections but two threads in one process; true process-boundary restart/replay remains open.
 - All test counts above are source inventory, not run results. The latest GitHub Actions Rust run is failing without exposed step logs; the current local container cannot resolve GitHub for a clone. No PASS claimed and no production approval.
+## 2026-12-11 — reconciled current source after hardening pass (EXECUTION_PENDING)
+
+- 0.67: strict merge event tuple shape and digest; immutable historical tombstones; no post-delete resurrection; transaction-time endpoint admission; test count **11**.
+- 0.68: snapshot-digest-bound consolidation plans; exact integer counters; active plan identity for rollback/finalize; RLock across plan/commit/rollback/finalize; scheduler watermark/state validation and concurrent idempotent completion; test count **14**.
+- 0.69: provider admission validates provider type/ID before duplicate detection; test count **4**.
+- 0.70: locked circuit-breaker state validation, single half-open probe, bounded atomic load shedding, strict adapter return types and retry policy; test count **9**.
+- 0.71: iterative Kahn planner with node/edge caps; independent outcome verifier; bounded, locked, fully validated ErrorMemory retry ledger; test count **9**.
+- 0.72: evolution candidate admission and promotion validate the entire registry, exact approval input types and capacity; serialized single promotion; test count **8**.
+- 0.73: finite invariant checking has bounded predicate/state counts and read-only state; resource accounting is atomic; test count **7**.
+- 0.74: bounded iterative causal DAG and immutable equation inputs; interventions may target declared exogenous parents; copied HMAC approvals are rejected through a process-wide one-use nonce registry; test count **9**.
+- 0.75: immutable epoch-fenced work leases with capacity/state checks; immutable allowlisted callable registry and bounded JSON input/output; test count **8**.
+- 0.76: bounded equality proof graph with iterative union-find path compression; test count **5**.
+- 0.77: finite bounded active-inference posterior and beta-0 topology diagnostics; test count **3**.
+- Current stage 0.67–0.77 Python test inventory by class: 0.67=11, 0.68=14, 0.69=4, 0.70=9, 0.71=9, 0.72=8, 0.73=7, 0.74=9, 0.75=8, 0.76=5, 0.77=3. Total: **87 authored Python test methods**.
+- OmniPhys 0.66 has **16 authored Python test methods and 7 authored Rust test functions**. The Rust durable replay concurrency test uses two SQLite connections in separate threads within one process; separate-process restart/replay remains open.
+- Current exact source pins: `scripts/omni_ecosystem_sim.py` `691afbc22cdeb809ff96ced01fde367590417f2c`; `scripts/tests/test_omni_ecosystem_sim.py` `4b2685412599ae2d2925a65f312f6d0791b87135`; `src/omni_phys.rs` `3d3d940845b0547e9cf99fb7676e59b979161074`; `scripts/tests/test_omni_phys_sim.py` `a9177a6eed4fd7c6499c0e29aad265d3caeb8e77`.
+- These are authored source tests only. Current Python and Rust test suites have not been independently executed against the exact current blobs. The latest GitHub Actions Rust run had `failure` with no retrievable step logs; the local container cannot resolve GitHub for a clone. **No PASS is claimed, and all stages remain ACTIVE_TECHNICAL_OPEN with production approval false.**
