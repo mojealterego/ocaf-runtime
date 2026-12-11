@@ -8,7 +8,7 @@ from scripts.omni_ecosystem_sim import (
     BitemporalGraph, BoundedPlanner, BreakerState, CacheEntry, CircuitBreaker,
     ContractPolicy, DeploymentApproval, EqualityProofGraph, EqualityStep,
     EvolutionCandidate, EvolutionGate, EphemeralToolSandbox, InferenceHypothesis,
-    Invariant, LeaseWorkQueue, MemoryConsolidator, MemoryLayer, MemoryRecord,
+    Invariant, LeaseWorkQueue, LoadShedder, MemoryConsolidator, MemoryLayer, MemoryRecord,
     PlanNode, ProviderOffer, ResourceBudget, SearchHypothesis, SlaRouter,
     StageError, StepOutcome, StructuralModel, TypedEmbedding, WorkLease,
     active_inference, betti_zero, bounded_graph_search, bounded_invariant_check,
