@@ -140,6 +140,12 @@ class BitemporalGraph:
                         (record.tenant,record.memory_id)).fetchone()
                     if tombstone is not None:
                         raise StageError("memory ID is permanently tombstoned")
+                    tenant_count = self.db.execute(
+                        "SELECT COUNT(*) FROM memories WHERE tenant=?",
+                        (record.tenant,)
+                    ).fetchone()[0]
+                    if tenant_count >= 10_000:
+                        raise StageError("tenant memory capacity reached")
                     self.db.execute("""INSERT INTO memories
                         (tenant,memory_id,layer,content,valid_from,transaction_time,
                          source,source_digest,trust,valid_to,deleted)
@@ -230,6 +236,12 @@ class BitemporalGraph:
                     (tenant,target_id,transaction_time,transaction_time,
                      tenant,transaction_time,transaction_time,source_id)).fetchone()
                 if cycle is not None: raise StageError("knowledge graph cycle")
+                tenant_edges = self.db.execute(
+                    "SELECT COUNT(*) FROM memory_edges WHERE tenant=?",
+                    (tenant,)
+                ).fetchone()[0]
+                if tenant_edges >= 50_000:
+                    raise StageError("tenant knowledge graph edge capacity reached")
                 self.db.execute("""INSERT INTO memory_edges
                     (tenant,source_id,target_id,relation,transaction_time,deleted)
                     VALUES(?,?,?,?,?,0)""",
@@ -281,7 +293,15 @@ class BitemporalGraph:
                     (tenant,memory_id,transaction_time)).fetchone()
                 if found is None:
                     raise StageError("memory not found at deletion transaction")
-                self.db.execute("""INSERT OR IGNORE INTO memory_tombstones
+                prior_tombstone = self.db.execute("""SELECT transaction_time
+                    FROM memory_tombstones WHERE tenant=? AND memory_id=?""",
+                    (tenant,memory_id)).fetchone()
+                if prior_tombstone is not None:
+                    if prior_tombstone[0] == transaction_time:
+                        self.db.execute("COMMIT")
+                        return
+                    raise StageError("memory already has a different deletion transaction")
+                self.db.execute("""INSERT INTO memory_tombstones
                     (tenant,memory_id,transaction_time) VALUES(?,?,?)""",
                     (tenant,memory_id,transaction_time))
                 self.db.execute("""INSERT OR IGNORE INTO edge_tombstones
@@ -304,7 +324,9 @@ class BitemporalGraph:
             iterator = iter(events)
         except TypeError as exc:
             raise StageError("merge event iterable required") from exc
-        for event in iterator:
+        for index,event in enumerate(iterator, start=1):
+            if index>100_000:
+                raise StageError("merge proposal event budget exceeded")
             if not isinstance(event,(tuple,list)) or len(event)!=3:
                 raise StageError("merge event must contain exactly three fields")
             event_id,parent,digest=event
