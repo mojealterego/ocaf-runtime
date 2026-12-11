@@ -300,7 +300,14 @@ class BitemporalGraph:
     def merge_proposals(events: Iterable[tuple[str,str,str]]) -> list[tuple[str,str,str]]:
         """Deterministic CRDT-like proposal merge; output is never authoritative."""
         unique: dict[str,tuple[str,str,str]] = {}
-        for event_id, parent, digest in events:
+        try:
+            iterator = iter(events)
+        except TypeError as exc:
+            raise StageError("merge event iterable required") from exc
+        for event in iterator:
+            if not isinstance(event,(tuple,list)) or len(event)!=3:
+                raise StageError("merge event must contain exactly three fields")
+            event_id,parent,digest=event
             if not _identifier(event_id) or not _identifier(parent) or not _sha256_hex(digest):
                 raise StageError("invalid merge event")
             previous = unique.get(event_id)
@@ -342,10 +349,10 @@ class MemoryConsolidator:
             raise StageError("cache entry iterable required") from exc
         if any(not isinstance(entry, CacheEntry) for entry in supplied):
             raise StageError("invalid cache entry")
-        if len({entry.key for entry in supplied}) != len(supplied):
-            raise StageError("duplicate cache key")
         if any(not self._valid(entry) for entry in supplied):
             raise StageError("invalid cache entry")
+        if len({entry.key for entry in supplied}) != len(supplied):
+            raise StageError("duplicate cache key")
         self.entries = {entry.key: entry for entry in supplied}
         self._snapshot: dict[str,CacheEntry] | None = None
         self._active_plan: ConsolidationPlan | None = None
