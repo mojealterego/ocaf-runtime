@@ -26,7 +26,7 @@ class StageError(ValueError):
 
 def _identifier(value: str, limit: int = 128) -> bool:
     return isinstance(value, str) and value.isascii() and 0 < len(value) <= limit and all(
-        ch.isalnum() or ch in "._:-" for ch in value
+        ch.isalnum() or ch in "._:-_" for ch in value
     ) and ".." not in value
 
 
@@ -114,7 +114,10 @@ class BitemporalGraph:
                 type(record.valid_to) is not int or record.valid_to <= record.valid_from
             )):
             raise StageError("invalid memory record")
-        digest = sha256(record.content.encode()).hexdigest()
+        try:
+            digest = sha256(record.content.encode("utf-8")).hexdigest()
+        except UnicodeEncodeError as exc:
+            raise StageError("memory content is not valid UTF-8") from exc
         if digest != record.source_digest:
             raise StageError("source digest mismatch")
         if record.trust < 20:
@@ -292,7 +295,7 @@ class BitemporalGraph:
         """Deterministic CRDT-like proposal merge; output is never authoritative."""
         unique: dict[str,tuple[str,str,str]] = {}
         for event_id, parent, digest in events:
-            if not all(_identifier(v) for v in (event_id,parent,digest)):
+            if not _identifier(event_id) or not _identifier(parent) or not _sha256_hex(digest):
                 raise StageError("invalid merge event")
             previous = unique.get(event_id)
             candidate = (event_id,parent,digest)
