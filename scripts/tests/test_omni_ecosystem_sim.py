@@ -565,6 +565,11 @@ class Stage075LatentAdaptiveTests(unittest.TestCase):
 
 
 class Stage076MathTests(unittest.TestCase):
+    def test_proof_graph_rejects_unhashable_rule_values(self):
+        graph = EqualityProofGraph()
+        with self.assertRaises(StageError):
+            graph.add(EqualityStep("a", "a", []))
+
     def test_proof_graph_enforces_node_step_and_expression_budgets(self):
         graph = EqualityProofGraph(max_nodes=2, max_steps=1)
         graph.add(EqualityStep("a+b", "b+a", "commutativity"))
