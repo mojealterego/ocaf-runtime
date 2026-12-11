@@ -797,6 +797,7 @@ class EvolutionCandidate:
 class EvolutionGate:
     candidates: dict[str,EvolutionCandidate] = field(default_factory=dict)
     promoted: set[str] = field(default_factory=set)
+    _lock: threading.Lock = field(default_factory=threading.Lock,repr=False,compare=False)
 
     def submit(self, candidate: EvolutionCandidate) -> None:
         if (not isinstance(candidate, EvolutionCandidate)
@@ -804,27 +805,29 @@ class EvolutionGate:
             or not all(_sha256_hex(x) for x in (
                 candidate.base_digest,candidate.patch_digest,candidate.tests_digest
             ))
-            or type(candidate.safety_score) not in (int,float)
             or not _finite_number(candidate.safety_score)
             or not 0 <= candidate.safety_score <= 1
             or type(candidate.regression_free) is not bool or not candidate.regression_free
             or type(candidate.shadow_only) is not bool or not candidate.shadow_only):
             raise StageError("candidate failed shadow gate")
-        if candidate.candidate_id in self.candidates: raise StageError("duplicate candidate")
-        self.candidates[candidate.candidate_id]=candidate
+        with self._lock:
+            if candidate.candidate_id in self.candidates:
+                raise StageError("duplicate candidate")
+            self.candidates[candidate.candidate_id]=candidate
 
     def promote(self, candidate_id: str, *, human_approved: bool,
                 approved_base_digest: str) -> None:
-        candidate=self.candidates.get(candidate_id)
-        if candidate is None or human_approved is not True:
-            raise StageError("human approval required")
-        if candidate.base_digest != approved_base_digest:
-            raise StageError("base changed after review")
-        if candidate.safety_score < .99 or not candidate.regression_free:
-            raise StageError("candidate below release threshold")
-        if candidate_id in self.promoted:
-            raise StageError("candidate already promoted")
-        self.promoted.add(candidate_id)
+        with self._lock:
+            candidate=self.candidates.get(candidate_id)
+            if candidate is None or human_approved is not True:
+                raise StageError("human approval required")
+            if candidate.base_digest != approved_base_digest:
+                raise StageError("base changed after review")
+            if candidate.safety_score < .99 or not candidate.regression_free:
+                raise StageError("candidate below release threshold")
+            if candidate_id in self.promoted:
+                raise StageError("candidate already promoted")
+            self.promoted.add(candidate_id)
 
 
 @dataclass(frozen=True)
@@ -838,13 +841,18 @@ class SearchHypothesis:
 
 def bounded_graph_search(hypotheses: Sequence[SearchHypothesis], *,
                          max_expansions: int, max_cost: float) -> SearchHypothesis:
-    if not hypotheses or len(hypotheses)>max_expansions or max_expansions<=0:
+    if (not isinstance(hypotheses,Sequence) or isinstance(hypotheses,(str,bytes))
+        or type(max_expansions) is not int or not 1<=max_expansions<=10000
+        or not hypotheses or len(hypotheses)>max_expansions):
         raise StageError("search expansion budget exhausted")
-    if any(not _identifier(h.hypothesis_id) or not all(_finite_number(v) for v in (h.expected_gain,h.uncertainty,h.cost)) or h.cost<0 or not 0<=h.uncertainty<=1 for h in hypotheses):
+    if any(not isinstance(h,SearchHypothesis) or not _identifier(h.hypothesis_id)
+        or not all(_finite_number(v) for v in (h.expected_gain,h.uncertainty,h.cost))
+        or h.cost<0 or not 0<=h.uncertainty<=1
+        or type(h.visits) is not int or h.visits<0 for h in hypotheses):
         raise StageError("invalid hypothesis")
     if not _finite_number(max_cost) or max_cost<0:
         raise StageError("invalid search cost budget")
-    eligible=[h for h in hypotheses if h.cost<=max_cost and type(h.visits) is int and h.visits>=0]
+    eligible=[h for h in hypotheses if h.cost<=max_cost]
     if not eligible: raise StageError("no hypothesis within budget")
     total_visits=sum(h.visits for h in eligible)+1
     exploration=lambda h: math.sqrt(math.log(total_visits+1)/(h.visits+1))
