@@ -111,3 +111,10 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Latest Python test inventory by stage: 0.67=9, 0.68=9, 0.69=4, 0.70=9, 0.71=6, 0.72=7, 0.73=6, 0.74=5, 0.75=6, 0.76=4, 0.77=3. Total: **68 authored test methods**.
 - Current exact blobs: `scripts/omni_ecosystem_sim.py` `3a63fdedf61b51a39f3308faa13461121749dba1`; `scripts/tests/test_omni_ecosystem_sim.py` `48d36b241a8afe7d94e4fb2a5598e90ccdbea260`.
 - These tests are authored and source-inspected, not execution evidence. Current Actions run is failing without exposed step logs; direct clone is unavailable in this container. No PASS claimed and no stage status raised.
+## 2026-12-11 — bitemporal finality and provider-key hardening (EXECUTION_PENDING)
+
+- 0.67: permanent memory tombstones now reject new versions under a deleted tenant/memory identity; graph edges require both endpoint records to exist at or before the edge transaction time; temporal neighbor queries deduplicate repeated edge versions. Current count: 10 test methods.
+- 0.69: provider IDs are validated before duplicate detection, so malformed/unhashable IDs become a domain `StageError` rather than leaking Python `TypeError`. Current count remains 4 test methods.
+- Current exact Python test source inventory: 0.67=10, 0.68=9, 0.69=4, 0.70=9, 0.71=6, 0.72=7, 0.73=6, 0.74=5, 0.75=6, 0.76=4, 0.77=3. Total: **69 authored test methods**. OmniPhys 0.66 has 16 Python and 7 Rust test methods/functions authored.
+- Current source blobs: `scripts/omni_ecosystem_sim.py` `3a63fdedf61b51a39f3308faa13461121749dba1` (refresh below after final fetch); `scripts/tests/test_omni_ecosystem_sim.py` `4a9d4a66057f211e4df56541cd345345591b16a6`.
+- These are authored tests, not execution evidence. No new PASS or production approval is claimed.
