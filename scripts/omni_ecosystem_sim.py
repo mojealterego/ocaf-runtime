@@ -16,6 +16,7 @@ import json
 import math
 import sqlite3
 import threading
+from types import MappingProxyType
 from typing import Callable, Iterable, Mapping, Sequence
 
 
@@ -818,7 +819,7 @@ def bounded_invariant_check(invariants: Sequence[Invariant], *, max_states: int 
         raise StageError("finite proof state budget exceeded")
     checked=0
     for bits in product((False,True),repeat=len(names)):
-        state=dict(zip(sorted(names),bits))
+        state=MappingProxyType(dict(zip(sorted(names),bits)))
         for invariant in invariants:
             try:
                 result=invariant.predicate(state)
@@ -849,9 +850,17 @@ class ResourceBudget:
             or any(value > limit for value,limit in zip(current,limits))):
             raise StageError("invalid initial resource budget")
 
+    def _valid_state(self) -> bool:
+        limits=(self.token_limit,self.memory_limit,self.cpu_ms_limit)
+        current=(self.tokens,self.memory,self.cpu_ms)
+        return (all(type(value) is int and value >= 0 for value in limits)
+                and all(type(value) is int and 0 <= value <= limit
+                        for value,limit in zip(current,limits)))
+
     def reserve(self, *, tokens: int, memory: int, cpu_ms: int) -> bool:
         requested=(tokens,memory,cpu_ms)
-        if any(type(value) is not int or value < 0 for value in requested):
+        if (not self._valid_state()
+            or any(type(value) is not int or value < 0 for value in requested)):
             return False
         if (self.tokens+tokens>self.token_limit or self.memory+memory>self.memory_limit
             or self.cpu_ms+cpu_ms>self.cpu_ms_limit):
@@ -863,7 +872,8 @@ class ResourceBudget:
 
     def release(self, *, tokens: int, memory: int, cpu_ms: int) -> None:
         released=(tokens,memory,cpu_ms)
-        if (any(type(value) is not int or value < 0 for value in released)
+        if (not self._valid_state()
+            or any(type(value) is not int or value < 0 for value in released)
             or tokens>self.tokens or memory>self.memory or cpu_ms>self.cpu_ms):
             raise StageError("invalid budget release")
         self.tokens-=tokens; self.memory-=memory; self.cpu_ms-=cpu_ms
