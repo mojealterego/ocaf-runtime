@@ -401,6 +401,15 @@ class Stage072EvolutionSenseTests(unittest.TestCase):
 
 
 class Stage073VerifyHomeostasisTests(unittest.TestCase):
+    def test_resource_reservations_are_atomic_under_concurrency(self):
+        budget = ResourceBudget(100, 100, 100)
+        with ThreadPoolExecutor(max_workers=20) as pool:
+            admitted = list(pool.map(
+                lambda _: budget.reserve(tokens=20, memory=1, cpu_ms=1), range(40)
+            ))
+        self.assertEqual(sum(admitted), 5)
+        self.assertEqual(budget.tokens, 100)
+
     def test_invariant_predicates_cannot_mutate_the_shared_state(self):
         def mutate(state):
             state["x"] = not state["x"]
