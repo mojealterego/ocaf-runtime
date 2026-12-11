@@ -526,6 +526,17 @@ class Stage071StrategyTests(unittest.TestCase):
 
 
 class Stage072EvolutionSenseTests(unittest.TestCase):
+    def test_evolution_gate_rejects_corrupted_public_registry_state(self):
+        gate = EvolutionGate()
+        gate.candidates["bad"] = object()
+        candidate = EvolutionCandidate("ok", "a" * 64, "b" * 64, "c" * 64, .999, True)
+        with self.assertRaises(StageError):
+            gate.submit(candidate)
+        gate = EvolutionGate()
+        gate.promoted = []
+        with self.assertRaises(StageError):
+            gate.submit(candidate)
+
     def test_bounded_graph_search_rejects_bool_budgets_and_malformed_visits(self):
         hypotheses = [SearchHypothesis("h", .5, .2, .1, visits=True)]
         with self.assertRaises(StageError):
