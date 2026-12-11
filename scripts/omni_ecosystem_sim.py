@@ -11,6 +11,7 @@ from enum import Enum
 from hashlib import sha256
 import hmac
 from itertools import product
+import heapq
 import json
 import math
 import sqlite3
@@ -657,30 +658,65 @@ class StepOutcome:
 class BoundedPlanner:
     def plan(self, nodes: Sequence[PlanNode], *, max_nodes: int,
              max_cost: float) -> tuple[str,...]:
-        if len(nodes)>max_nodes or max_nodes<=0 or not math.isfinite(max_cost) or max_cost<0:
+        if (not isinstance(nodes, Sequence) or isinstance(nodes, (str, bytes))
+            or type(max_nodes) is not int or max_nodes <= 0
+            or len(nodes) > max_nodes
+            or type(max_cost) not in (int,float) or not math.isfinite(max_cost)
+            or max_cost < 0):
             raise StageError("planning budget exceeded")
-        by_id={n.node_id:n for n in nodes}
-        if len(by_id)!=len(nodes): raise StageError("duplicate node")
-        for n in nodes:
-            if not _identifier(n.node_id) or not _identifier(n.action) or not math.isfinite(n.cost) or not math.isfinite(n.expected_gain) or n.cost<0:
+        by_id: dict[str,PlanNode] = {}
+        for node in nodes:
+            if not isinstance(node, PlanNode):
+                raise StageError("invalid plan node type")
+            if (not _identifier(node.node_id) or not _identifier(node.action)
+                or not isinstance(node.dependencies, tuple)
+                or any(not _identifier(dep) for dep in node.dependencies)
+                or len(set(node.dependencies)) != len(node.dependencies)
+                or type(node.cost) not in (int,float) or not math.isfinite(node.cost)
+                or type(node.expected_gain) not in (int,float) or not math.isfinite(node.expected_gain)
+                or node.cost < 0):
                 raise StageError("invalid plan node")
-            if any(d not in by_id for d in n.dependencies): raise StageError("missing dependency")
-        order=[]; visiting=set(); visited=set()
-        def visit(node_id: str) -> None:
-            if node_id in visiting: raise StageError("plan cycle")
-            if node_id in visited: return
-            visiting.add(node_id)
-            for dep in sorted(by_id[node_id].dependencies): visit(dep)
-            visiting.remove(node_id); visited.add(node_id); order.append(node_id)
-        for node_id in sorted(by_id): visit(node_id)
-        if sum(by_id[x].cost for x in order)>max_cost: raise StageError("plan cost exceeded")
+            if node.node_id in by_id:
+                raise StageError("duplicate node")
+            by_id[node.node_id] = node
+        indegree = {node_id: len(node.dependencies) for node_id,node in by_id.items()}
+        dependents: dict[str,list[str]] = {node_id: [] for node_id in by_id}
+        for node in by_id.values():
+            for dependency in node.dependencies:
+                if dependency not in by_id:
+                    raise StageError("missing dependency")
+                dependents[dependency].append(node.node_id)
+        total_cost = math.fsum(node.cost for node in by_id.values())
+        if not math.isfinite(total_cost) or total_cost > max_cost:
+            raise StageError("plan cost exceeded")
+        ready = [node_id for node_id,degree in indegree.items() if degree == 0]
+        heapq.heapify(ready)
+        order: list[str] = []
+        while ready:
+            node_id = heapq.heappop(ready)
+            order.append(node_id)
+            for dependent in sorted(dependents[node_id]):
+                indegree[dependent] -= 1
+                if indegree[dependent] == 0:
+                    heapq.heappush(ready, dependent)
+        if len(order) != len(by_id):
+            raise StageError("plan cycle")
         return tuple(order)
 
     @staticmethod
     def verify_outcome(expected_node: str, outcome: StepOutcome,
                        verifier: Callable[[StepOutcome],bool]) -> bool:
-        return (outcome.node_id==expected_node and outcome.observed_gain>=0
-                and _sha256_hex(outcome.verifier_digest) and verifier(outcome) is True)
+        if (not _identifier(expected_node) or not isinstance(outcome, StepOutcome)
+            or not callable(verifier) or outcome.node_id != expected_node
+            or type(outcome.success) is not bool
+            or type(outcome.observed_gain) not in (int,float)
+            or not math.isfinite(outcome.observed_gain) or outcome.observed_gain < 0
+            or not _sha256_hex(outcome.verifier_digest)):
+            return False
+        try:
+            return verifier(outcome) is True
+        except Exception:
+            return False
 
 
 # 0.72 — OmniSense + OmniEvolve
