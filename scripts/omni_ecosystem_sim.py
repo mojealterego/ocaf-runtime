@@ -809,7 +809,9 @@ class LeaseWorkQueue:
         self._lock=threading.Lock()
 
     def claim(self, task_id: str, worker: str, now: int, ttl: int) -> WorkLease:
-        if not all(_identifier(x) for x in (task_id,worker)) or now<=0 or not 1<=ttl<=300:
+        if (not all(_identifier(x) for x in (task_id,worker))
+            or type(now) is not int or now <= 0
+            or type(ttl) is not int or not 1 <= ttl <= 300):
             raise StageError("invalid work lease")
         with self._lock:
             old=self.leases.get(task_id)
@@ -821,6 +823,10 @@ class LeaseWorkQueue:
             return lease
 
     def complete(self, lease: WorkLease, now: int) -> None:
+        if (not isinstance(lease, WorkLease) or type(now) is not int or now <= 0
+            or type(lease.epoch) is not int or lease.epoch <= 0
+            or type(lease.expires_at) is not int):
+            raise StageError("invalid work lease completion")
         with self._lock:
             current=self.leases.get(lease.task_id)
             if current is None or current.epoch!=lease.epoch or current.owner!=lease.owner or current.expires_at<=now:
