@@ -1227,22 +1227,49 @@ class WorkLease:
 
 
 class LeaseWorkQueue:
-    def __init__(self):
+    def __init__(self, max_tasks: int = 10_000):
+        if type(max_tasks) is not int or not 1<=max_tasks<=100_000:
+            raise StageError("invalid work queue capacity")
+        self.max_tasks=max_tasks
         self.leases: dict[str,WorkLease]={}
         self._completed: set[tuple[str,int]]=set()
         self._lock=threading.Lock()
 
+    def _valid_state(self) -> bool:
+        if (type(self.max_tasks) is not int or not 1<=self.max_tasks<=100_000
+            or not isinstance(self.leases,dict) or len(self.leases)>self.max_tasks
+            or not isinstance(self._completed,set)):
+            return False
+        for task_id,lease in self.leases.items():
+            if (not _identifier(task_id) or not isinstance(lease,WorkLease)
+                or lease.task_id!=task_id or not _identifier(lease.owner)
+                or type(lease.epoch) is not int or not 1<=lease.epoch<2**63
+                or type(lease.expires_at) is not int or not 0<lease.expires_at<2**63):
+                return False
+        return all(
+            isinstance(item,tuple) and len(item)==2 and _identifier(item[0])
+            and type(item[1]) is int and 1<=item[1]<2**63
+            for item in self._completed
+        )
+
     def claim(self, task_id: str, worker: str, now: int, ttl: int) -> WorkLease:
         if (not all(_identifier(x) for x in (task_id,worker))
-            or type(now) is not int or now <= 0
-            or type(ttl) is not int or not 1 <= ttl <= 300):
+            or type(now) is not int or now <= 0 or now>=2**63
+            or type(ttl) is not int or not 1 <= ttl <= 300
+            or now+ttl>=2**63):
             raise StageError("invalid work lease")
         with self._lock:
+            if not self._valid_state():
+                raise StageError("work queue state corrupted")
             old=self.leases.get(task_id)
             if (old and (task_id,old.epoch) not in self._completed
                 and old.expires_at>now and old.owner!=worker):
                 raise StageError("lease held by another worker")
+            if old is None and len(self.leases)>=self.max_tasks:
+                raise StageError("work queue capacity reached")
             if old is not None:
+                if old.epoch+1>=2**63:
+                    raise StageError("work lease epoch exhausted")
                 self._completed.discard((task_id,old.epoch))
             epoch=1 if old is None else old.epoch+1
             lease=WorkLease(task_id,worker,epoch,now+ttl)
@@ -1252,16 +1279,20 @@ class LeaseWorkQueue:
     def complete(self, lease: WorkLease, now: int) -> None:
         if (not isinstance(lease, WorkLease) or not _identifier(lease.task_id)
             or not _identifier(lease.owner) or type(now) is not int or now <= 0
-            or type(lease.epoch) is not int or lease.epoch <= 0
-            or type(lease.expires_at) is not int):
+            or not 1<=now<2**63
+            or type(lease.epoch) is not int or not 1<=lease.epoch<2**63
+            or type(lease.expires_at) is not int or not 0<lease.expires_at<2**63):
             raise StageError("invalid work lease completion")
         with self._lock:
+            if not self._valid_state():
+                raise StageError("work queue state corrupted")
             current=self.leases.get(lease.task_id)
             key=(lease.task_id,lease.epoch)
             if (current is None or current.epoch!=lease.epoch or current.owner!=lease.owner
                 or current.expires_at<=now or key in self._completed):
                 raise StageError("stale, expired or completed lease")
             self._completed.add(key)
+
 
 
 class EphemeralToolSandbox:
