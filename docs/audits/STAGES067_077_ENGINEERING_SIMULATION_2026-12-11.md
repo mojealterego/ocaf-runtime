@@ -62,3 +62,14 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Implementation commit: `30a70fc3452dd4a730b0d8cd8affdc8a71a9268f`; test commit: `6da143bf6617d3120ab29a7b35288c019e6bb67e`.
 - The 31 test methods in `scripts/tests/test_omni_ecosystem_sim.py` are authored; **execution against the new main SHA is not verified** because the available GitHub Actions run has no job steps/log blob and this session's container cannot resolve github.com for a local clone. No PASS is claimed.
 - 0.68 remains `ACTIVE_TECHNICAL_OPEN`; no daemon, distributed scheduler, deployment or production approval is claimed.
+
+
+## 2026-12-11 — 0.70 and 0.75 concurrency/input hardening (EXECUTION_PENDING)
+
+- **0.70:** `CircuitBreaker` now serializes state transitions with a lock, admits only one half-open probe, validates exact integer clocks and boolean outcomes, and rejects probe results without a corresponding admission or results while OPEN.
+- **0.70 tests:** added concurrent single-probe admission and invalid-clock/result/unadmitted-probe regressions.
+- **0.75:** `LeaseWorkQueue` now rejects bool/non-integer clocks and TTLs, validates completion token shape, and preserves epoch fencing when the same worker reclaims a task.
+- **0.75 tests:** added invalid clock/TTL/completion and same-worker stale-epoch regressions.
+- Implementation commits: `ff63ca135d5dc5f124ffd3ddf8d7c8e786822496`, `e82ccea1671cb4ab454b26588d55ff8d4e4dc745`; test commits: `d9b961b6610acdd6d2c0afdc4563da29781c7960`, `1375967e80f084b10bfa142efff81c294cfc6d2b`.
+- The 35 test methods covering 0.67–0.77 are authored. Execution against the exact current main blobs remains pending; GitHub Actions currently returns failed runs with no step records/log blob, and this session cannot clone GitHub due unavailable DNS. **No PASS is claimed.**
+- 0.70 and 0.75 remain `ACTIVE_TECHNICAL_OPEN`; process-local state is not distributed resilience or production execution.
