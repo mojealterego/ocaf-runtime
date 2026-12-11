@@ -143,6 +143,18 @@ class Stage071StrategyTests(unittest.TestCase):
             BoundedPlanner().plan([PlanNode("a",("b",),"x",1,1),
                                    PlanNode("b",("a",),"x",1,1)],max_nodes=3,max_cost=5)
 
+    def test_error_memory_backoff_and_counterfactual_gate(self):
+        from scripts.omni_ecosystem_sim import ErrorMemory, counterfactual_check
+        memory=ErrorMemory()
+        entry=memory.record_failure("timeout",10,2,"a"*64)
+        self.assertEqual(entry.next_retry_at,12)
+        self.assertFalse(memory.retry_allowed("timeout",11))
+        self.assertTrue(memory.retry_allowed("timeout",12))
+        self.assertTrue(counterfactual_check(10,12,minimum_improvement=1,verified=True))
+        self.assertFalse(counterfactual_check(10,12,minimum_improvement=1,verified=False))
+        memory.record_success("timeout")
+        self.assertTrue(memory.retry_allowed("timeout",13))
+
 
 class Stage072EvolutionSenseTests(unittest.TestCase):
     def test_shadow_only_then_human_approval(self):
