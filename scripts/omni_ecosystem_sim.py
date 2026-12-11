@@ -421,6 +421,52 @@ class LoadShedder:
 
 # 0.71 — OmniStrategy
 @dataclass(frozen=True)
+class ErrorMemoryEntry:
+    signature: str
+    failures: int
+    next_retry_at: int
+    last_failure_digest: str
+
+
+@dataclass
+class ErrorMemory:
+    entries: dict[str,ErrorMemoryEntry] = field(default_factory=dict)
+
+    def record_failure(self, signature: str, now: int, backoff: int,
+                       failure_digest: str, max_failures: int = 5) -> ErrorMemoryEntry:
+        if (not _identifier(signature) or type(now) is not int or now <= 0
+            or type(backoff) is not int or backoff <= 0 or not _sha256_hex(failure_digest)
+            or not 1 <= max_failures <= 100):
+            raise StageError("invalid error memory entry")
+        previous=self.entries.get(signature)
+        failures=1 if previous is None else previous.failures+1
+        if failures>max_failures:
+            raise StageError("error retry budget exhausted")
+        entry=ErrorMemoryEntry(signature,failures,now+backoff*failures,failure_digest)
+        self.entries[signature]=entry
+        return entry
+
+    def retry_allowed(self, signature: str, now: int) -> bool:
+        if not _identifier(signature) or type(now) is not int or now <= 0:
+            return False
+        entry=self.entries.get(signature)
+        return entry is None or now>=entry.next_retry_at
+
+    def record_success(self, signature: str) -> None:
+        if not _identifier(signature):
+            raise StageError("invalid error signature")
+        self.entries.pop(signature,None)
+
+
+def counterfactual_check(baseline: float, candidate: float, *,
+                         minimum_improvement: float, verified: bool) -> bool:
+    values=(baseline,candidate,minimum_improvement)
+    if not all(math.isfinite(v) for v in values) or minimum_improvement<0:
+        raise StageError("invalid counterfactual values")
+    return verified is True and candidate>=baseline+minimum_improvement
+
+
+@dataclass(frozen=True)
 class PlanNode:
     node_id: str
     dependencies: tuple[str,...]
