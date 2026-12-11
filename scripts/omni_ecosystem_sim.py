@@ -779,6 +779,13 @@ class ErrorMemory:
             and _sha256_hex(entry.last_failure_digest)
         )
 
+    def _valid_state(self) -> bool:
+        return (
+            isinstance(self.entries,dict) and len(self.entries)<=10_000
+            and all(_identifier(key) and self._valid_entry(value,key)
+                    for key,value in self.entries.items())
+        )
+
     def record_failure(self, signature: str, now: int, backoff: int,
                        failure_digest: str, max_failures: int = 5) -> ErrorMemoryEntry:
         if (not _identifier(signature) or type(now) is not int or now <= 0
@@ -788,7 +795,7 @@ class ErrorMemory:
             or now>=2**63 or backoff>=2**63):
             raise StageError("invalid error memory entry")
         with self._lock:
-            if not isinstance(self.entries,dict) or len(self.entries)>10_000:
+            if not self._valid_state():
                 raise StageError("error memory store corrupted")
             previous=self.entries.get(signature)
             if previous is None and len(self.entries)>=10_000:
@@ -809,17 +816,19 @@ class ErrorMemory:
         if not _identifier(signature) or type(now) is not int or now <= 0:
             return False
         with self._lock:
+            if not self._valid_state():
+                return False
             entry=self.entries.get(signature)
             if entry is None:
                 return True
-            if not self._valid_entry(entry,signature):
-                return False
             return now>=entry.next_retry_at
 
     def record_success(self, signature: str) -> None:
         if not _identifier(signature):
             raise StageError("invalid error signature")
         with self._lock:
+            if not self._valid_state():
+                raise StageError("error memory store corrupted")
             self.entries.pop(signature,None)
 
 
