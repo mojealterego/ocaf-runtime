@@ -1057,7 +1057,7 @@ def bounded_graph_search(hypotheses: Sequence[SearchHypothesis], *,
     if any(not isinstance(h,SearchHypothesis) or not _identifier(h.hypothesis_id)
         or not all(_finite_number(v) for v in (h.expected_gain,h.uncertainty,h.cost))
         or h.cost<0 or not 0<=h.uncertainty<=1
-        or type(h.visits) is not int or h.visits<0 for h in hypotheses):
+        or type(h.visits) is not int or not 0<=h.visits<2**63 for h in hypotheses):
         raise StageError("invalid hypothesis")
     if not _finite_number(max_cost) or max_cost<0:
         raise StageError("invalid search cost budget")
@@ -1180,7 +1180,7 @@ class StructuralModel:
         for node, equation in self.equations.items():
             parent_list=self.parents[node]
             if (not _identifier(node) or not callable(equation)
-                or not isinstance(parent_list, tuple)
+                or not isinstance(parent_list, tuple) or len(parent_list)>100_000
                 or any(not _identifier(parent) for parent in parent_list)
                 or len(set(parent_list)) != len(parent_list)):
                 raise StageError("invalid causal node declaration")
@@ -1219,7 +1219,8 @@ class StructuralModel:
             for parent in parent_list if parent not in self.equations
         }
         intervention_targets=set(self.equations)|external_inputs
-        if (any(not _identifier(k) or type(v) is not int or not -(2**63)<=v<2**63
+        if (any(not _identifier(k) or k not in external_inputs
+                    or type(v) is not int or not -(2**63)<=v<2**63
                 for k,v in exogenous.items())
             or any(not _identifier(k) or k not in intervention_targets
                    or type(v) is not int or not -(2**63)<=v<2**63
@@ -1330,7 +1331,8 @@ class LeaseWorkQueue:
     def _valid_state(self) -> bool:
         if (type(self.max_tasks) is not int or not 1<=self.max_tasks<=100_000
             or not isinstance(self.leases,dict) or len(self.leases)>self.max_tasks
-            or not isinstance(self._completed,set)):
+            or not isinstance(self._completed,set)
+            or len(self._completed)>self.max_tasks):
             return False
         for task_id,lease in self.leases.items():
             if (not _identifier(task_id) or not isinstance(lease,WorkLease)
@@ -1338,11 +1340,15 @@ class LeaseWorkQueue:
                 or type(lease.epoch) is not int or not 1<=lease.epoch<2**63
                 or type(lease.expires_at) is not int or not 0<lease.expires_at<2**63):
                 return False
-        return all(
-            isinstance(item,tuple) and len(item)==2 and _identifier(item[0])
-            and type(item[1]) is int and 1<=item[1]<2**63
-            for item in self._completed
-        )
+        for item in self._completed:
+            if (not isinstance(item,tuple) or len(item)!=2
+                or not _identifier(item[0]) or type(item[1]) is not int
+                or not 1<=item[1]<2**63):
+                return False
+            lease=self.leases.get(item[0])
+            if lease is None or lease.epoch!=item[1]:
+                return False
+        return True
 
     def claim(self, task_id: str, worker: str, now: int, ttl: int) -> WorkLease:
         if (not all(_identifier(x) for x in (task_id,worker))
@@ -1380,7 +1386,7 @@ class LeaseWorkQueue:
                 raise StageError("work queue state corrupted")
             current=self.leases.get(lease.task_id)
             key=(lease.task_id,lease.epoch)
-            if (current is None or current.epoch!=lease.epoch or current.owner!=lease.owner
+            if (current is not lease or current.epoch!=lease.epoch or current.owner!=lease.owner
                 or current.expires_at<=now or key in self._completed):
                 raise StageError("stale, expired or completed lease")
             self._completed.add(key)
