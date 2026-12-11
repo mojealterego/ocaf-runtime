@@ -26,6 +26,16 @@ Source basis: canonical \`ROADMAP.md\`; \`PDF11\`–\`PDF17\` semantic reviews; 
 - Test command: \`python3 -m unittest scripts.tests.test_omni_ecosystem_sim -v\`
 - Test cases: 23 deterministic tests (three for 0.67 and two per stage for 0.68–0.77), including tenant isolation, poisoning, rollback, provider outage, breaker recovery, DAG cycles, human approval, finite-state explosion, causal cycles, lease expiry, sandbox denial, unverified proof receipt and repeatability.
 
+## Source pinning and execution status
+
+- `scripts/omni_ecosystem_sim.py` blob SHA: `67b2fc375e63e9fbb9da0539e6772a5fbcba7ed5`.
+- `scripts/tests/test_omni_ecosystem_sim.py` blob SHA: `05a62f80732774081267de35a9c7f827be11979a`.
+- `src/omni_phys.rs` blob SHA: `4e2c2a8eddef5865da52325030abf1f182ccf2f8`.
+- `src/lib.rs` blob SHA: `cb37e6785aae17b39bfc7d5a93bb88300a69a8ac`.
+- `formal/OmniMath.lean` blob SHA: `e2d60d9530121dbc6ccbe7030c6662fe219e666a`.
+
+The 23 Python test cases are committed but have not been independently executed against these exact re-fetched blobs in this session. GitHub Actions for the current main head report immediate `failure`; the workflow-job endpoint returns no step records and the job-log endpoint returns `BlobNotFound`. No test PASS or Rust compilation PASS is claimed from those runs.
+
 ## Explicit limitations
 
 - 0.67 CRDT merge is a deterministic proposal merge only; it is not authoritative consensus or fencing. SQLite deletion currently marks all stored versions deleted; no external legal-erasure workflow is integrated.
