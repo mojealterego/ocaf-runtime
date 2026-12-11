@@ -345,15 +345,11 @@ where
         Self { admission, publisher }
     }
 
-    pub fn dispatch(
+    fn publish_decision(
         &self,
-        command: &PhysicalCommand,
-        identity: &DeviceIdentity,
-        safety: &SafetySnapshot,
-        now: u64,
-    ) -> Result<Decision, OmniPhysAdapterError<P::Error>> {
-        let decision = self.admission.decide(command, identity, safety, now);
-        if let Decision::AllowSimulation { command_digest } = &decision {
+        decision: &Decision,
+    ) -> Result<(), OmniPhysAdapterError<P::Error>> {
+        if let Decision::AllowSimulation { command_digest } = decision {
             if command_digest.len() != 64
                 || !command_digest
                     .bytes()
@@ -368,6 +364,18 @@ where
                 .publish_simulation(OMNI_PHYS_SIMULATION_TOPIC, payload.as_bytes())
                 .map_err(OmniPhysAdapterError::Publish)?;
         }
+        Ok(())
+    }
+
+    pub fn dispatch(
+        &self,
+        command: &PhysicalCommand,
+        identity: &DeviceIdentity,
+        safety: &SafetySnapshot,
+        now: u64,
+    ) -> Result<Decision, OmniPhysAdapterError<P::Error>> {
+        let decision = self.admission.decide(command, identity, safety, now);
+        self.publish_decision(&decision)?;
         Ok(decision)
     }
 }
@@ -627,4 +635,123 @@ mod tests {
         safety.watchdog_heartbeat_at=1;
         assert_eq!(gate.evaluate(&command,&identity,&safety,101),Decision::Deny(DenyReason::WatchdogExpired));
     }
+    struct DenyAllAdmission;
+
+    impl OmniPhysAdmission for DenyAllAdmission {
+        fn decide(
+            &self,
+            _command: &PhysicalCommand,
+            _identity: &DeviceIdentity,
+            _safety: &SafetySnapshot,
+            _now: u64,
+        ) -> Decision {
+            Decision::Deny(DenyReason::Offline)
+        }
+    }
+
+    struct CapturingSimulationPublisher {
+        messages: std::sync::Arc<std::sync::Mutex<Vec<(&'static str, Vec<u8>)>>>,
+        fail: bool,
+    }
+
+    impl OmniPhysSimulationPublisher for CapturingSimulationPublisher {
+        type Error = &'static str;
+
+        fn publish_simulation(
+            &self,
+            topic: &'static str,
+            payload: &[u8],
+        ) -> Result<(), Self::Error> {
+            if self.fail {
+                return Err("simulated transport failure");
+            }
+            self.messages
+                .lock()
+                .unwrap()
+                .push((topic, payload.to_vec()));
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn simulation_adapter_denial_never_publishes() {
+        let messages = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let adapter = OmniPhysTransportAdapter::new(
+            DenyAllAdmission,
+            CapturingSimulationPublisher {
+                messages: messages.clone(),
+                fail: false,
+            },
+        );
+        adapter
+            .publish_decision(&Decision::Deny(DenyReason::Offline))
+            .unwrap();
+        assert!(messages.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn simulation_adapter_publishes_only_fixed_simulation_envelope() {
+        let messages = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let adapter = OmniPhysTransportAdapter::new(
+            DenyAllAdmission,
+            CapturingSimulationPublisher {
+                messages: messages.clone(),
+                fail: false,
+            },
+        );
+        let digest = "a".repeat(64);
+        adapter
+            .publish_decision(&Decision::AllowSimulation {
+                command_digest: digest.clone(),
+            })
+            .unwrap();
+        let captured = messages.lock().unwrap();
+        assert_eq!(captured.len(), 1);
+        assert_eq!(captured[0].0, OMNI_PHYS_SIMULATION_TOPIC);
+        let payload = std::str::from_utf8(&captured[0].1).unwrap();
+        assert!(payload.contains("mode=SIMULATION_ONLY"));
+        assert!(payload.contains(&format!("command_digest={digest}")));
+        assert!(!payload.contains("command_id="));
+        assert!(!payload.contains("actuator="));
+    }
+
+    #[test]
+    fn simulation_adapter_rejects_malformed_admission_digest() {
+        let messages = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let adapter = OmniPhysTransportAdapter::new(
+            DenyAllAdmission,
+            CapturingSimulationPublisher {
+                messages: messages.clone(),
+                fail: false,
+            },
+        );
+        let result = adapter.publish_decision(&Decision::AllowSimulation {
+            command_digest: "not-a-sha256".into(),
+        });
+        assert!(matches!(
+            result,
+            Err(OmniPhysAdapterError::InvalidAdmissionDecision)
+        ));
+        assert!(messages.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn simulation_adapter_propagates_transport_failure() {
+        let messages = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let adapter = OmniPhysTransportAdapter::new(
+            DenyAllAdmission,
+            CapturingSimulationPublisher {
+                messages,
+                fail: true,
+            },
+        );
+        let result = adapter.publish_decision(&Decision::AllowSimulation {
+            command_digest: "b".repeat(64),
+        });
+        assert!(matches!(
+            result,
+            Err(OmniPhysAdapterError::Publish("simulated transport failure"))
+        ));
+    }
+
 }
