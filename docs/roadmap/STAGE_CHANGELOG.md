@@ -1447,3 +1447,11 @@ The current source and test files were fetched from GitHub `main`. Their Git blo
 - 0.65: in-memory integration simulation; existing Rust SQLite WAL ledger retained; Rust `cargo test`, actual payments and provider invoice APIs not run.
 - GitHub Actions remains independently unverified because its workflow run terminated before exposing any job steps/logs. The local exact-source test result is not described as hosted CI PASS.
 - Global `production_approved=false`; external releases, payments, publication and live side effects remain denied.
+
+
+## 2026-12-11 — Stage 0.68 validation hardening
+
+- Rejected duplicate/invalid cache entries before dictionary construction; tightened digest, finite quality, and exact integer time validation.
+- Rejected invalid consolidation scheduler completion timestamps before state mutation.
+- Added three regression tests; total stage 0.67–0.77 test methods: 31. Execution is pending and no PASS is claimed.
+- Commits: `30a70fc3452dd4a730b0d8cd8affdc8a71a9268f`, `6da143bf6617d3120ab29a7b35288c019e6bb67e`.
