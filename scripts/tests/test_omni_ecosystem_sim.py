@@ -673,6 +673,16 @@ class Stage073VerifyHomeostasisTests(unittest.TestCase):
 
 
 class Stage074CausalTests(unittest.TestCase):
+    def test_deployment_approval_nonce_survives_clock_rollback(self):
+        key = b"deployment-approval-test-key-material-32-bytes!"
+        old = DeploymentApproval.issue(key, "a" * 64, "reviewer", 20, "nonce_clock_rollback")
+        copied = replace(old)
+        old.consume(key, candidate_digest="a" * 64, now=10)
+        newer = DeploymentApproval.issue(key, "b" * 64, "reviewer", 100, "nonce_clock_advance")
+        newer.consume(key, candidate_digest="b" * 64, now=30)
+        with self.assertRaises(StageError):
+            copied.consume(key, candidate_digest="a" * 64, now=11)
+
     def test_deployment_approval_copy_cannot_replay_same_nonce(self):
         key = b"deployment-approval-test-key-material-32-bytes!"
         approval = DeploymentApproval.issue(key, "a" * 64, "reviewer", 50, "copy_nonce")
