@@ -17,6 +17,11 @@ from scripts.omni_ecosystem_sim import (
 
 
 class Stage067CogTests(unittest.TestCase):
+    def test_merge_proposals_enforce_event_count_budget(self):
+        events = ((f"event_{index}", "root", f"{index:064x}") for index in range(100_001))
+        with self.assertRaises(StageError):
+            BitemporalGraph.merge_proposals(events)
+
     def test_merge_proposals_reject_malformed_event_shapes(self):
         for events in (
             None,
@@ -109,6 +114,18 @@ class Stage067CogTests(unittest.TestCase):
             graph.link("tenant_a", "a", "b", "supports", 10)
             with self.assertRaises(StageError):
                 graph.link("tenant_a", "a", "b", "supports", 30)
+            graph.close()
+
+    def test_delete_is_idempotent_only_for_same_tombstone_transaction(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            body = "delete-once"
+            graph.put(MemoryRecord("tenant_a", "m", MemoryLayer.SEMANTIC,
+                body, 1, 1, "source", hashlib.sha256(body.encode()).hexdigest(), 90))
+            graph.delete("tenant_a", "m", 5)
+            graph.delete("tenant_a", "m", 5)
+            with self.assertRaises(StageError):
+                graph.delete("tenant_a", "m", 6)
             graph.close()
 
     def test_bitemporal_delete_preserves_pre_delete_snapshot_and_graph(self):
