@@ -331,21 +331,26 @@ class BitemporalGraph:
         unique: dict[str,tuple[str,str,str]] = {}
         try:
             iterator = iter(events)
-        except TypeError as exc:
+        except Exception as exc:
             raise StageError("merge event iterable required") from exc
-        for index,event in enumerate(iterator, start=1):
-            if index>MAX_MERGE_PROPOSAL_EVENTS:
-                raise StageError("merge proposal event budget exceeded")
-            if not isinstance(event,(tuple,list)) or len(event)!=3:
-                raise StageError("merge event must contain exactly three fields")
-            event_id,parent,digest=event
-            if not _identifier(event_id) or not _identifier(parent) or not _sha256_hex(digest):
-                raise StageError("invalid merge event")
-            previous = unique.get(event_id)
-            candidate = (event_id,parent,digest)
-            if previous is not None and previous != candidate:
-                raise StageError("conflicting event identity")
-            unique[event_id] = candidate
+        try:
+            for index,event in enumerate(iterator, start=1):
+                if index>MAX_MERGE_PROPOSAL_EVENTS:
+                    raise StageError("merge proposal event budget exceeded")
+                if not isinstance(event,(tuple,list)) or len(event)!=3:
+                    raise StageError("merge event must contain exactly three fields")
+                event_id,parent,digest=event
+                if not _identifier(event_id) or not _identifier(parent) or not _sha256_hex(digest):
+                    raise StageError("invalid merge event")
+                previous = unique.get(event_id)
+                candidate = (event_id,parent,digest)
+                if previous is not None and previous != candidate:
+                    raise StageError("conflicting event identity")
+                unique[event_id] = candidate
+        except StageError:
+            raise
+        except Exception as exc:
+            raise StageError("merge event source failed during iteration") from exc
         return sorted(unique.values(), key=lambda item:(item[1],item[0],item[2]))
 
 
@@ -376,8 +381,8 @@ class MemoryConsolidator:
     def __init__(self, entries: Iterable[CacheEntry]):
         try:
             supplied = tuple(islice(iter(entries), 100_001))
-        except TypeError as exc:
-            raise StageError("cache entry iterable required") from exc
+        except Exception as exc:
+            raise StageError("cache entry iterable could not be read") from exc
         if len(supplied)>100_000:
             raise StageError("cache entry capacity reached")
         if any(not isinstance(entry, CacheEntry) for entry in supplied):
@@ -1441,9 +1446,10 @@ class EphemeralToolSandbox:
             return len(value) <= 64 and all(
                 EphemeralToolSandbox._safe_value(item,depth+1) for item in value
             )
-        if isinstance(value, Mapping):
+        if type(value) is dict:
             return (len(value) <= 32
-                    and all(_identifier(key) and EphemeralToolSandbox._safe_value(item,depth+1)
+                    and all(type(key) is str and _identifier(key)
+                            and EphemeralToolSandbox._safe_value(item,depth+1)
                             for key,item in value.items()))
         return False
 
