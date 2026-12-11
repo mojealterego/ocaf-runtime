@@ -12,7 +12,7 @@ Source basis: canonical \`ROADMAP.md\`; \`PDF11\`–\`PDF17\` semantic reviews; 
 | 0.69 | OmniArbitrage | SLA/cost/latency/quality routing, deterministic epsilon exploration, BATNA fallback, outage fail-closed |
 | 0.70 | OmniContract + OmniChaos | typed retry contract, idempotency guard, bounded retries, circuit breaker and half-open single probe |
 | 0.71 | OmniStrategy | bounded DAG/topological planning, cycle/missing dependency detection, cost cap, independent outcome verifier callback |
-| 0.72 | OmniSense + OmniEvolve | bounded hypothesis selection, shadow-only candidate registry, base-digest binding, explicit human promotion gate |
+| 0.72 | OmniSense + OmniEvolve | bounded UCB-style graph exploration, shadow-only candidate registry, base-digest binding, explicit human promotion gate |
 | 0.73 | OmniVerify + OmniHomeostasis | exhaustive finite-state invariant checker with explicit state cap, resource budget reservation/release |
 | 0.74 | OmniCausal | validated acyclic structural causal model, deterministic interventions/counterfactuals, one-use candidate-digest-bound deployment approval |
 | 0.75 | OmniLatent + OmniAdaptive | model/version/dimension-bound embeddings, lease epochs and expiry, allowlisted callable sandbox (no eval/exec) |
@@ -24,17 +24,17 @@ Source basis: canonical \`ROADMAP.md\`; \`PDF11\`–\`PDF17\` semantic reviews; 
 - Implementation: \`scripts/omni_ecosystem_sim.py\`
 - Tests: \`scripts/tests/test_omni_ecosystem_sim.py\`
 - Test command: \`python3 -m unittest scripts.tests.test_omni_ecosystem_sim -v\`
-- Test cases: 25 deterministic tests (three for 0.67 and two per stage for 0.68–0.77), including tenant isolation, poisoning, rollback, provider outage, breaker recovery, DAG cycles, human approval, finite-state explosion, causal cycles, lease expiry, sandbox denial, unverified proof receipt and repeatability.
+- Test cases: 27 deterministic tests (three for 0.67 and two per stage for 0.68–0.77), including tenant isolation, poisoning, rollback, provider outage, breaker recovery, DAG cycles, human approval, finite-state explosion, causal cycles, lease expiry, sandbox denial, unverified proof receipt and repeatability.
 
 ## Source pinning and execution status
 
-- `scripts/omni_ecosystem_sim.py` blob SHA: `67b2fc375e63e9fbb9da0539e6772a5fbcba7ed5`.
-- `scripts/tests/test_omni_ecosystem_sim.py` blob SHA: `05a62f80732774081267de35a9c7f827be11979a`.
+- `scripts/omni_ecosystem_sim.py` blob SHA: `28ac45a16eeb24a3cc6d51d6ef4e65919ead4dd4`.
+- `scripts/tests/test_omni_ecosystem_sim.py` blob SHA: `089ace5f440a6b258f0615f83332bac94f9529ae`.
 - `src/omni_phys.rs` blob SHA: `4e2c2a8eddef5865da52325030abf1f182ccf2f8`.
 - `src/lib.rs` blob SHA: `cb37e6785aae17b39bfc7d5a93bb88300a69a8ac`.
 - `formal/OmniMath.lean` blob SHA: `e2d60d9530121dbc6ccbe7030c6662fe219e666a`.
 
-The 25 Python test cases are committed but have not been independently executed against these exact re-fetched blobs in this session. GitHub Actions for the current main head report immediate `failure`; the workflow-job endpoint returns no step records and the job-log endpoint returns `BlobNotFound`. No test PASS or Rust compilation PASS is claimed from those runs.
+The 27 Python test cases are committed but have not been independently executed against these exact re-fetched blobs in this session. GitHub Actions for the current main head report immediate `failure`; the workflow-job endpoint returns no step records and the job-log endpoint returns `BlobNotFound`. No test PASS or Rust compilation PASS is claimed from those runs.
 
 ## Explicit limitations
 
