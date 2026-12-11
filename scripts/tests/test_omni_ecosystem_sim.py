@@ -673,6 +673,14 @@ class Stage073VerifyHomeostasisTests(unittest.TestCase):
 
 
 class Stage074CausalTests(unittest.TestCase):
+    def test_deployment_approval_copy_cannot_replay_same_nonce(self):
+        key = b"deployment-approval-test-key-material-32-bytes!"
+        approval = DeploymentApproval.issue(key, "a" * 64, "reviewer", 50, "copy_nonce")
+        copied = replace(approval)
+        approval.consume(key, candidate_digest="a" * 64, now=10)
+        with self.assertRaises(StageError):
+            copied.consume(key, candidate_digest="a" * 64, now=10)
+
     def test_causal_planner_handles_deep_dag_without_recursion(self):
         count = 1500
         equations = {f"node{i:04d}": (lambda values: 1) for i in range(count)}
