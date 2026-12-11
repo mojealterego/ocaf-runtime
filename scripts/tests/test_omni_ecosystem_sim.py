@@ -363,6 +363,16 @@ class Stage071StrategyTests(unittest.TestCase):
 
 
 class Stage072EvolutionSenseTests(unittest.TestCase):
+    def test_bounded_graph_search_rejects_bool_budgets_and_malformed_visits(self):
+        hypotheses = [SearchHypothesis("h", .5, .2, .1, visits=True)]
+        with self.assertRaises(StageError):
+            bounded_graph_search(hypotheses, max_expansions=1, max_cost=1)
+        with self.assertRaises(StageError):
+            bounded_graph_search([SearchHypothesis("h", .5, .2, .1)],
+                                 max_expansions=True, max_cost=1)
+        with self.assertRaises(StageError):
+            bounded_graph_search(["not-a-hypothesis"], max_expansions=1, max_cost=1)
+
     def test_candidate_boolean_fields_must_be_exact_booleans(self):
         gate = EvolutionGate()
         base = EvolutionCandidate("candidate", "a" * 64, "b" * 64, "c" * 64, .995, True)
@@ -372,6 +382,20 @@ class Stage072EvolutionSenseTests(unittest.TestCase):
             gate.submit(replace(base, regression_free=1))
         with self.assertRaises(StageError):
             gate.submit(replace(base, safety_score=True))
+
+    def test_candidate_promotion_is_atomic_under_concurrency(self):
+        gate = EvolutionGate()
+        candidate = EvolutionCandidate("race", "a" * 64, "b" * 64, "c" * 64, .999, True)
+        gate.submit(candidate)
+        def promote_once(_):
+            try:
+                gate.promote("race", human_approved=True, approved_base_digest="a" * 64)
+                return True
+            except StageError:
+                return False
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            outcomes = list(pool.map(promote_once, range(32)))
+        self.assertEqual(sum(outcomes), 1)
 
     def test_shadow_only_then_human_approval(self):
         gate=EvolutionGate()
