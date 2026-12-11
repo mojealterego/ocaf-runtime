@@ -1267,9 +1267,15 @@ class LeaseWorkQueue:
 class EphemeralToolSandbox:
     """Allowlisted callable dispatch; never evaluates user-provided code."""
     def __init__(self, tools: Mapping[str,Callable[[Mapping[str,object]],object]]):
-        if any(not _identifier(k) or not callable(v) for k,v in tools.items()):
+        if not isinstance(tools,Mapping) or len(tools)>256:
+            raise StageError("invalid or oversized tool registry")
+        try:
+            entries=tuple(tools.items())
+        except Exception as exc:
+            raise StageError("tool registry could not be read") from exc
+        if any(not _identifier(key) or not callable(tool) for key,tool in entries):
             raise StageError("invalid tool registry")
-        self.tools=dict(tools)
+        self.tools=MappingProxyType(dict(entries))
 
     @staticmethod
     def _safe_value(value: object, depth: int = 0) -> bool:
@@ -1295,10 +1301,10 @@ class EphemeralToolSandbox:
 
     def invoke(self, name: str, args: Mapping[str,object], *,
                allowed: frozenset[str], max_args: int = 32) -> object:
-        if (not _identifier(name) or not isinstance(args,Mapping)
+        if (not _identifier(name) or not isinstance(args,dict)
             or type(max_args) is not int or not 0 <= max_args <= 32
             or len(args)>max_args or not isinstance(allowed,frozenset)
-            or any(not _identifier(item) for item in allowed)):
+            or len(allowed)>256 or any(not _identifier(item) for item in allowed)):
             raise StageError("sandbox capability denied")
         if name not in allowed or name not in self.tools:
             raise StageError("sandbox capability denied")
