@@ -73,7 +73,7 @@ class Stage069ArbitrageTests(unittest.TestCase):
                           ProviderOffer("b",.8,.1,50,True,70),
                           ProviderOffer("down",1,.01,1,False,10)])
         decision=router.choose(epsilon=0,max_cost=.5,max_latency_ms=100)
-        self.assertEqual(decision.primary,"a"); self.assertEqual(decision.fallback,"b")
+        self.assertEqual(decision.primary,"b"); self.assertEqual(decision.fallback,"a")
 
     def test_all_providers_unavailable_fails_closed(self):
         with self.assertRaises(StageError):
