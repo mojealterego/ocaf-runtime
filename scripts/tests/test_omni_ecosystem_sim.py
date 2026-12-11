@@ -232,6 +232,15 @@ class Stage068SleepTests(unittest.TestCase):
         with self.assertRaises(StageError):
             store.commit(tampered_plan)
 
+    def test_commit_rejects_boolean_plan_counters(self):
+        entry = CacheEntry("x", "a" * 64, .9, 1, 1, 10)
+        store = MemoryConsolidator([entry])
+        plan = store.plan(2)
+        with self.assertRaises(StageError):
+            store.commit(replace(plan, baseline_hits=True))
+        with self.assertRaises(StageError):
+            store.commit(replace(plan, projected_hits=True))
+
     def test_commit_rejects_noniterable_constructor_input(self):
         with self.assertRaises(StageError):
             MemoryConsolidator(None)
