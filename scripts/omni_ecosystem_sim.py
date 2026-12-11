@@ -108,7 +108,9 @@ class BitemporalGraph:
 
     def as_of(self, tenant: str, valid_at: int, transaction_at: int,
               layer: MemoryLayer | None = None) -> list[tuple]:
-        if not _identifier(tenant) or min(valid_at,transaction_at) <= 0:
+        if (not _identifier(tenant) or type(valid_at) is not int
+            or type(transaction_at) is not int or min(valid_at,transaction_at) <= 0
+            or layer is not None and not isinstance(layer,MemoryLayer)):
             raise StageError("invalid as-of query")
         sql = """SELECT memory_id,layer,content,valid_from,transaction_time,
                         source,source_digest,trust,valid_to
