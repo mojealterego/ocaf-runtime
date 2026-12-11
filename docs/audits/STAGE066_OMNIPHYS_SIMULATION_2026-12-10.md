@@ -15,7 +15,7 @@ Source basis: canonical ROADMAP.md stage 0.66; PDF24 semantic review, pages 15â€
 Added `scripts/omni_phys_sim.py`, an isolated deterministic reference model, and `src/omni_phys.rs`, a native Rust fail-closed authorization contract exported from `src/lib.rs`:
 - tenant-, actor- and device-bound HMAC simulation capabilities with exact action allowlists and maximum 30-second lifetime;
 - authenticated device identity gate and strict tenant/device binding;
-- replay protection for capability nonce and command ID, serialized under a process-local lock;
+- Python simulation replay protection for capability nonce and command ID, serialized under a process-local lock; the native Rust gate has an in-memory default plus an optional durable SQLite replay ledger (`with_replay_db`), documented in the 2026-12-11 increment below;
 - emergency-stop latch, watchdog heartbeat timeout, closed-interlock checks, device fault and offline fail-closed gates;
 - canonical command digest and explicit `SIMULATION_ONLY` / `SAFE_SIMULATED_HOLD` result;
 - no hardware access, Zenoh publication, process launch, motor actuation or external side effect.
@@ -34,7 +34,7 @@ The committed GitHub blob IDs are:
 
 The exact committed module and test blobs have been re-fetched and inspected. A byte-for-byte local re-execution and a green hosted Actions run are still pending. This is not a GitHub Actions PASS.
 
-Native Rust contract includes four unit tests for simulation-only admission, replay, e-stop, interlocks, tenant/device identity, authentication, capability tampering and watchdog expiry. These tests are committed but have not been executed by a successful Cargo run.
+Native Rust contract originally included four unit tests for simulation-only admission, replay, e-stop, interlocks, tenant/device identity, authentication, capability tampering and watchdog expiry. Three durable-SQLite regression tests were subsequently added (seven native Rust test functions in current source); none has been confirmed by a successful Cargo run.
 
 ## CI status
 
@@ -43,7 +43,7 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 ## Explicit non-claims and remaining work
 
 - HMAC key is a deterministic test fixture, not device PKI, secure element or production identity.
-- Replay state is in-memory and process-local; no durable cluster ledger or cross-host fencing is claimed.
+- The Python simulation and the Rust `OmniPhysGate::new` constructor use process-local/in-memory replay state. The Rust `with_replay_db` constructor adds a durable SQLite option; independent-process crash/restart, shared-host locking under real processes and cross-host/cluster fencing remain unverified and are not claimed.
 - Watchdog and interlock inputs are supplied test snapshots, not hardware-sourced signals.
 - No real e-stop circuit, PLC/safety controller, authenticated Zenoh device session, robot/IoT adapter, hardware-in-loop test, physical risk assessment or deployment is implemented.
 - Existing child robotics agent remains DRAFT/DENY and must be integrated only through separate OMAs identity, OMAt tool authorization and OM Engine admission gates.
@@ -51,7 +51,7 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 
 ## Status
 
-`IMPLEMENTED` + `LOCAL_SIMULATION_TESTED` for the isolated safety decision contract only. Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN` pending byte-for-byte re-fetch-and-rerun of the committed Python module, successful Cargo execution of the Rust unit tests, Zenoh adapter integration, durable replay/fencing, real device identity and hardware-in-loop evidence. `deployment_type=simulation_only`, `production_approved=false`.
+`IMPLEMENTED` for the isolated safety decision contract only; historical local test reports are not a fresh verification of the current commit. Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN` pending byte-for-byte test execution against current blobs, successful Cargo execution of the seven Rust test functions, independent-process durable replay/restart tests, Zenoh adapter integration, device-originated authenticated signals and hardware-in-loop evidence. `deployment_type=simulation_only`, `production_approved=false`.
 
 ## 2026-12-11 â€” durable replay-store implementation increment (EXECUTION_PENDING)
 
