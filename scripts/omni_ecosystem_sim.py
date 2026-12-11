@@ -135,6 +135,11 @@ class BitemporalGraph:
                     if identity != expected:
                         raise StageError("conflicting memory transaction identity")
                 else:
+                    tombstone = self.db.execute("""SELECT 1 FROM memory_tombstones
+                        WHERE tenant=? AND memory_id=? LIMIT 1""",
+                        (record.tenant,record.memory_id)).fetchone()
+                    if tombstone is not None:
+                        raise StageError("memory ID is permanently tombstoned")
                     self.db.execute("""INSERT INTO memories
                         (tenant,memory_id,layer,content,valid_from,transaction_time,
                          source,source_digest,trust,valid_to,deleted)
@@ -186,12 +191,13 @@ class BitemporalGraph:
                 for memory_id in (source_id,target_id):
                     found=self.db.execute("""SELECT 1 FROM memories m
                         WHERE m.tenant=? AND m.memory_id=? AND m.deleted=0
+                          AND m.transaction_time<=?
                           AND NOT EXISTS (
                             SELECT 1 FROM memory_tombstones t
                             WHERE t.tenant=m.tenant AND t.memory_id=m.memory_id
                               AND t.transaction_time<=?
                           ) LIMIT 1""",
-                        (tenant,memory_id,transaction_time)).fetchone()
+                        (tenant,memory_id,transaction_time,transaction_time)).fetchone()
                     if found is None: raise StageError("edge endpoint missing or deleted")
                 duplicate=self.db.execute("""SELECT 1 FROM memory_edges
                     WHERE tenant=? AND source_id=? AND target_id=? AND relation=?
@@ -251,7 +257,7 @@ class BitemporalGraph:
                       )
                     ORDER BY e.target_id,e.relation""",(tenant,source_id)).fetchall()
             else:
-                rows = self.db.execute("""SELECT e.target_id,e.relation FROM memory_edges e
+                rows = self.db.execute("""SELECT DISTINCT e.target_id,e.relation FROM memory_edges e
                     WHERE e.tenant=? AND e.source_id=? AND e.deleted=0
                       AND e.transaction_time<=?
                       AND NOT EXISTS (
