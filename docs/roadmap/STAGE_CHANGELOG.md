@@ -1514,3 +1514,10 @@ The current source and test files were fetched from GitHub `main`. Their Git blo
 - 0.66: added a Rust process-boundary regression that launches the same test executable, reopens the file-backed SQLite replay ledger from a second process and expects replay denial. Current source inventory: 16 Python methods and 8 Rust test functions.
 - Current 0.67–0.77 source inventory: 88 authored Python test methods (0.67=12, 0.68=14, 0.69=4, 0.70=9, 0.71=9, 0.72=8, 0.73=7, 0.74=9, 0.75=8, 0.76=5, 0.77=3).
 - These tests are authored but not executed against the current exact blobs. No PASS or production approval is asserted.
+## 2026-12-11 — 0.66 native Zenoh simulation adapter
+
+- Added `ZenohOmniPhysSimulationAdapter` using the existing Zenoh `Session` and asynchronous publication path. It publishes only the fixed simulation key expression and only a validated `SIMULATION_ONLY` envelope.
+- Extracted a common simulation-envelope validator for both the transport-neutral test adapter and native Zenoh adapter. DENY publishes nothing; invalid digests fail closed.
+- Durable replay key namespace now binds tenant/device plus key kind and SHA-256; legacy unscoped replay keys are still checked during migration.
+- Added native Rust regressions for tenant/device replay-key scope, legacy replay denial and gate-to-adapter dispatch. Native Rust source inventory: 15 test functions; Python OmniPhys source inventory: 16 test methods.
+- Native Zenoh path is source-implemented under the existing `zenoh` feature. `cargo test` and feature-enabled runtime publication remain unverified; no PASS, hardware, HIL or production approval is claimed.
