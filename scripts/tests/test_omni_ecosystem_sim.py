@@ -313,6 +313,16 @@ class Stage071StrategyTests(unittest.TestCase):
 
 
 class Stage072EvolutionSenseTests(unittest.TestCase):
+    def test_candidate_boolean_fields_must_be_exact_booleans(self):
+        gate = EvolutionGate()
+        base = EvolutionCandidate("candidate", "a" * 64, "b" * 64, "c" * 64, .995, True)
+        with self.assertRaises(StageError):
+            gate.submit(replace(base, shadow_only=1))
+        with self.assertRaises(StageError):
+            gate.submit(replace(base, regression_free=1))
+        with self.assertRaises(StageError):
+            gate.submit(replace(base, safety_score=True))
+
     def test_shadow_only_then_human_approval(self):
         gate=EvolutionGate()
         c=EvolutionCandidate("c1","a"*64,"b"*64,"c"*64,.995,True)
@@ -381,6 +391,29 @@ class Stage073VerifyHomeostasisTests(unittest.TestCase):
 
 
 class Stage074CausalTests(unittest.TestCase):
+    def test_deployment_approval_is_single_use_under_concurrency(self):
+        key = b"deployment-approval-test-key-material-32-bytes!"
+        approval = DeploymentApproval.issue(key, "a" * 64, "reviewer", 50, "nonce")
+        def consume_once(_):
+            try:
+                approval.consume(key, candidate_digest="a" * 64, now=10)
+                return True
+            except StageError:
+                return False
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            outcomes = list(pool.map(consume_once, range(32)))
+        self.assertEqual(sum(outcomes), 1)
+
+    def test_invalid_causal_model_schema_and_equation_exception_fail_closed(self):
+        with self.assertRaises(StageError):
+            StructuralModel({"../node": lambda _: 1}, {"../node": ()}).validate()
+        with self.assertRaises(StageError):
+            StructuralModel({"node": lambda _: 1}, {"node": ("bad/parent",)}).validate()
+        model = StructuralModel({"node": lambda _: (_ for _ in ()).throw(RuntimeError())},
+                                 {"node": ("input",)})
+        with self.assertRaises(StageError):
+            model.simulate({"input": 1})
+
     def test_counterfactual_intervention(self):
         model=StructuralModel(
             {"load":lambda v:v["demand"]*2,"cost":lambda v:v["load"]+v["price"]},
