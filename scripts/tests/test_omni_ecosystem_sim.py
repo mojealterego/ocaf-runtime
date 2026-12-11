@@ -638,6 +638,11 @@ class Stage072EvolutionSenseTests(unittest.TestCase):
         with self.assertRaises(StageError):
             gate.submit(candidate)
 
+    def test_bounded_graph_search_rejects_out_of_range_visit_counter(self):
+        with self.assertRaises(StageError):
+            bounded_graph_search([SearchHypothesis("h", .5, .2, .1, visits=2**63)],
+                                 max_expansions=1, max_cost=1)
+
     def test_bounded_graph_search_rejects_bool_budgets_and_malformed_visits(self):
         hypotheses = [SearchHypothesis("h", .5, .2, .1, visits=True)]
         with self.assertRaises(StageError):
@@ -823,6 +828,12 @@ class Stage074CausalTests(unittest.TestCase):
             outcomes = list(pool.map(consume_once, range(32)))
         self.assertEqual(sum(outcomes), 1)
 
+    def test_causal_model_rejects_undeclared_exogenous_input(self):
+        model = StructuralModel({"node": lambda values: values["declared"]},
+                                 {"node": ("declared",)})
+        with self.assertRaises(StageError):
+            model.simulate({"declared": 1, "unexpected": 2})
+
     def test_causal_equations_receive_read_only_bounded_inputs(self):
         def mutate(values):
             values["external"] = 99
@@ -884,6 +895,17 @@ class Stage075LatentAdaptiveTests(unittest.TestCase):
             queue.claim("task_1", "worker_1", 3, 5)
         with self.assertRaises(StageError):
             LeaseWorkQueue(max_tasks=True)
+
+    def test_work_lease_completion_requires_original_token_object(self):
+        queue = LeaseWorkQueue()
+        lease = queue.claim("task", "worker", 1, 5)
+        copied = replace(lease)
+        with self.assertRaises(StageError):
+            queue.complete(copied, 2)
+        queue.complete(lease, 2)
+        queue._completed.add(("unknown_task", 1))
+        with self.assertRaises(StageError):
+            queue.claim("task", "worker", 3, 5)
 
     def test_lease_rejects_bool_clock_ttl_and_malformed_completion(self):
         queue = LeaseWorkQueue()
