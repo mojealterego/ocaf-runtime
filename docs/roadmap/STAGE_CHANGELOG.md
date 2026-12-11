@@ -1495,3 +1495,9 @@ The current source and test files were fetched from GitHub `main`. Their Git blo
 - 0.72: strict promotion input types and digest validation. 7 test methods.
 - 0.75: sandbox callable output is restricted to bounded JSON-safe data and capped at 16 KiB; adapter exceptions fail closed. 6 test methods.
 - Current 0.67–0.77 inventory: 68 authored Python methods. None is claimed as executed PASS.
+
+## 2026-12-11 — 0.68 scheduler concurrency and current inventory
+
+- `ConsolidationScheduler` constructor/state validation, synchronized due-window and mark-completed operations, and idempotent concurrent completion were added.
+- Current stage 0.67–0.77 source inventory: 71 authored Python test methods (0.67=10, 0.68=11, 0.69=4, 0.70=9, 0.71=6, 0.72=7, 0.73=6, 0.74=5, 0.75=6, 0.76=4, 0.77=3). OmniPhys 0.66 has 16 authored Python and 7 authored Rust tests.
+- Test execution remains pending; no PASS asserted.
