@@ -79,17 +79,30 @@ class BitemporalGraph:
             relation TEXT NOT NULL, transaction_time INTEGER NOT NULL,
             deleted INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY(tenant,source_id,target_id,relation,transaction_time))""")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS memory_tombstones(
+            tenant TEXT NOT NULL, memory_id TEXT NOT NULL, transaction_time INTEGER NOT NULL,
+            PRIMARY KEY(tenant,memory_id,transaction_time))""")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS edge_tombstones(
+            tenant TEXT NOT NULL, source_id TEXT NOT NULL, target_id TEXT NOT NULL,
+            relation TEXT NOT NULL, transaction_time INTEGER NOT NULL,
+            PRIMARY KEY(tenant,source_id,target_id,relation,transaction_time))""")
         self._lock = threading.RLock()
 
     def close(self) -> None:
         self.db.close()
 
     def put(self, record: MemoryRecord) -> str:
-        if (not isinstance(record.layer,MemoryLayer) or not _identifier(record.tenant) or not _identifier(record.memory_id)
-            or not _identifier(record.source) or len(record.content) > 65536
-            or not record.content or record.valid_from <= 0
-            or record.transaction_time <= 0 or not 0 <= record.trust <= 100
-            or record.valid_to is not None and record.valid_to <= record.valid_from):
+        if (not isinstance(record, MemoryRecord)
+            or not isinstance(record.layer,MemoryLayer)
+            or not _identifier(record.tenant) or not _identifier(record.memory_id)
+            or not _identifier(record.source)
+            or not isinstance(record.content, str) or not 0 < len(record.content) <= 65536
+            or type(record.valid_from) is not int or record.valid_from <= 0
+            or type(record.transaction_time) is not int or record.transaction_time <= 0
+            or type(record.trust) is not int or not 0 <= record.trust <= 100
+            or record.valid_to is not None and (
+                type(record.valid_to) is not int or record.valid_to <= record.valid_from
+            )):
             raise StageError("invalid memory record")
         digest = sha256(record.content.encode()).hexdigest()
         if digest != record.source_digest:
@@ -99,13 +112,23 @@ class BitemporalGraph:
         with self._lock:
             self.db.execute("BEGIN IMMEDIATE")
             try:
-                self.db.execute("""INSERT INTO memories
-                    (tenant,memory_id,layer,content,valid_from,transaction_time,
-                     source,source_digest,trust,valid_to,deleted)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,0)""",
-                    (record.tenant,record.memory_id,record.layer.value,record.content,
-                     record.valid_from,record.transaction_time,record.source,
-                     record.source_digest,record.trust,record.valid_to))
+                identity = self.db.execute("""SELECT layer,content,valid_from,source,
+                    source_digest,trust,valid_to,deleted FROM memories
+                    WHERE tenant=? AND memory_id=? AND transaction_time=?""",
+                    (record.tenant,record.memory_id,record.transaction_time)).fetchone()
+                expected = (record.layer.value,record.content,record.valid_from,record.source,
+                            record.source_digest,record.trust,record.valid_to,0)
+                if identity is not None:
+                    if identity != expected:
+                        raise StageError("conflicting memory transaction identity")
+                else:
+                    self.db.execute("""INSERT INTO memories
+                        (tenant,memory_id,layer,content,valid_from,transaction_time,
+                         source,source_digest,trust,valid_to,deleted)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,0)""",
+                        (record.tenant,record.memory_id,record.layer.value,record.content,
+                         record.valid_from,record.transaction_time,record.source,
+                         record.source_digest,record.trust,record.valid_to))
                 self.db.execute("COMMIT")
             except Exception:
                 self.db.execute("ROLLBACK")
@@ -118,12 +141,17 @@ class BitemporalGraph:
             or type(transaction_at) is not int or min(valid_at,transaction_at) <= 0
             or layer is not None and not isinstance(layer,MemoryLayer)):
             raise StageError("invalid as-of query")
-        sql = """SELECT memory_id,layer,content,valid_from,transaction_time,
-                        source,source_digest,trust,valid_to
-                 FROM memories WHERE tenant=? AND deleted=0
-                   AND valid_from<=? AND transaction_time<=?
-                   AND (valid_to IS NULL OR valid_to>?)"""
-        args: list[object] = [tenant,valid_at,transaction_at,valid_at]
+        sql = """SELECT m.memory_id,m.layer,m.content,m.valid_from,m.transaction_time,
+                        m.source,m.source_digest,m.trust,m.valid_to
+                 FROM memories m WHERE m.tenant=? AND m.deleted=0
+                   AND m.valid_from<=? AND m.transaction_time<=?
+                   AND (m.valid_to IS NULL OR m.valid_to>?)
+                   AND NOT EXISTS (
+                     SELECT 1 FROM memory_tombstones t
+                     WHERE t.tenant=m.tenant AND t.memory_id=m.memory_id
+                       AND t.transaction_time<=?
+                   )"""
+        args: list[object] = [tenant,valid_at,transaction_at,valid_at,transaction_at]
         if layer is not None:
             sql += " AND layer=?"
             args.append(layer.value)
@@ -143,18 +171,42 @@ class BitemporalGraph:
             self.db.execute("BEGIN IMMEDIATE")
             try:
                 for memory_id in (source_id,target_id):
-                    found=self.db.execute("""SELECT 1 FROM memories
-                        WHERE tenant=? AND memory_id=? AND deleted=0 LIMIT 1""",
-                        (tenant,memory_id)).fetchone()
+                    found=self.db.execute("""SELECT 1 FROM memories m
+                        WHERE m.tenant=? AND m.memory_id=? AND m.deleted=0
+                          AND NOT EXISTS (
+                            SELECT 1 FROM memory_tombstones t
+                            WHERE t.tenant=m.tenant AND t.memory_id=m.memory_id
+                              AND t.transaction_time<=?
+                          ) LIMIT 1""",
+                        (tenant,memory_id,transaction_time)).fetchone()
                     if found is None: raise StageError("edge endpoint missing or deleted")
+                duplicate=self.db.execute("""SELECT 1 FROM memory_edges
+                    WHERE tenant=? AND source_id=? AND target_id=? AND relation=?
+                      AND transaction_time=? AND deleted=0""",
+                    (tenant,source_id,target_id,relation,transaction_time)).fetchone()
+                if duplicate is not None:
+                    self.db.execute("COMMIT")
+                    return
                 cycle=self.db.execute("""WITH RECURSIVE reach(node) AS (
-                    SELECT target_id FROM memory_edges
-                    WHERE tenant=? AND source_id=? AND deleted=0
+                    SELECT target_id FROM memory_edges e
+                    WHERE e.tenant=? AND e.source_id=? AND e.deleted=0
+                      AND NOT EXISTS (
+                        SELECT 1 FROM edge_tombstones t
+                        WHERE t.tenant=e.tenant AND t.source_id=e.source_id
+                          AND t.target_id=e.target_id AND t.relation=e.relation
+                          AND t.transaction_time<=?
+                      )
                     UNION
                     SELECT e.target_id FROM memory_edges e JOIN reach r
                     ON e.source_id=r.node WHERE e.tenant=? AND e.deleted=0
+                      AND NOT EXISTS (
+                        SELECT 1 FROM edge_tombstones t
+                        WHERE t.tenant=e.tenant AND t.source_id=e.source_id
+                          AND t.target_id=e.target_id AND t.relation=e.relation
+                          AND t.transaction_time<=?
+                      )
                 ) SELECT 1 FROM reach WHERE node=? LIMIT 1""",
-                    (tenant,target_id,tenant,source_id)).fetchone()
+                    (tenant,target_id,transaction_time,tenant,transaction_time,source_id)).fetchone()
                 if cycle is not None: raise StageError("knowledge graph cycle")
                 self.db.execute("""INSERT INTO memory_edges
                     (tenant,source_id,target_id,relation,transaction_time,deleted)
@@ -165,13 +217,36 @@ class BitemporalGraph:
                 self.db.execute("ROLLBACK")
                 raise
 
-    def neighbors(self, tenant: str, source_id: str) -> list[tuple[str,str]]:
-        if not _identifier(tenant) or not _identifier(source_id):
+    def neighbors(self, tenant: str, source_id: str,
+                  transaction_at: int | None = None) -> list[tuple[str,str]]:
+        if (not _identifier(tenant) or not _identifier(source_id)
+            or transaction_at is not None and (
+                type(transaction_at) is not int or transaction_at <= 0
+            )):
             raise StageError("invalid graph query")
         with self._lock:
-            return self.db.execute("""SELECT target_id,relation FROM memory_edges
-                WHERE tenant=? AND source_id=? AND deleted=0
-                ORDER BY target_id,relation""",(tenant,source_id)).fetchall()
+            if transaction_at is None:
+                rows = self.db.execute("""SELECT e.target_id,e.relation FROM memory_edges e
+                    WHERE e.tenant=? AND e.source_id=? AND e.deleted=0
+                      AND NOT EXISTS (
+                        SELECT 1 FROM edge_tombstones t
+                        WHERE t.tenant=e.tenant AND t.source_id=e.source_id
+                          AND t.target_id=e.target_id AND t.relation=e.relation
+                      )
+                    ORDER BY e.target_id,e.relation""",(tenant,source_id)).fetchall()
+            else:
+                rows = self.db.execute("""SELECT e.target_id,e.relation FROM memory_edges e
+                    WHERE e.tenant=? AND e.source_id=? AND e.deleted=0
+                      AND e.transaction_time<=?
+                      AND NOT EXISTS (
+                        SELECT 1 FROM edge_tombstones t
+                        WHERE t.tenant=e.tenant AND t.source_id=e.source_id
+                          AND t.target_id=e.target_id AND t.relation=e.relation
+                          AND t.transaction_time<=?
+                      )
+                    ORDER BY e.target_id,e.relation""",
+                    (tenant,source_id,transaction_at,transaction_at)).fetchall()
+            return rows
 
     def delete(self, tenant: str, memory_id: str, transaction_time: int) -> None:
         if not _identifier(tenant) or not _identifier(memory_id) or type(transaction_time) is not int or transaction_time <= 0:
@@ -179,14 +254,21 @@ class BitemporalGraph:
         with self._lock:
             self.db.execute("BEGIN IMMEDIATE")
             try:
-                cur = self.db.execute("""UPDATE memories SET deleted=1
-                    WHERE tenant=? AND memory_id=? AND transaction_time<=?""",
+                found = self.db.execute("""SELECT 1 FROM memories
+                    WHERE tenant=? AND memory_id=? AND transaction_time<=? LIMIT 1""",
+                    (tenant,memory_id,transaction_time)).fetchone()
+                if found is None:
+                    raise StageError("memory not found at deletion transaction")
+                self.db.execute("""INSERT OR IGNORE INTO memory_tombstones
+                    (tenant,memory_id,transaction_time) VALUES(?,?,?)""",
                     (tenant,memory_id,transaction_time))
-                if cur.rowcount == 0:
-                    raise StageError("memory not found")
-                self.db.execute("""UPDATE memory_edges SET deleted=1
-                    WHERE tenant=? AND (source_id=? OR target_id=?) AND transaction_time<=?""",
-                    (tenant,memory_id,memory_id,transaction_time))
+                self.db.execute("""INSERT OR IGNORE INTO edge_tombstones
+                    (tenant,source_id,target_id,relation,transaction_time)
+                    SELECT tenant,source_id,target_id,relation,?
+                    FROM memory_edges WHERE tenant=?
+                      AND (source_id=? OR target_id=?) AND deleted=0
+                      AND transaction_time<=?""",
+                    (transaction_time,tenant,memory_id,memory_id,transaction_time))
                 self.db.execute("COMMIT")
             except Exception:
                 self.db.execute("ROLLBACK")
