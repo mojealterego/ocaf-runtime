@@ -24,18 +24,18 @@ Source basis: canonical \`ROADMAP.md\`; \`PDF11\`–\`PDF17\` semantic reviews; 
 - Implementation: \`scripts/omni_ecosystem_sim.py\`
 - Tests: \`scripts/tests/test_omni_ecosystem_sim.py\`
 - Test command: \`python3 -m unittest scripts.tests.test_omni_ecosystem_sim -v\`
-- Test cases: 22 deterministic tests (two per stage), including tenant isolation, poisoning, rollback, provider outage, breaker recovery, DAG cycles, human approval, finite-state explosion, causal cycles, lease expiry, sandbox denial, unverified proof receipt and repeatability.
+- Test cases: 23 deterministic tests (three for 0.67 and two per stage for 0.68–0.77), including tenant isolation, poisoning, rollback, provider outage, breaker recovery, DAG cycles, human approval, finite-state explosion, causal cycles, lease expiry, sandbox denial, unverified proof receipt and repeatability.
 
 ## Explicit limitations
 
-- 0.67 CRDT merge is a deterministic proposal merge only; it is not authoritative consensus or fencing.
+- 0.67 CRDT merge is a deterministic proposal merge only; it is not authoritative consensus or fencing. SQLite deletion currently marks all stored versions deleted; no external legal-erasure workflow is integrated.
 - 0.68 scheduler is an explicit deterministic plan API, not a daemon or wall-clock scheduler.
 - 0.69 epsilon exploration uses a deterministic seed fixture, not a statistically validated online bandit.
-- 0.70 circuit breaker is in-process; no distributed breaker state is claimed.
+- 0.70 circuit breaker is in-process; no distributed breaker state is claimed. The timeout is a typed policy bound, not an OS-enforced cancellation mechanism in this fixture.
 - 0.71 independent verifier is injected; the model does not execute external side effects.
 - 0.72 promotion is a domain gate; it does not write code, merge branches or alter \`main\`.
 - 0.73 finite enumeration is bounded model checking, not an SMT solver or universal proof.
-- 0.74 causal equations are caller-supplied deterministic functions; no causal identification from observational data is claimed.
+- 0.74 causal equations are caller-supplied deterministic functions; no causal identification from observational data is claimed. Deployment approval is a one-use in-memory contract, not a cryptographic signed approval store.
 - 0.75 leases are process-local; sandbox dispatches registered functions and does not isolate native processes.
 - 0.76 is not a Lean 4 kernel, Z3 or cvc5 execution. No theorem is claimed certified by those tools.
 - 0.77 beta-0 is a thresholded connectivity diagnostic, not full persistent homology or validated active inference on a production model.
