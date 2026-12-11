@@ -1988,3 +1988,7 @@ Current source contains **87 authored Python test methods** across stages 0.67�
 ### 2026-12-11 — latest persistence regression inventory
 
 Latest source inventory: **88 authored Python test methods** for 0.67–0.77 (0.67=12, 0.68=14, 0.69=4, 0.70=9, 0.71=9, 0.72=8, 0.73=7, 0.74=9, 0.75=8, 0.76=5, 0.77=3). OmniPhys 0.66 has 16 authored Python test methods and 8 authored Rust test functions. New regressions cover SQLite persistence across store reopen and Rust replay-ledger replay denial from a separate child process. **These are source tests only; current exact Python/Rust execution has not been verified.** All stages remain technically open and `production_approved=false`.
+
+### 2026-12-11 — OmniPhys 0.66 native Zenoh simulation path
+
+OmniPhys 0.66 now has a native source-level Zenoh simulation adapter in `src/transport/mod.rs`, backed by the existing `ZenohTransport::session()` and a shared validated `SIMULATION_ONLY` envelope. Its only publication key expression is `ocaf/simulation/omni-phys/command`; it does not expose a caller-selected topic or physical-actuation operation. Durable replay keys are tenant/device scoped and legacy unscoped replay entries are checked during migration. Current source inventory: **16 Python test methods and 15 Rust test functions**. The `zenoh` feature build, Python/Cargo execution against current blobs, runtime publication and device/HIL integration are **not verified**. Stage remains `ACTIVE_TECHNICAL_OPEN`; `production_approved=false`.
