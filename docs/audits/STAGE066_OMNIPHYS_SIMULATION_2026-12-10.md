@@ -63,3 +63,10 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 - The concurrent regression uses two independent SQLite connections in one process. It is not yet a separate-process test. Cross-process crash/restart recovery and filesystem fault injection remain open.
 - Durable replay tests, Rust compilation, Python exact-blob tests and native CI have not been independently executed in this session. No PASS is claimed. HIL, device-originated authenticated signals, e-stop hardware, Zenoh adapter and production deployment remain unimplemented.
 - The API returns only `AllowSimulation`; it does not publish Zenoh commands, create processes or actuate hardware. `production_approved=false`.
+## 2026-12-11 — separate-process replay persistence regression authored (EXECUTION_PENDING)
+
+- Added `durable_replay_store_survives_separate_process_restart`: the parent test process admits one simulation command to a file-backed SQLite ledger, drops its gate/connection, then launches the current Rust test executable as a separate process. The child process reopens the same database with the same test key, nonce and command ID and asserts `Deny(Replay)`.
+- This is distinct from the existing two-connection/two-thread test: the new source test crosses a process boundary and checks replay state after the first connection is dropped.
+- Native Rust test inventory is now **8 test functions**; the Python simulation module contains **16 test methods**.
+- Current `src/omni_phys.rs` blob SHA: `2124132dbdf7cd15d98aed3e9d4401b9f48b00ed`.
+- The test is authored but has not been run with Cargo in this session. It does not prove process restart or filesystem durability until the test process succeeds. Cross-host consensus/fencing, real device identity, Zenoh adapter and HIL remain open; `production_approved=false`.
