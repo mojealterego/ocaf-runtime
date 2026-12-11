@@ -17,7 +17,7 @@ import math
 import sqlite3
 import threading
 from types import MappingProxyType
-from typing import Callable, Iterable, Mapping, Sequence
+from typing import Callable, ClassVar, Iterable, Mapping, Sequence
 
 
 class StageError(ValueError):
@@ -1205,6 +1205,8 @@ class DeploymentApproval:
     signature: str
     consumed: bool = False
     _lock: threading.Lock = field(default_factory=threading.Lock,init=False,repr=False,compare=False)
+    _registry_lock: ClassVar[threading.Lock] = threading.Lock()
+    _consumed_registry: ClassVar[dict[tuple[str,str],int]] = {}
 
     @staticmethod
     def _payload(candidate_digest: str, approver: str, expires_at: int, nonce: str) -> bytes:
@@ -1223,7 +1225,7 @@ class DeploymentApproval:
         return cls(candidate_digest,approver,expires_at,nonce,signature)
 
     def consume(self, key: bytes, *, candidate_digest: str, now: int) -> None:
-        with self._lock:
+        with self._lock, self._registry_lock:
             if (not isinstance(key,bytes) or len(key)<32 or type(self.consumed) is not bool
                 or self.consumed or not _sha256_hex(self.candidate_digest)
                 or candidate_digest!=self.candidate_digest
@@ -1235,6 +1237,15 @@ class DeploymentApproval:
                 self.expires_at,self.nonce),sha256).hexdigest()
             if not hmac.compare_digest(expected,self.signature):
                 raise StageError("deployment approval signature invalid")
+            token_id=(sha256(key).hexdigest(),self.nonce)
+            expired=[item for item,expires in self._consumed_registry.items() if expires<=now]
+            for item in expired:
+                self._consumed_registry.pop(item,None)
+            if token_id in self._consumed_registry:
+                raise StageError("deployment approval nonce already consumed")
+            if len(self._consumed_registry)>=100_000:
+                raise StageError("deployment approval replay registry capacity reached")
+            self._consumed_registry[token_id]=self.expires_at
             self.consumed=True
 
 
