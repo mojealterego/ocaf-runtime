@@ -446,6 +446,13 @@ class Stage070ContractChaosTests(unittest.TestCase):
         with self.assertRaises(StageError):
             breaker.result(False, 1)
 
+    def test_load_shed_counter_saturates_without_integer_growth(self):
+        shedder = LoadShedder(1, 0)
+        shedder.in_flight = 1
+        shedder.shed_count = 2**63 - 1
+        self.assertEqual(shedder.submit(), "DENY_COUNTER_LIMIT")
+        self.assertEqual(shedder.shed_count, 2**63 - 1)
+
     def test_load_shedder_validates_capacity_and_atomic_state(self):
         for args in ((True, 1), (1, True), (0, 0), (1, -1)):
             with self.subTest(args=args), self.assertRaises(StageError):
@@ -562,6 +569,14 @@ class Stage071StrategyTests(unittest.TestCase):
         self.assertEqual(len(order), count)
         self.assertEqual(order[0], "n0000")
         self.assertEqual(order[-1], f"n{count-1:04d}")
+
+    def test_planner_rejects_cost_aggregation_overflow(self):
+        nodes = [
+            PlanNode("a", (), "noop", 0.0, 1e308),
+            PlanNode("b", (), "noop", 0.0, 1e308),
+        ]
+        with self.assertRaises(StageError):
+            BoundedPlanner().plan(nodes, max_nodes=2, max_cost=1e308)
 
     def test_planner_rejects_unbounded_node_budget(self):
         with self.assertRaises(StageError):
@@ -709,6 +724,14 @@ class Stage073VerifyHomeostasisTests(unittest.TestCase):
             return True
         with self.assertRaises(StageError):
             bounded_invariant_check([Invariant("mutator", ("x",), mutate)])
+
+    def test_invariant_checker_caps_total_predicate_evaluations(self):
+        invariants = [
+            Invariant(f"invariant_{index}", tuple(f"v{n}" for n in range(8)), lambda _: True)
+            for index in range(4096)
+        ]
+        with self.assertRaises(StageError):
+            bounded_invariant_check(invariants, max_states=256)
 
     def test_invariant_checker_rejects_excessive_state_and_invariant_budgets(self):
         with self.assertRaises(StageError):
