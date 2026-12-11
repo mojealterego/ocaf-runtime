@@ -624,6 +624,13 @@ class Stage073VerifyHomeostasisTests(unittest.TestCase):
         with self.assertRaises(StageError):
             bounded_invariant_check([Invariant("mutator", ("x",), mutate)])
 
+    def test_invariant_checker_rejects_excessive_state_and_invariant_budgets(self):
+        with self.assertRaises(StageError):
+            bounded_invariant_check([], max_states=65_537)
+        many = [Invariant(f"i_{i}", (), lambda _: True) for i in range(4097)]
+        with self.assertRaises(StageError):
+            bounded_invariant_check(many)
+
     def test_invariant_predicate_requires_boolean_and_valid_schema(self):
         for invalid in (
             Invariant("truthy", ("x",), lambda _: "yes"),
