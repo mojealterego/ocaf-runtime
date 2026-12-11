@@ -1508,3 +1508,9 @@ The current source and test files were fetched from GitHub `main`. Their Git blo
 - Additional hardening in this batch: strict event shape/digest and tombstone finality; snapshot-bound single-owner prune transactions and synchronized scheduler; provider identifier admission; fail-closed circuit breaker/load shedder; iterative bounded strategy and causal DAGs; validated concurrent ErrorMemory; registry-integrity gates for evolution; bounded invariant/resource budgets; exogenous causal interventions; process-local copied-approval replay fencing; immutable work queue and sandbox registries; iterative proof graph union-find.
 - This is source/test inventory, not executed results. No PASS or production approval is asserted.
 - Exact source pins and evidence limitations are recorded in `docs/audits/STAGES067_077_ENGINEERING_SIMULATION_2026-12-11.md`.
+## 2026-12-11 — SQLite persistence and separate-process replay test source
+
+- 0.67: added a persistence regression that closes and reopens the SQLite store and verifies bitemporal records plus memory/edge tombstones remain consistent. 12 authored Python test methods.
+- 0.66: added a Rust process-boundary regression that launches the same test executable, reopens the file-backed SQLite replay ledger from a second process and expects replay denial. Current source inventory: 16 Python methods and 8 Rust test functions.
+- Current 0.67–0.77 source inventory: 88 authored Python test methods (0.67=12, 0.68=14, 0.69=4, 0.70=9, 0.71=9, 0.72=8, 0.73=7, 0.74=9, 0.75=8, 0.76=5, 0.77=3).
+- These tests are authored but not executed against the current exact blobs. No PASS or production approval is asserted.
