@@ -453,6 +453,10 @@ class Stage071StrategyTests(unittest.TestCase):
         self.assertFalse(memory.retry_allowed("timeout", 20))
         with self.assertRaises(StageError):
             memory.record_failure("timeout", 10, 2, "a" * 64)
+        memory.entries = {"bad": object()}
+        self.assertFalse(memory.retry_allowed("good", 20))
+        with self.assertRaises(StageError):
+            memory.record_success("good")
 
     def test_error_memory_failure_count_is_atomic_under_concurrency(self):
         memory = ErrorMemory()
