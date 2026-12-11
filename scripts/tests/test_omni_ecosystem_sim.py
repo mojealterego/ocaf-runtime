@@ -733,6 +733,13 @@ class Stage075LatentAdaptiveTests(unittest.TestCase):
         with self.assertRaises((AttributeError, TypeError)):
             current.epoch = 999
 
+    def test_sandbox_tool_registry_is_immutable_and_bounded(self):
+        sandbox = EphemeralToolSandbox({"safe": lambda value: value})
+        with self.assertRaises(TypeError):
+            sandbox.tools["unsafe"] = lambda _: "unapproved"
+        with self.assertRaises(StageError):
+            EphemeralToolSandbox({f"tool_{i}": (lambda _: None) for i in range(257)})
+
     def test_sandbox_rejects_invalid_tool_results_and_wraps_exceptions(self):
         invalid = EphemeralToolSandbox({
             "bad_result": lambda _: object(),
