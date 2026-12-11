@@ -133,6 +133,23 @@ class Stage067CogTests(unittest.TestCase):
 
 
 class Stage068SleepTests(unittest.TestCase):
+    def test_commit_rejects_stale_cache_snapshot_and_modified_plan(self):
+        original = CacheEntry("x", "a" * 64, .8, 1, 1, 100)
+        store = MemoryConsolidator([original])
+        stale_plan = store.plan(2)
+        store.entries["x"] = replace(original, quality=.1)
+        with self.assertRaises(StageError):
+            store.commit(stale_plan)
+        store.entries["x"] = original
+        tampered_plan = store.plan(2)
+        tampered_plan = replace(tampered_plan, keep=(), prune=("x",))
+        with self.assertRaises(StageError):
+            store.commit(tampered_plan)
+
+    def test_commit_rejects_noniterable_constructor_input(self):
+        with self.assertRaises(StageError):
+            MemoryConsolidator(None)
+
     def test_cache_constructor_rejects_duplicate_and_invalid_entries(self):
         duplicate = CacheEntry("same", "a" * 64, .5, 1, 1, 10)
         with self.assertRaises(StageError):
