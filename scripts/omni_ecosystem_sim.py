@@ -505,8 +505,6 @@ class SlaRouter:
         self.seed=seed
         if any(not isinstance(offer, ProviderOffer) for offer in self.offers):
             raise StageError("invalid provider offer")
-        if len({offer.provider for offer in self.offers}) != len(self.offers):
-            raise StageError("duplicate provider identity")
         for offer in self.offers:
             numeric=(offer.quality,offer.cost,offer.latency_ms,offer.sla_ms)
             if (not _identifier(offer.provider)
@@ -515,6 +513,9 @@ class SlaRouter:
                 or not 0 <= offer.quality <= 1
                 or offer.cost < 0 or offer.latency_ms <= 0 or offer.sla_ms <= 0):
                 raise StageError("invalid provider offer fields")
+        providers=[offer.provider for offer in self.offers]
+        if len(set(providers)) != len(providers):
+            raise StageError("duplicate provider identity")
 
     def choose(self, *, epsilon: float, max_cost: float, max_latency_ms: float) -> RouteDecision:
         policy=(epsilon,max_cost,max_latency_ms)
