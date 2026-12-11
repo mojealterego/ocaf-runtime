@@ -271,6 +271,41 @@ class MemoryConsolidator:
         self._snapshot=None
 
 
+@dataclass
+class ConsolidationScheduler:
+    interval_seconds: int
+    last_completed_at: int
+    max_catch_up: int = 8
+    completed_windows: set[int] = field(default_factory=set)
+
+    def due_windows(self, now: int) -> tuple[int,...]:
+        if (type(now) is not int or type(self.interval_seconds) is not int
+            or type(self.last_completed_at) is not int or type(self.max_catch_up) is not int
+            or self.interval_seconds<=0 or self.last_completed_at<=0
+            or not 1<=self.max_catch_up<=100 or now<self.last_completed_at):
+            raise StageError("invalid consolidation schedule")
+        due=[]
+        scheduled=self.last_completed_at+self.interval_seconds
+        while scheduled<=now and len(due)<=self.max_catch_up:
+            due.append(scheduled)
+            scheduled+=self.interval_seconds
+        if len(due)>self.max_catch_up:
+            raise StageError("consolidation catch-up budget exceeded")
+        return tuple(due)
+
+    def mark_completed(self, scheduled_at: int) -> bool:
+        expected=self.last_completed_at+self.interval_seconds
+        if type(scheduled_at) is not int or scheduled_at!=expected:
+            if scheduled_at in self.completed_windows:
+                return False
+            raise StageError("out-of-order consolidation completion")
+        if scheduled_at in self.completed_windows:
+            return False
+        self.completed_windows.add(scheduled_at)
+        self.last_completed_at=scheduled_at
+        return True
+
+
 # 0.69 — OmniArbitrage
 @dataclass(frozen=True)
 class ProviderOffer:
