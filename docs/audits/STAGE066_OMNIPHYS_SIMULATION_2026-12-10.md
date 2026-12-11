@@ -26,19 +26,19 @@ Added `scripts/tests/test_omni_phys_sim.py`: 15 deterministic tests covering all
 
 Command: `python3 -m unittest scripts.tests.test_omni_phys_sim -v`
 
-Result: **16/16 PASS**, 0 failures, 0 errors, runtime approximately 0.003 seconds on the local Python runner.
+Prior conversation reported **16/16 PASS** on a local Python runner. This session has not independently reproduced that execution against the exact committed blobs; treat it as a prior-session report, not fresh verified evidence.
 
 The committed GitHub blob IDs are:
 - `scripts/omni_phys_sim.py`: `d4ce6d78b723214403b0ca4f80959b09412663e8`
 - `scripts/tests/test_omni_phys_sim.py`: `a9177a6eed4fd7c6499c0e29aad265d3caeb8e77`
 
-The 16 tests were executed locally against the independently materialized reference implementation before the GitHub write; the test file itself is byte-identical to the committed test blob. A byte-for-byte re-fetch-and-rerun of the committed module blob and a green hosted Actions run are still pending. This is not a GitHub Actions PASS.
+The exact committed module and test blobs have been re-fetched and inspected. A byte-for-byte local re-execution and a green hosted Actions run are still pending. This is not a GitHub Actions PASS.
 
 Native Rust contract includes four unit tests for simulation-only admission, replay, e-stop, interlocks, tenant/device identity, authentication, capability tampering and watchdog expiry. These tests are committed but have not been executed by a successful Cargo run.
 
 ## CI status
 
-The GitHub Actions runs triggered by the documentation and implementation commits are completing with `failure` in the workflow API. The associated job endpoint currently returns no step records and the job-log endpoint returns `BlobNotFound`; therefore no failing command can be attributed to this change, and no hosted Rust/Python CI PASS is claimed. Rust toolchain is unavailable in this execution environment.
+The GitHub Actions runs triggered by the documentation and implementation commits are completing with `failure` in the workflow API. The associated job endpoint currently returns no step records and the job-log endpoint returns `BlobNotFound`; therefore no failing command can be attributed to this change, and no hosted Rust/Python CI PASS is claimed. Rust toolchain execution is not available through the connected GitHub runner evidence in this session.
 
 ## Explicit non-claims and remaining work
 
