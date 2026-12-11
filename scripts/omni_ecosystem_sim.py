@@ -240,10 +240,16 @@ class SlaRouter:
         self.seed=seed
 
     def choose(self, *, epsilon: float, max_cost: float, max_latency_ms: float) -> RouteDecision:
-        if not 0 <= epsilon <= 1 or max_cost < 0 or max_latency_ms <= 0:
+        if (not math.isfinite(epsilon) or not math.isfinite(max_cost)
+            or not math.isfinite(max_latency_ms) or not 0 <= epsilon <= 1
+            or max_cost < 0 or max_latency_ms <= 0):
             raise StageError("invalid routing policy")
+        if len({o.provider for o in self.offers}) != len(self.offers):
+            raise StageError("duplicate provider identity")
         eligible=[o for o in self.offers if o.healthy and 0 <= o.cost <= max_cost
                   and 0 < o.latency_ms <= max_latency_ms and o.latency_ms <= o.sla_ms
+                  and math.isfinite(o.quality) and math.isfinite(o.cost)
+                  and math.isfinite(o.latency_ms) and math.isfinite(o.sla_ms)
                   and 0 <= o.quality <= 1]
         if not eligible:
             raise StageError("no eligible provider; fail closed")
@@ -393,8 +399,8 @@ class EvolutionGate:
     def submit(self, candidate: EvolutionCandidate) -> None:
         if (not all(_identifier(x) for x in (candidate.candidate_id,))
             or not all(_sha256_hex(x) for x in (candidate.base_digest,candidate.patch_digest,candidate.tests_digest))
-            or not 0 <= candidate.safety_score <= 1 or not candidate.regression_free
-            or not candidate.shadow_only):
+            or not math.isfinite(candidate.safety_score) or not 0 <= candidate.safety_score <= 1
+            or not candidate.regression_free or not candidate.shadow_only):
             raise StageError("candidate failed shadow gate")
         if candidate.candidate_id in self.candidates: raise StageError("duplicate candidate")
         self.candidates[candidate.candidate_id]=candidate
@@ -528,6 +534,7 @@ class DeploymentApproval:
     def consume(self, *, candidate_digest: str, now: int) -> None:
         if (self.consumed or not _sha256_hex(self.candidate_digest) or candidate_digest!=self.candidate_digest
             or not _identifier(self.approver) or not _identifier(self.nonce)
+            or type(now) is not int or type(self.expires_at) is not int
             or now<=0 or now>=self.expires_at):
             raise StageError("invalid or consumed deployment approval")
         self.consumed=True
