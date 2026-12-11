@@ -1041,7 +1041,8 @@ class Invariant:
 
 def bounded_invariant_check(invariants: Sequence[Invariant], *, max_states: int = 4096) -> int:
     if (not isinstance(invariants, Sequence) or isinstance(invariants, (str,bytes))
-        or type(max_states) is not int or not 1 <= max_states <= 1_048_576):
+        or len(invariants)>4096
+        or type(max_states) is not int or not 1 <= max_states <= 65_536):
         raise StageError("invalid finite proof budget")
     names: set[str] = set()
     for invariant in invariants:
