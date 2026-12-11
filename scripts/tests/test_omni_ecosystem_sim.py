@@ -17,6 +17,20 @@ from scripts.omni_ecosystem_sim import (
 
 
 class Stage067CogTests(unittest.TestCase):
+    def test_identifier_grammar_accepts_underscores_and_utf8_is_strict(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            body = "valid UTF-8 ✓"
+            record = MemoryRecord("tenant_a", "memory_01", MemoryLayer.SEMANTIC,
+                body, 1, 1, "source_01", hashlib.sha256(body.encode("utf-8")).hexdigest(), 90)
+            graph.put(record)
+            invalid = replace(record, content="invalid \ud800")
+            with self.assertRaises(StageError):
+                graph.put(invalid)
+            graph.close()
+        with self.assertRaises(StageError):
+            BitemporalGraph.merge_proposals([("event_1", "root", "not-a-sha256")])
+
     def test_memory_put_is_idempotent_and_rejects_identity_conflict(self):
         with tempfile.TemporaryDirectory() as d:
             graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
