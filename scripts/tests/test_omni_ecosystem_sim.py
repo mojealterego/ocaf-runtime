@@ -269,6 +269,31 @@ class Stage069ArbitrageTests(unittest.TestCase):
 
 
 class Stage070ContractChaosTests(unittest.TestCase):
+    def test_breaker_rejects_corrupted_public_state_and_invalid_constructor(self):
+        with self.assertRaises(StageError):
+            CircuitBreaker(failure_threshold=True)
+        with self.assertRaises(StageError):
+            CircuitBreaker(state="OPEN")
+        breaker = CircuitBreaker()
+        breaker.failures = True
+        self.assertFalse(breaker.allow(1))
+        with self.assertRaises(StageError):
+            breaker.result(False, 1)
+
+    def test_load_shedder_validates_capacity_and_atomic_state(self):
+        for args in ((True, 1), (1, True), (0, 0), (1, -1)):
+            with self.subTest(args=args), self.assertRaises(StageError):
+                LoadShedder(*args)
+        shedder = LoadShedder(1, 0)
+        with ThreadPoolExecutor(max_workers=20) as pool:
+            outcomes = list(pool.map(lambda _: shedder.submit(), range(64)))
+        self.assertEqual(outcomes.count("ADMIT"), 1)
+        self.assertEqual(outcomes.count("SHED"), 63)
+        self.assertEqual(shedder.in_flight, 1)
+        shedder.in_flight = True
+        with self.assertRaises(StageError):
+            shedder.complete()
+
     def test_contract_policy_rejects_bool_fields_and_truthy_dependency_results(self):
         for policy in (
             ContractPolicy(True, 1, 10, True),
