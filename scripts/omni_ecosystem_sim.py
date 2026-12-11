@@ -189,8 +189,9 @@ class BitemporalGraph:
                     self.db.execute("COMMIT")
                     return
                 cycle=self.db.execute("""WITH RECURSIVE reach(node) AS (
-                    SELECT target_id FROM memory_edges e
+                    SELECT e.target_id FROM memory_edges e
                     WHERE e.tenant=? AND e.source_id=? AND e.deleted=0
+                      AND e.transaction_time<=?
                       AND NOT EXISTS (
                         SELECT 1 FROM edge_tombstones t
                         WHERE t.tenant=e.tenant AND t.source_id=e.source_id
@@ -200,6 +201,7 @@ class BitemporalGraph:
                     UNION
                     SELECT e.target_id FROM memory_edges e JOIN reach r
                     ON e.source_id=r.node WHERE e.tenant=? AND e.deleted=0
+                      AND e.transaction_time<=?
                       AND NOT EXISTS (
                         SELECT 1 FROM edge_tombstones t
                         WHERE t.tenant=e.tenant AND t.source_id=e.source_id
@@ -207,7 +209,8 @@ class BitemporalGraph:
                           AND t.transaction_time<=?
                       )
                 ) SELECT 1 FROM reach WHERE node=? LIMIT 1""",
-                    (tenant,target_id,transaction_time,tenant,transaction_time,source_id)).fetchone()
+                    (tenant,target_id,transaction_time,transaction_time,
+                     tenant,transaction_time,transaction_time,source_id)).fetchone()
                 if cycle is not None: raise StageError("knowledge graph cycle")
                 self.db.execute("""INSERT INTO memory_edges
                     (tenant,source_id,target_id,relation,transaction_time,deleted)
@@ -227,7 +230,7 @@ class BitemporalGraph:
             raise StageError("invalid graph query")
         with self._lock:
             if transaction_at is None:
-                rows = self.db.execute("""SELECT e.target_id,e.relation FROM memory_edges e
+                rows = self.db.execute("""SELECT DISTINCT e.target_id,e.relation FROM memory_edges e
                     WHERE e.tenant=? AND e.source_id=? AND e.deleted=0
                       AND NOT EXISTS (
                         SELECT 1 FROM edge_tombstones t
