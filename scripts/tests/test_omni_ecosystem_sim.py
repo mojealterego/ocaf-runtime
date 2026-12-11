@@ -238,6 +238,24 @@ class Stage069ArbitrageTests(unittest.TestCase):
 
 
 class Stage070ContractChaosTests(unittest.TestCase):
+    def test_contract_policy_rejects_bool_fields_and_truthy_dependency_results(self):
+        for policy in (
+            ContractPolicy(True, 1, 10, True),
+            ContractPolicy(10, True, 10, True),
+            ContractPolicy(10, 1, True, True),
+            ContractPolicy(10, 1, 10, 1),
+        ):
+            with self.subTest(policy=policy):
+                self.assertFalse(policy.validate())
+        result = execute_bounded(ContractPolicy(10, 1, 10, True), b"x",
+                                 lambda _: "yes", now=1)
+        self.assertEqual(result, ("INVALID_DEPENDENCY_RESULT", 1))
+
+    def test_dependency_unexpected_exception_fails_closed(self):
+        result = execute_bounded(ContractPolicy(10, 2, 10, True), b"x",
+            lambda _: (_ for _ in ()).throw(RuntimeError("adapter error")), now=1)
+        self.assertEqual(result, ("DEPENDENCY_ERROR", 1))
+
     def test_half_open_probe_is_single_admission_under_concurrency(self):
         breaker = CircuitBreaker(1, 1)
         breaker.allow(1)
