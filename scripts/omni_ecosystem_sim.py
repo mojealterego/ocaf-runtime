@@ -305,7 +305,9 @@ class ContractPolicy:
 def execute_bounded(policy: ContractPolicy, payload: bytes,
                     dependency: Callable[[int], bool], *,
                     now: int, failure_budget: int = 2) -> tuple[str,int]:
-    if not policy.validate() or len(payload)>policy.max_payload_bytes or now<=0:
+    if (not policy.validate() or not isinstance(payload,bytes)
+        or len(payload)>policy.max_payload_bytes or now<=0 or failure_budget<0
+        or not callable(dependency)):
         return "DENY_INVALID_CONTRACT",0
     if not policy.idempotent and policy.max_attempts>1:
         return "DENY_NON_IDEMPOTENT_RETRY",0
@@ -453,6 +455,10 @@ class ResourceBudget:
     memory: int = 0
     cpu_ms: int = 0
 
+    def __post_init__(self) -> None:
+        if min(self.token_limit,self.memory_limit,self.cpu_ms_limit) < 0:
+            raise StageError("resource limits cannot be negative")
+
     def reserve(self, *, tokens: int, memory: int, cpu_ms: int) -> bool:
         if min(tokens,memory,cpu_ms)<0: return False
         if (self.tokens+tokens>self.token_limit or self.memory+memory>self.memory_limit
@@ -597,7 +603,7 @@ class EqualityStep:
 
 class EqualityProofGraph:
     """Small independently checked equality graph; not a Lean/Z3 kernel."""
-    ALLOWED_RULES=frozenset({"commutativity","associativity","identity","reflexivity"})
+    ALLOWED_RULES=frozenset({"commutativity","identity","reflexivity"})
 
     def __init__(self):
         self.parent: dict[str,str]={}
@@ -620,9 +626,6 @@ class EqualityProofGraph:
         if step.rule == "identity":
             return (step.left.endswith("+0") and step.right == step.left[:-2]
                     or step.right.endswith("+0") and step.left == step.right[:-2])
-        if step.rule == "associativity":
-            left=step.left.split("+"); right=step.right.split("+")
-            return len(left)==3 and len(right)==3 and sorted(left)==sorted(right)
         return False
 
     def add(self, step: EqualityStep) -> None:
