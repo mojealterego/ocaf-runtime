@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from hashlib import sha256
 import hmac
-from itertools import product
+from itertools import islice, product
 import heapq
 import json
 import math
@@ -371,9 +371,11 @@ class ConsolidationPlan:
 class MemoryConsolidator:
     def __init__(self, entries: Iterable[CacheEntry]):
         try:
-            supplied = tuple(entries)
+            supplied = tuple(islice(iter(entries), 100_001))
         except TypeError as exc:
             raise StageError("cache entry iterable required") from exc
+        if len(supplied)>100_000:
+            raise StageError("cache entry capacity reached")
         if any(not isinstance(entry, CacheEntry) for entry in supplied):
             raise StageError("invalid cache entry")
         if any(not self._valid(entry) for entry in supplied):
@@ -847,7 +849,7 @@ class ErrorMemory:
             return entry
 
     def retry_allowed(self, signature: str, now: int) -> bool:
-        if not _identifier(signature) or type(now) is not int or now <= 0:
+        if not _identifier(signature) or type(now) is not int or not 0 < now < 2**63:
             return False
         with self._lock:
             if not self._valid_state():
@@ -905,7 +907,7 @@ class BoundedPlanner:
             if not isinstance(node, PlanNode):
                 raise StageError("invalid plan node type")
             if (not _identifier(node.node_id) or not _identifier(node.action)
-                or not isinstance(node.dependencies, tuple)
+                or not isinstance(node.dependencies, tuple) or len(node.dependencies)>100_000
                 or any(not _identifier(dep) for dep in node.dependencies)
                 or len(set(node.dependencies)) != len(node.dependencies)
                 or not _finite_number(node.cost)
