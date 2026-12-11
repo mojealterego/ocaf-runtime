@@ -1429,14 +1429,46 @@ class EqualityProofGraph:
                 ) and value.strip() == value)
 
     def _root(self,x: str) -> str:
+        if not self._valid_expression(x):
+            raise StageError("invalid proof graph expression")
+        if not isinstance(self.parent,dict) or len(self.parent)>self.max_nodes:
+            raise StageError("proof graph state corrupted")
         self.parent.setdefault(x,x)
-        if self.parent[x]!=x: self.parent[x]=self._root(self.parent[x])
-        return self.parent[x]
+        trail: list[str] = []
+        visited: set[str] = set()
+        current=x
+        while True:
+            if current in visited:
+                raise StageError("proof graph parent cycle")
+            visited.add(current)
+            parent=self.parent.get(current)
+            if not isinstance(parent,str) or not self._valid_expression(parent):
+                raise StageError("proof graph parent reference corrupted")
+            if parent==current:
+                break
+            trail.append(current)
+            current=parent
+        for item in trail:
+            self.parent[item]=current
+        return current
 
     def _existing_root(self, value: str) -> str:
+        if not self._valid_expression(value):
+            raise StageError("invalid proof graph expression")
+        if not isinstance(self.parent,dict) or len(self.parent)>self.max_nodes:
+            raise StageError("proof graph state corrupted")
         current=value
-        while current in self.parent and self.parent[current] != current:
-            current=self.parent[current]
+        visited: set[str] = set()
+        while current in self.parent:
+            if current in visited:
+                raise StageError("proof graph parent cycle")
+            visited.add(current)
+            parent=self.parent[current]
+            if not isinstance(parent,str) or not self._valid_expression(parent):
+                raise StageError("proof graph parent reference corrupted")
+            if parent==current:
+                return current
+            current=parent
         return current
 
     @classmethod
