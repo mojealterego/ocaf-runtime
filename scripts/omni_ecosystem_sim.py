@@ -1137,6 +1137,7 @@ class StructuralModel:
             raise StageError("model nodes mismatch")
         indegree: dict[str,int] = {}
         children: dict[str,list[str]] = {node: [] for node in self.equations}
+        edge_count=0
         for node, equation in self.equations.items():
             parent_list=self.parents[node]
             if (not _identifier(node) or not callable(equation)
@@ -1144,6 +1145,9 @@ class StructuralModel:
                 or any(not _identifier(parent) for parent in parent_list)
                 or len(set(parent_list)) != len(parent_list)):
                 raise StageError("invalid causal node declaration")
+            edge_count+=len(parent_list)
+            if edge_count>100_000:
+                raise StageError("causal dependency edge budget exceeded")
             internal=[parent for parent in parent_list if parent in self.equations]
             indegree[node]=len(internal)
             for parent in internal:
@@ -1165,13 +1169,16 @@ class StructuralModel:
     def simulate(self, exogenous: Mapping[str,int],
                  interventions: Mapping[str,int] | None = None) -> dict[str,int]:
         order=self.validate()
-        if not isinstance(exogenous, Mapping) or (
-            interventions is not None and not isinstance(interventions, Mapping)
-        ):
-            raise StageError("causal input mappings required")
+        if (not isinstance(exogenous, Mapping) or len(exogenous)>100_000
+            or interventions is not None and (
+                not isinstance(interventions, Mapping) or len(interventions)>4096
+            )):
+            raise StageError("causal input mappings or budgets invalid")
         interventions={} if interventions is None else interventions
-        if (any(not _identifier(k) or type(v) is not int for k,v in exogenous.items())
-            or any(k not in self.equations or type(v) is not int for k,v in interventions.items())):
+        if (any(not _identifier(k) or type(v) is not int or not -(2**63)<=v<2**63
+                for k,v in exogenous.items())
+            or any(k not in self.equations or type(v) is not int or not -(2**63)<=v<2**63
+                   for k,v in interventions.items())):
             raise StageError("invalid exogenous variables or intervention")
         values=dict(exogenous)
         for node in order:
@@ -1181,11 +1188,11 @@ class StructuralModel:
                 if any(parent not in values for parent in self.parents[node]):
                     raise StageError("missing exogenous input")
                 try:
-                    value=self.equations[node](values)
+                    value=self.equations[node](MappingProxyType(values))
                 except Exception as exc:
                     raise StageError("causal equation evaluation failed") from exc
-                if type(value) is not int:
-                    raise StageError("non-integer causal result")
+                if type(value) is not int or not -(2**63)<=value<2**63:
+                    raise StageError("causal equation returned an invalid integer")
                 values[node]=value
         return values
 
