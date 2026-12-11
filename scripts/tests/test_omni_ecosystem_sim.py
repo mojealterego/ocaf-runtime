@@ -748,6 +748,8 @@ class Stage074CausalTests(unittest.TestCase):
         factual=model.simulate({"demand":3,"price":4})
         counter=model.simulate({"demand":3,"price":4},{"demand":1})
         self.assertEqual(factual["cost"],10); self.assertEqual(counter["cost"],6)
+        with self.assertRaises(StageError):
+            model.simulate({"demand":3,"price":4},{"undeclared_input":1})
 
     def test_cycle_and_replayed_deployment_approval_denied(self):
         with self.assertRaises(StageError):
