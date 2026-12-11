@@ -1359,7 +1359,12 @@ class EphemeralToolSandbox:
             raise StageError("tool registry could not be read") from exc
         if any(not _identifier(key) or not callable(tool) for key,tool in entries):
             raise StageError("invalid tool registry")
-        self.tools=MappingProxyType(dict(entries))
+        object.__setattr__(self,"tools",MappingProxyType(dict(entries)))
+
+    def __setattr__(self, name: str, value: object) -> None:
+        if hasattr(self,name):
+            raise AttributeError("sandbox registry is immutable")
+        object.__setattr__(self,name,value)
 
     @staticmethod
     def _safe_value(value: object, depth: int = 0) -> bool:
