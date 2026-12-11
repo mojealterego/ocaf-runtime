@@ -168,6 +168,23 @@ class Stage067CogTests(unittest.TestCase):
 
 
 class Stage068SleepTests(unittest.TestCase):
+    def test_scheduler_completion_is_idempotent_under_concurrency(self):
+        scheduler = ConsolidationScheduler(10, 10)
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            outcomes = list(pool.map(lambda _: scheduler.mark_completed(20), range(32)))
+        self.assertEqual(sum(outcomes), 1)
+        self.assertEqual(scheduler.last_completed_at, 20)
+
+    def test_scheduler_revalidates_mutable_state(self):
+        scheduler = ConsolidationScheduler(10, 10)
+        scheduler.interval_seconds = True
+        with self.assertRaises(StageError):
+            scheduler.due_windows(20)
+        with self.assertRaises(StageError):
+            scheduler.mark_completed(20)
+        with self.assertRaises(StageError):
+            ConsolidationScheduler(10, 10, completed_windows=[20])
+
     def test_rollback_and_finalize_require_the_active_plan_object(self):
         entry = CacheEntry("x", "a" * 64, .1, 1, 1, 1)
         store = MemoryConsolidator([entry])
