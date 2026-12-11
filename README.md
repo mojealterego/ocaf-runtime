@@ -1958,7 +1958,7 @@ Dokument użytkownika „Architektura i Kod OCAF Runtime” (44 strony, SHA-256 
 
 ### 2026-12-11 — 0.68 / 0.70 / 0.75 engineering hardening
 
-Added strict consolidation cache admission and scheduler timestamp validation (0.68), serialized single-probe circuit-breaker transitions (0.70), and strict work-lease input/completion fencing (0.75). Three, two and two regression tests respectively were added. The 0.67–0.77 suite now contains 63 authored Python test methods, and native OmniPhys contains 7 authored Rust test functions; **execution against the current exact main SHA is pending**, so no PASS or production approval is claimed. Details: [simulation audit](docs/audits/STAGES067_077_ENGINEERING_SIMULATION_2026-12-11.md).
+Added strict consolidation cache admission and scheduler timestamp validation (0.68), serialized single-probe circuit-breaker transitions (0.70), and strict work-lease input/completion fencing (0.75). Three, two and two regression tests respectively were added. The 0.67–0.77 suite now contains 68 authored Python test methods, and native OmniPhys contains 7 authored Rust test functions; **execution against the current exact main SHA is pending**, so no PASS or production approval is claimed. Details: [simulation audit](docs/audits/STAGES067_077_ENGINEERING_SIMULATION_2026-12-11.md).
 
 ### 2026-12-11 — bitemporal, DAG, concurrency and replay hardening
 
@@ -1967,8 +1967,12 @@ The 0.67–0.77 simulation layer now includes transaction-time memory/edge tombs
 
 ### 2026-12-11 — current regression inventory
 
-The latest 0.67–0.77 source contains 53 authored Python test methods; OmniPhys 0.66 contains 7 authored Rust test functions. Earlier README notes recording 31/35 methods refer to earlier commits and are historical checkpoints, not the current inventory. The current methods remain unexecuted against their exact latest Git blobs.
+The latest 0.67–0.77 source contains 68 authored Python test methods; OmniPhys 0.66 contains 7 authored Rust test functions. Earlier README notes recording 31/35 methods refer to earlier commits and are historical checkpoints, not the current inventory. The current methods remain unexecuted against their exact latest Git blobs.
 
 ### 2026-12-11 — reconciled test counts
 
-The current source inventory is 63 authored Python regression methods for 0.67–0.77 (0.67=9, 0.68=8, 0.69=4, 0.70=7, 0.71=6, 0.72=6, 0.73=6, 0.74=5, 0.75=5, 0.76=4, 0.77=3) and 7 authored Rust test functions for OmniPhys 0.66. None is claimed as executed PASS in this session.
+The current source inventory is 68 authored Python regression methods for 0.67–0.77 (0.67=9, 0.68=8, 0.69=4, 0.70=7, 0.71=6, 0.72=6, 0.73=6, 0.74=5, 0.75=5, 0.76=4, 0.77=3) and 7 authored Rust test functions for OmniPhys 0.66. None is claimed as executed PASS in this session.
+
+### 2026-12-11 — reconciled test counts after transaction hardening
+
+The current 0.67–0.77 source inventory is 68 authored Python test methods (0.67=9, 0.68=9, 0.69=4, 0.70=9, 0.71=6, 0.72=7, 0.73=6, 0.74=5, 0.75=6, 0.76=4, 0.77=3) and 7 authored Rust test functions for OmniPhys 0.66. The test sources have not been independently executed against these exact blobs; no PASS or production approval is claimed.
