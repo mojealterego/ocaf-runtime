@@ -413,8 +413,10 @@ class MemoryConsolidator:
                 or set(plan.keep)|set(plan.prune) != set(self.entries)
                 or set(plan.keep)&set(plan.prune)):
                 raise StageError("plan does not cover current cache")
-            if not _sha256_hex(plan.source_digest):
-                raise StageError("invalid plan source digest")
+            if (not _sha256_hex(plan.source_digest)
+                or type(plan.baseline_hits) is not int or plan.baseline_hits < 0
+                or type(plan.projected_hits) is not int or plan.projected_hits < 0):
+                raise StageError("invalid plan digest or counters")
             expected=self.plan(plan.planned_at,plan.min_quality)
             if (plan.source_digest != expected.source_digest
                 or plan.keep != expected.keep or plan.prune != expected.prune
