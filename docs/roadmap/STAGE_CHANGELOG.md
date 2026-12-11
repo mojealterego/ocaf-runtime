@@ -1463,3 +1463,13 @@ The current source and test files were fetched from GitHub `main`. Their Git blo
 - 0.75: strict lease clock/TTL/token validation and same-worker epoch fencing. Added two negative/fencing tests.
 - Combined 0.67–0.77 regression inventory: 35 authored test methods. Execution remains pending; no PASS claimed.
 - Commits: `ff63ca135d5dc5f124ffd3ddf8d7c8e786822496`, `d9b961b6610acdd6d2c0afdc4563da29781c796`, `e82ccea1671cb4ab454b26588d55ff8d4e4dc745`, `1375967e80f084b10bfa142efff81c294cfc6d2b`.
+
+## 2026-12-11 — Second engineering hardening pass for stages 0.67–0.77
+
+- 0.67: bitemporal tombstones preserve pre-deletion views; transaction-time graph cycle checks and idempotent put.
+- 0.69: strict provider and policy admission.
+- 0.71: iterative topological planner, bounded DAGs and fail-closed outcome verifier.
+- 0.72–0.74: typed candidate gates, immutable invariant snapshots, bounded resource ledger and thread-safe one-use causal approval.
+- 0.75–0.77: immutable epoch-fenced leases, bounded JSON-only tool arguments, bounded proof graph, normalized finite inference and bounded beta-0 diagnostics.
+- Added/updated tests: 53 Python test methods for 0.67–0.77 and 7 native Rust tests for OmniPhys 0.66. Execution is pending; no PASS asserted.
+- Commits for code and regression tests are present on main; detailed audit: docs/audits/STAGES067_077_ENGINEERING_SIMULATION_2026-12-11.md.
