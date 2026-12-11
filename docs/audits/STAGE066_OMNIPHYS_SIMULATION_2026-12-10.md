@@ -70,3 +70,11 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 - Native Rust test inventory is now **8 test functions**; the Python simulation module contains **16 test methods**.
 - Current `src/omni_phys.rs` blob SHA: `2124132dbdf7cd15d98aed3e9d4401b9f48b00ed`.
 - The test is authored but has not been run with Cargo in this session. It does not prove process restart or filesystem durability until the test process succeeds. Cross-host consensus/fencing, real device identity, Zenoh adapter and HIL remain open; `production_approved=false`.
+## 2026-12-11 — simulation-only transport adapter seam (IMPLEMENTED_SOURCE / EXECUTION_PENDING)
+
+- Added the Rust `OmniPhysAdmission` seam implemented by `OmniPhysGate` and `OmniPhysTransportAdapter` with a narrowly scoped `OmniPhysSimulationPublisher` contract.
+- The adapter publishes only to the fixed key expression `ocaf/simulation/omni-phys/command`; payload format is versioned and contains only `mode=SIMULATION_ONLY` plus a validated lowercase SHA-256 command digest. It does not contain actuator name, raw command payload, or physical action parameters.
+- `DENY` does not invoke the publisher. Malformed admission digests fail closed. Publisher errors are propagated as adapter errors; they are not reported as successful dispatch.
+- Four native Rust unit tests were added for denial/no publication, fixed simulation envelope, malformed digest rejection and transport failure propagation. Current native Rust test function inventory: **12**.
+- This is a transport-neutral simulation publisher interface, not a live Zenoh session binding. The actual Zenoh `Session` adapter, real device-authenticated telemetry, safety PLC/interlock signals, physical actuator path and HIL remain open. No live hardware side effects are implemented or authorized.
+- Exact test execution against the current Rust blobs remains pending; no Cargo PASS is claimed.
