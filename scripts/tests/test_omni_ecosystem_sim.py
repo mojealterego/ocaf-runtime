@@ -17,6 +17,56 @@ from scripts.omni_ecosystem_sim import (
 
 
 class Stage067CogTests(unittest.TestCase):
+    def test_memory_put_is_idempotent_and_rejects_identity_conflict(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            text = "stable fact"
+            record = MemoryRecord("tenant_a", "m1", MemoryLayer.SEMANTIC, text, 10, 20,
+                                  "source_1", hashlib.sha256(text.encode()).hexdigest(), 90)
+            self.assertEqual(graph.put(record), graph.put(record))
+            changed = replace(record, content="different fact",
+                              source_digest=hashlib.sha256(b"different fact").hexdigest())
+            with self.assertRaises(StageError):
+                graph.put(changed)
+            self.assertEqual(len(graph.as_of("tenant_a", 11, 20)), 1)
+            graph.close()
+
+    def test_bitemporal_delete_preserves_pre_delete_snapshot_and_graph(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            records = []
+            for memory_id in ("a", "b"):
+                body = f"node-{memory_id}"
+                records.append(MemoryRecord("tenant_a", memory_id, MemoryLayer.SEMANTIC,
+                    body, 1, 1, "source", hashlib.sha256(body.encode()).hexdigest(), 90))
+            graph.put(records[0]); graph.put(records[1])
+            graph.link("tenant_a", "a", "b", "supports", 2)
+            self.assertEqual(len(graph.as_of("tenant_a", 3, 3)), 2)
+            self.assertEqual(graph.neighbors("tenant_a", "a", transaction_at=3), [("b", "supports")])
+            graph.delete("tenant_a", "b", 5)
+            self.assertEqual(len(graph.as_of("tenant_a", 3, 4)), 2)
+            self.assertEqual(len(graph.as_of("tenant_a", 3, 5)), 1)
+            self.assertEqual(graph.neighbors("tenant_a", "a", transaction_at=4), [("b", "supports")])
+            self.assertEqual(graph.neighbors("tenant_a", "a", transaction_at=5), [])
+            self.assertEqual(graph.neighbors("tenant_a", "a"), [])
+            graph.delete("tenant_a", "b", 5)
+            graph.close()
+
+    def test_memory_rejects_boolean_and_noninteger_temporal_fields(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            body = "valid"
+            digest = hashlib.sha256(body.encode()).hexdigest()
+            base = MemoryRecord("tenant_a", "m1", MemoryLayer.SEMANTIC, body, 1, 1,
+                                "source", digest, 90)
+            for record in (replace(base, valid_from=True),
+                           replace(base, transaction_time=True),
+                           replace(base, trust=True),
+                           replace(base, valid_to=True)):
+                with self.subTest(record=record), self.assertRaises(StageError):
+                    graph.put(record)
+            graph.close()
+
     def test_bitemporal_tenant_and_layer_queries(self):
         with tempfile.TemporaryDirectory() as d:
             graph=BitemporalGraph(str(Path(d)/"memory.sqlite"))
