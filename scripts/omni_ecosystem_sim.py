@@ -112,11 +112,12 @@ class BitemporalGraph:
             or not _identifier(record.tenant) or not _identifier(record.memory_id)
             or not _identifier(record.source)
             or not isinstance(record.content, str) or not 0 < len(record.content) <= 65536
-            or type(record.valid_from) is not int or record.valid_from <= 0
-            or type(record.transaction_time) is not int or record.transaction_time <= 0
+            or type(record.valid_from) is not int or not 0 < record.valid_from < 2**63
+            or type(record.transaction_time) is not int or not 0 < record.transaction_time < 2**63
             or type(record.trust) is not int or not 0 <= record.trust <= 100
             or record.valid_to is not None and (
-                type(record.valid_to) is not int or record.valid_to <= record.valid_from
+                type(record.valid_to) is not int
+                or not record.valid_from < record.valid_to < 2**63
             )):
             raise StageError("invalid memory record")
         try:
@@ -167,7 +168,8 @@ class BitemporalGraph:
     def as_of(self, tenant: str, valid_at: int, transaction_at: int,
               layer: MemoryLayer | None = None) -> list[tuple]:
         if (not _identifier(tenant) or type(valid_at) is not int
-            or type(transaction_at) is not int or min(valid_at,transaction_at) <= 0
+            or type(transaction_at) is not int
+            or not 0 < valid_at < 2**63 or not 0 < transaction_at < 2**63
             or layer is not None and not isinstance(layer,MemoryLayer)):
             raise StageError("invalid as-of query")
         sql = """SELECT m.memory_id,m.layer,m.content,m.valid_from,m.transaction_time,
@@ -194,7 +196,8 @@ class BitemporalGraph:
     def link(self, tenant: str, source_id: str, target_id: str,
              relation: str, transaction_time: int) -> None:
         if (not all(_identifier(v) for v in (tenant,source_id,target_id,relation))
-            or source_id == target_id or type(transaction_time) is not int or transaction_time <= 0):
+            or source_id == target_id or type(transaction_time) is not int
+            or not 0 < transaction_time < 2**63):
             raise StageError("invalid graph edge")
         with self._lock:
             self.db.execute("BEGIN IMMEDIATE")
@@ -288,7 +291,8 @@ class BitemporalGraph:
             return rows
 
     def delete(self, tenant: str, memory_id: str, transaction_time: int) -> None:
-        if not _identifier(tenant) or not _identifier(memory_id) or type(transaction_time) is not int or transaction_time <= 0:
+        if (not _identifier(tenant) or not _identifier(memory_id)
+            or type(transaction_time) is not int or not 0 < transaction_time < 2**63):
             raise StageError("invalid deletion")
         with self._lock:
             self.db.execute("BEGIN IMMEDIATE")
@@ -395,12 +399,9 @@ class MemoryConsolidator:
             and _sha256_hex(e.value_digest)
             and _finite_number(e.quality)
             and 0 <= e.quality <= 1
-            and type(e.created_at) is int
-            and type(e.last_access) is int
-            and type(e.ttl) is int
-            and e.created_at > 0
-            and e.last_access >= e.created_at
-            and e.ttl > 0
+            and type(e.created_at) is int and 0 < e.created_at < 2**63
+            and type(e.last_access) is int and e.created_at <= e.last_access < 2**63
+            and type(e.ttl) is int and 0 < e.ttl < 2**63
         )
 
     def _snapshot_digest(self) -> str:
@@ -501,7 +502,8 @@ class ConsolidationScheduler:
     def _valid_state(self) -> bool:
         return (
             type(self.interval_seconds) is int and 1<=self.interval_seconds<=31_536_000
-            and type(self.last_completed_at) is int and self.last_completed_at>0
+            and type(self.last_completed_at) is int and 0 < self.last_completed_at < 2**63
+            and self.last_completed_at+self.interval_seconds < 2**63
             and type(self.schedule_origin) is int
             and 0<self.schedule_origin<=self.last_completed_at
             and type(self.max_catch_up) is int and 1<=self.max_catch_up<=100
@@ -527,7 +529,7 @@ class ConsolidationScheduler:
 
     def mark_completed(self, scheduled_at: int) -> bool:
         with self._lock:
-            if not self._valid_state() or type(scheduled_at) is not int or scheduled_at<=0:
+            if not self._valid_state() or type(scheduled_at) is not int or not 0 < scheduled_at < 2**63:
                 raise StageError("invalid consolidation completion timestamp or state")
             if scheduled_at<=self.last_completed_at:
                 if (scheduled_at>self.schedule_origin
