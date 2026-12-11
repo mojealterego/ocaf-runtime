@@ -388,6 +388,110 @@ mod tests {
     }
 
     #[test]
+    fn durable_replay_store_survives_separate_process_restart() {
+        use std::process::Command;
+
+        const CHILD_ENV: &str = "OCAF_OMNI_PHYS_REPLAY_CHILD_DB";
+        if let Some(db_path) = std::env::var_os(CHILD_ENV) {
+            let gate = OmniPhysGate::with_replay_db(
+                b"omni-phys-process-test-key-material-32!".to_vec(),
+                db_path,
+            ).unwrap();
+            let identity = DeviceIdentity {
+                device_id: "robot_process".into(),
+                tenant_id: "tenant_process".into(),
+                authenticated: true,
+            };
+            let safety = SafetySnapshot {
+                emergency_stop_latched: false,
+                watchdog_heartbeat_at: 100,
+                watchdog_timeout_secs: 5,
+                interlocks_closed: vec![true],
+                online: true,
+                device_fault: false,
+            };
+            let capability = gate.issue_capability(
+                "tenant_process".into(),
+                "operator_process".into(),
+                "robot_process".into(),
+                ["arm.move".to_string()].into_iter().collect(),
+                100,
+                120,
+                "nonce_process_restart".into(),
+            ).unwrap();
+            let command = PhysicalCommand {
+                command_id: "command_process_restart".into(),
+                tenant_id: "tenant_process".into(),
+                actor_id: "operator_process".into(),
+                device_id: "robot_process".into(),
+                action: "arm.move".into(),
+                issued_at: 100,
+                capability,
+            };
+            assert_eq!(
+                gate.evaluate(&command, &identity, &safety, 101),
+                Decision::Deny(DenyReason::Replay)
+            );
+            return;
+        }
+
+        let directory = tempfile::tempdir().unwrap();
+        let db_path = directory.path().join("omni-phys-process-restart.sqlite");
+        {
+            let gate = OmniPhysGate::with_replay_db(
+                b"omni-phys-process-test-key-material-32!".to_vec(),
+                &db_path,
+            ).unwrap();
+            let identity = DeviceIdentity {
+                device_id: "robot_process".into(),
+                tenant_id: "tenant_process".into(),
+                authenticated: true,
+            };
+            let safety = SafetySnapshot {
+                emergency_stop_latched: false,
+                watchdog_heartbeat_at: 100,
+                watchdog_timeout_secs: 5,
+                interlocks_closed: vec![true],
+                online: true,
+                device_fault: false,
+            };
+            let capability = gate.issue_capability(
+                "tenant_process".into(),
+                "operator_process".into(),
+                "robot_process".into(),
+                ["arm.move".to_string()].into_iter().collect(),
+                100,
+                120,
+                "nonce_process_restart".into(),
+            ).unwrap();
+            let command = PhysicalCommand {
+                command_id: "command_process_restart".into(),
+                tenant_id: "tenant_process".into(),
+                actor_id: "operator_process".into(),
+                device_id: "robot_process".into(),
+                action: "arm.move".into(),
+                issued_at: 100,
+                capability,
+            };
+            assert!(matches!(
+                gate.evaluate(&command, &identity, &safety, 101),
+                Decision::AllowSimulation { .. }
+            ));
+        }
+
+        let status = Command::new(std::env::current_exe().unwrap())
+            .arg("durable_replay_store_survives_separate_process_restart")
+            .arg("--nocapture")
+            .env(CHILD_ENV, &db_path)
+            .status()
+            .expect("failed to launch separate replay-check process");
+        assert!(
+            status.success(),
+            "separate process did not observe the durable replay entry"
+        );
+    }
+
+    #[test]
     fn unavailable_durable_replay_store_fails_closed() {
         let dir = tempfile::tempdir().unwrap();
         let invalid_path = dir.path().join("missing-parent").join("store.sqlite");
