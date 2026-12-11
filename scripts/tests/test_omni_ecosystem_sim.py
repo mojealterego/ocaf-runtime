@@ -696,6 +696,23 @@ class Stage074CausalTests(unittest.TestCase):
             outcomes = list(pool.map(consume_once, range(32)))
         self.assertEqual(sum(outcomes), 1)
 
+    def test_causal_equations_receive_read_only_bounded_inputs(self):
+        def mutate(values):
+            values["external"] = 99
+            return 1
+        model = StructuralModel({"node": mutate}, {"node": ("external",)})
+        with self.assertRaises(StageError):
+            model.simulate({"external": 1})
+        overflow = StructuralModel({"node": lambda _: 2**80}, {"node": ("external",)})
+        with self.assertRaises(StageError):
+            overflow.simulate({"external": 1})
+
+    def test_causal_model_rejects_excessive_dependency_edges(self):
+        parents = tuple(f"source_{index}" for index in range(100_001))
+        model = StructuralModel({"node": lambda _: 1}, {"node": parents})
+        with self.assertRaises(StageError):
+            model.validate()
+
     def test_invalid_causal_model_schema_and_equation_exception_fail_closed(self):
         with self.assertRaises(StageError):
             StructuralModel({"../node": lambda _: 1}, {"../node": ()}).validate()
