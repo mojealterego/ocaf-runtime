@@ -261,6 +261,31 @@ class Stage070ContractChaosTests(unittest.TestCase):
 
 
 class Stage071StrategyTests(unittest.TestCase):
+    def test_planner_handles_deep_dag_without_python_recursion(self):
+        count = 1500
+        nodes = [PlanNode(f"n{i:04d}", () if i == 0 else (f"n{i-1:04d}",),
+                          "noop", 1.0, 0.0) for i in range(count)]
+        order = BoundedPlanner().plan(nodes, max_nodes=count, max_cost=0)
+        self.assertEqual(len(order), count)
+        self.assertEqual(order[0], "n0000")
+        self.assertEqual(order[-1], f"n{count-1:04d}")
+
+    def test_planner_rejects_boolean_budgets_and_duplicate_dependencies(self):
+        planner = BoundedPlanner()
+        nodes = [PlanNode("a", (), "noop", 1, 1)]
+        with self.assertRaises(StageError):
+            planner.plan(nodes, max_nodes=True, max_cost=1)
+        with self.assertRaises(StageError):
+            planner.plan(nodes, max_nodes=1, max_cost=True)
+        with self.assertRaises(StageError):
+            planner.plan([PlanNode("a", ("b", "b"), "noop", 1, 1),
+                          PlanNode("b", (), "noop", 1, 1)], max_nodes=2, max_cost=3)
+
+    def test_verifier_exceptions_fail_closed(self):
+        outcome = StepOutcome("node", True, 1.0, "a" * 64)
+        self.assertFalse(BoundedPlanner.verify_outcome(
+            "node", outcome, lambda _: (_ for _ in ()).throw(RuntimeError("untrusted verifier"))))
+
     def test_dag_order_and_independent_verification(self):
         planner=BoundedPlanner()
         nodes=[PlanNode("b",("a",),"act_b",1,1),PlanNode("a",(),"act_a",1,1)]
