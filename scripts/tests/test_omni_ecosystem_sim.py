@@ -298,6 +298,8 @@ class Stage071StrategyTests(unittest.TestCase):
         outcome = StepOutcome("node", True, 1.0, "a" * 64)
         self.assertFalse(BoundedPlanner.verify_outcome(
             "node", outcome, lambda _: (_ for _ in ()).throw(RuntimeError("untrusted verifier"))))
+        failed = StepOutcome("node", False, 1.0, "a" * 64)
+        self.assertFalse(BoundedPlanner.verify_outcome("node", failed, lambda _: True))
 
     def test_dag_order_and_independent_verification(self):
         planner=BoundedPlanner()
