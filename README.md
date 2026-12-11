@@ -1964,3 +1964,7 @@ Added strict consolidation cache admission and scheduler timestamp validation (0
 
 The 0.67–0.77 simulation layer now includes transaction-time memory/edge tombstones, idempotent memory writes, future-edge-safe DAG cycle checks, validated provider contracts, iterative bounded planning, immutable invariant snapshots, synchronized one-use approvals, immutable work leases, bounded JSON-only callable inputs, capped proof graphs and bounded topology diagnostics. The regression inventory is 53 Python test methods. OmniPhys 0.66 now offers an explicit durable SQLite replay-ledger constructor for multiple gate instances, with 7 native Rust test functions authored. **No execution PASS is claimed**; cross-process hardware/Zenoh/HIL and production acceptance remain open. See the 0.66 audit and the 0.67–0.77 audit.
 
+
+### 2026-12-11 — current regression inventory
+
+The latest 0.67–0.77 source contains 53 authored Python test methods; OmniPhys 0.66 contains 7 authored Rust test functions. Earlier README notes recording 31/35 methods refer to earlier commits and are historical checkpoints, not the current inventory. The current methods remain unexecuted against their exact latest Git blobs.
