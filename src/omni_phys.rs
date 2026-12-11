@@ -131,7 +131,7 @@ impl OmniPhysGate {
 
     fn from_connection(
         signing_key: Vec<u8>,
-        mut connection: Connection,
+        connection: Connection,
     ) -> Result<Self, DenyReason> {
         if signing_key.len() < 32 {
             return Err(DenyReason::InvalidCapability);
