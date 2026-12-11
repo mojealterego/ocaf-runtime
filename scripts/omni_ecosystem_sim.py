@@ -1,0 +1,669 @@
+"""Deterministic, fail-closed engineering models for OCAF stages 0.67–0.77.
+
+These are executable domain models, not production deployments. External
+services, hardware, Lean/Z3/cvc5 binaries and model providers are represented
+only through explicit interfaces or bounded fixtures. No eval/exec is used.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from hashlib import sha256
+from itertools import product
+import json
+import math
+import sqlite3
+import threading
+from typing import Callable, Iterable, Mapping, Sequence
+
+
+class StageError(ValueError):
+    pass
+
+
+def _identifier(value: str, limit: int = 128) -> bool:
+    return isinstance(value, str) and 0 < len(value) <= limit and all(
+        ch.isalnum() or ch in "._:-" for ch in value
+    ) and ".." not in value
+
+
+# 0.67 — OmniCog + OmniGraph
+class MemoryLayer(str, Enum):
+    WORKING = "working"
+    EPISODIC = "episodic"
+    SEMANTIC = "semantic"
+    PROCEDURAL = "procedural"
+
+
+@dataclass(frozen=True)
+class MemoryRecord:
+    tenant: str
+    memory_id: str
+    layer: MemoryLayer
+    content: str
+    valid_from: int
+    transaction_time: int
+    source: str
+    source_digest: str
+    trust: int = 50
+    valid_to: int | None = None
+
+
+class BitemporalGraph:
+    """SQLite-backed bitemporal memory; merge proposals never grant authority."""
+
+    def __init__(self, path: str):
+        if not path or path == ":memory:":
+            raise StageError("durable store path required")
+        self.db = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA synchronous=FULL")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS memories(
+            tenant TEXT NOT NULL, memory_id TEXT NOT NULL, layer TEXT NOT NULL,
+            content TEXT NOT NULL, valid_from INTEGER NOT NULL,
+            transaction_time INTEGER NOT NULL, source TEXT NOT NULL,
+            source_digest TEXT NOT NULL, trust INTEGER NOT NULL,
+            valid_to INTEGER, deleted INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(tenant,memory_id,transaction_time))""")
+        self.db.execute("""CREATE INDEX IF NOT EXISTS memory_asof
+            ON memories(tenant,valid_from,transaction_time,valid_to)""")
+        self._lock = threading.RLock()
+
+    def close(self) -> None:
+        self.db.close()
+
+    def put(self, record: MemoryRecord) -> str:
+        if (not _identifier(record.tenant) or not _identifier(record.memory_id)
+            or not _identifier(record.source) or len(record.content) > 65536
+            or not record.content or record.valid_from <= 0
+            or record.transaction_time <= 0 or not 0 <= record.trust <= 100
+            or record.valid_to is not None and record.valid_to <= record.valid_from):
+            raise StageError("invalid memory record")
+        digest = sha256(record.content.encode()).hexdigest()
+        if digest != record.source_digest:
+            raise StageError("source digest mismatch")
+        if record.trust < 20:
+            raise StageError("untrusted or poisoned source")
+        with self._lock:
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                self.db.execute("""INSERT INTO memories
+                    (tenant,memory_id,layer,content,valid_from,transaction_time,
+                     source,source_digest,trust,valid_to,deleted)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,0)""",
+                    (record.tenant,record.memory_id,record.layer.value,record.content,
+                     record.valid_from,record.transaction_time,record.source,
+                     record.source_digest,record.trust,record.valid_to))
+                self.db.execute("COMMIT")
+            except Exception:
+                self.db.execute("ROLLBACK")
+                raise
+        return digest
+
+    def as_of(self, tenant: str, valid_at: int, transaction_at: int,
+              layer: MemoryLayer | None = None) -> list[tuple]:
+        if not _identifier(tenant) or min(valid_at,transaction_at) <= 0:
+            raise StageError("invalid as-of query")
+        sql = """SELECT memory_id,layer,content,valid_from,transaction_time,
+                        source,source_digest,trust,valid_to
+                 FROM memories WHERE tenant=? AND deleted=0
+                   AND valid_from<=? AND transaction_time<=?
+                   AND (valid_to IS NULL OR valid_to>?)
+                 ORDER BY memory_id,transaction_time DESC"""
+        args: list[object] = [tenant,valid_at,transaction_at,valid_at]
+        if layer is not None:
+            sql += " AND layer=?"
+            args.append(layer.value)
+        rows = self.db.execute(sql,args).fetchall()
+        latest: dict[str,tuple] = {}
+        for row in rows:
+            latest.setdefault(row[0],row)
+        return list(latest.values())
+
+    def delete(self, tenant: str, memory_id: str, transaction_time: int) -> None:
+        if not _identifier(tenant) or not _identifier(memory_id) or transaction_time <= 0:
+            raise StageError("invalid deletion")
+        with self._lock:
+            cur = self.db.execute("""UPDATE memories SET deleted=1
+                WHERE tenant=? AND memory_id=? AND transaction_time<=?""",
+                (tenant,memory_id,transaction_time))
+            if cur.rowcount == 0:
+                raise StageError("memory not found")
+
+    @staticmethod
+    def merge_proposals(events: Iterable[tuple[str,str,str]]) -> list[tuple[str,str,str]]:
+        """Deterministic CRDT-like proposal merge; output is never authoritative."""
+        unique: dict[str,tuple[str,str,str]] = {}
+        for event_id, parent, digest in events:
+            if not all(_identifier(v) for v in (event_id,parent,digest)):
+                raise StageError("invalid merge event")
+            previous = unique.get(event_id)
+            candidate = (event_id,parent,digest)
+            if previous is not None and previous != candidate:
+                raise StageError("conflicting event identity")
+            unique[event_id] = candidate
+        return sorted(unique.values(), key=lambda item:(item[1],item[0],item[2]))
+
+
+# 0.68 — OmniSleep + OmniPrune
+@dataclass(frozen=True)
+class CacheEntry:
+    key: str
+    value_digest: str
+    quality: float
+    created_at: int
+    last_access: int
+    ttl: int
+
+
+@dataclass
+class ConsolidationPlan:
+    keep: tuple[str,...]
+    prune: tuple[str,...]
+    baseline_hits: int
+    projected_hits: int
+    committed: bool = False
+
+
+class MemoryConsolidator:
+    def __init__(self, entries: Iterable[CacheEntry]):
+        self.entries = {e.key:e for e in entries}
+        self._snapshot: dict[str,CacheEntry] | None = None
+
+    @staticmethod
+    def _valid(e: CacheEntry) -> bool:
+        return (_identifier(e.key) and len(e.value_digest)==64
+                and 0 <= e.quality <= 1 and e.created_at > 0
+                and e.last_access >= e.created_at and e.ttl > 0)
+
+    def plan(self, now: int, min_quality: float = .25) -> ConsolidationPlan:
+        if now <= 0 or not 0 <= min_quality <= 1 or any(not self._valid(e) for e in self.entries.values()):
+            raise StageError("invalid consolidation input")
+        baseline = sum(1 for e in self.entries.values() if now-e.last_access <= e.ttl)
+        keep=[]; prune=[]
+        for e in self.entries.values():
+            age=max(0,now-e.last_access)
+            decayed=e.quality * math.exp(-age/max(1,e.ttl))
+            (keep if age <= e.ttl and decayed >= min_quality else prune).append(e.key)
+        return ConsolidationPlan(tuple(sorted(keep)),tuple(sorted(prune)),baseline,len(keep))
+
+    def commit(self, plan: ConsolidationPlan) -> None:
+        if plan.committed or self._snapshot is not None:
+            raise StageError("plan already committed or transaction active")
+        if set(plan.keep)|set(plan.prune) != set(self.entries) or set(plan.keep)&set(plan.prune):
+            raise StageError("plan does not cover current cache")
+        self._snapshot=dict(self.entries)
+        self.entries={k:v for k,v in self.entries.items() if k in plan.keep}
+        plan.committed=True
+
+    def rollback(self, plan: ConsolidationPlan) -> None:
+        if self._snapshot is None or not plan.committed:
+            raise StageError("no committed plan to rollback")
+        self.entries=self._snapshot
+        self._snapshot=None
+        plan.committed=False
+
+    def finalize(self, plan: ConsolidationPlan) -> None:
+        if self._snapshot is None or not plan.committed:
+            raise StageError("no committed plan to finalize")
+        self._snapshot=None
+
+
+# 0.69 — OmniArbitrage
+@dataclass(frozen=True)
+class ProviderOffer:
+    provider: str
+    quality: float
+    cost: float
+    latency_ms: float
+    healthy: bool
+    sla_ms: float
+
+
+@dataclass(frozen=True)
+class RouteDecision:
+    primary: str
+    fallback: str | None
+    exploration: bool
+    score: float
+
+
+class SlaRouter:
+    def __init__(self, offers: Sequence[ProviderOffer], seed: int = 1):
+        self.offers=tuple(offers)
+        self.seed=seed
+
+    def choose(self, *, epsilon: float, max_cost: float, max_latency_ms: float) -> RouteDecision:
+        if not 0 <= epsilon <= 1 or max_cost < 0 or max_latency_ms <= 0:
+            raise StageError("invalid routing policy")
+        eligible=[o for o in self.offers if o.healthy and 0 <= o.cost <= max_cost
+                  and 0 < o.latency_ms <= max_latency_ms and o.latency_ms <= o.sla_ms
+                  and 0 <= o.quality <= 1]
+        if not eligible:
+            raise StageError("no eligible provider; fail closed")
+        score=lambda o: o.quality - .25*(o.cost/max(max_cost,1e-9)) - .25*(o.latency_ms/max_latency_ms)
+        ranked=sorted(eligible,key=lambda o:(-score(o),o.provider))
+        exploration=epsilon > 0 and self.seed % 10000 < int(epsilon*10000)
+        primary=ranked[1] if exploration and len(ranked)>1 else ranked[0]
+        fallback=next((o.provider for o in ranked if o.provider != primary.provider),None)
+        return RouteDecision(primary.provider,fallback,exploration,score(primary))
+
+
+# 0.70 — OmniContract + OmniChaos
+class BreakerState(str,Enum):
+    CLOSED="CLOSED"; OPEN="OPEN"; HALF_OPEN="HALF_OPEN"
+
+
+@dataclass
+class CircuitBreaker:
+    failure_threshold: int = 3
+    reset_after: int = 10
+    state: BreakerState = BreakerState.CLOSED
+    failures: int = 0
+    opened_at: int | None = None
+    probe_in_flight: bool = False
+
+    def allow(self, now: int) -> bool:
+        if self.failure_threshold <= 0 or self.reset_after <= 0 or now <= 0:
+            return False
+        if self.state is BreakerState.OPEN:
+            if self.opened_at is None or now-self.opened_at < self.reset_after:
+                return False
+            self.state=BreakerState.HALF_OPEN
+        if self.state is BreakerState.HALF_OPEN:
+            if self.probe_in_flight: return False
+            self.probe_in_flight=True
+        return True
+
+    def result(self, success: bool, now: int) -> None:
+        if self.state is BreakerState.HALF_OPEN:
+            self.probe_in_flight=False
+            if success:
+                self.state=BreakerState.CLOSED; self.failures=0; self.opened_at=None
+            else:
+                self.state=BreakerState.OPEN; self.opened_at=now
+        elif success:
+            self.failures=0
+        else:
+            self.failures+=1
+            if self.failures >= self.failure_threshold:
+                self.state=BreakerState.OPEN; self.opened_at=now
+
+
+@dataclass(frozen=True)
+class ContractPolicy:
+    timeout_ms: int
+    max_attempts: int
+    max_payload_bytes: int
+    idempotent: bool
+
+    def validate(self) -> bool:
+        return (0 < self.timeout_ms <= 60000 and 1 <= self.max_attempts <= 5
+                and 1 <= self.max_payload_bytes <= 1_048_576)
+
+
+def execute_bounded(policy: ContractPolicy, payload: bytes,
+                    dependency: Callable[[int], bool], *,
+                    now: int, failure_budget: int = 2) -> tuple[str,int]:
+    if not policy.validate() or len(payload)>policy.max_payload_bytes or now<=0:
+        return "DENY_INVALID_CONTRACT",0
+    if not policy.idempotent and policy.max_attempts>1:
+        return "DENY_NON_IDEMPOTENT_RETRY",0
+    attempts=min(policy.max_attempts,failure_budget+1)
+    for n in range(1,attempts+1):
+        try:
+            if dependency(n): return "SUCCESS",n
+        except (TimeoutError,ConnectionError):
+            pass
+    return "DEPENDENCY_EXHAUSTED",attempts
+
+
+# 0.71 — OmniStrategy
+@dataclass(frozen=True)
+class PlanNode:
+    node_id: str
+    dependencies: tuple[str,...]
+    action: str
+    expected_gain: float
+    cost: float
+
+
+@dataclass(frozen=True)
+class StepOutcome:
+    node_id: str
+    success: bool
+    observed_gain: float
+    verifier_digest: str
+
+
+class BoundedPlanner:
+    def plan(self, nodes: Sequence[PlanNode], *, max_nodes: int,
+             max_cost: float) -> tuple[str,...]:
+        if len(nodes)>max_nodes or max_nodes<=0 or max_cost<0:
+            raise StageError("planning budget exceeded")
+        by_id={n.node_id:n for n in nodes}
+        if len(by_id)!=len(nodes): raise StageError("duplicate node")
+        for n in nodes:
+            if not _identifier(n.node_id) or not _identifier(n.action) or n.cost<0:
+                raise StageError("invalid plan node")
+            if any(d not in by_id for d in n.dependencies): raise StageError("missing dependency")
+        order=[]; visiting=set(); visited=set()
+        def visit(node_id: str) -> None:
+            if node_id in visiting: raise StageError("plan cycle")
+            if node_id in visited: return
+            visiting.add(node_id)
+            for dep in sorted(by_id[node_id].dependencies): visit(dep)
+            visiting.remove(node_id); visited.add(node_id); order.append(node_id)
+        for node_id in sorted(by_id): visit(node_id)
+        if sum(by_id[x].cost for x in order)>max_cost: raise StageError("plan cost exceeded")
+        return tuple(order)
+
+    @staticmethod
+    def verify_outcome(expected_node: str, outcome: StepOutcome,
+                       verifier: Callable[[StepOutcome],bool]) -> bool:
+        return (outcome.node_id==expected_node and outcome.observed_gain>=0
+                and len(outcome.verifier_digest)==64 and verifier(outcome) is True)
+
+
+# 0.72 — OmniSense + OmniEvolve
+@dataclass(frozen=True)
+class EvolutionCandidate:
+    candidate_id: str
+    base_digest: str
+    patch_digest: str
+    tests_digest: str
+    safety_score: float
+    regression_free: bool
+    shadow_only: bool = True
+
+
+@dataclass
+class EvolutionGate:
+    candidates: dict[str,EvolutionCandidate] = field(default_factory=dict)
+    promoted: set[str] = field(default_factory=set)
+
+    def submit(self, candidate: EvolutionCandidate) -> None:
+        if (not all(_identifier(x) for x in (candidate.candidate_id,))
+            or any(len(x)!=64 for x in (candidate.base_digest,candidate.patch_digest,candidate.tests_digest))
+            or not 0 <= candidate.safety_score <= 1 or not candidate.regression_free
+            or not candidate.shadow_only):
+            raise StageError("candidate failed shadow gate")
+        if candidate.candidate_id in self.candidates: raise StageError("duplicate candidate")
+        self.candidates[candidate.candidate_id]=candidate
+
+    def promote(self, candidate_id: str, *, human_approved: bool,
+                approved_base_digest: str) -> None:
+        candidate=self.candidates.get(candidate_id)
+        if candidate is None or human_approved is not True:
+            raise StageError("human approval required")
+        if candidate.base_digest != approved_base_digest:
+            raise StageError("base changed after review")
+        if candidate.safety_score < .99 or not candidate.regression_free:
+            raise StageError("candidate below release threshold")
+        self.promoted.add(candidate_id)
+
+
+@dataclass(frozen=True)
+class SearchHypothesis:
+    hypothesis_id: str
+    expected_gain: float
+    uncertainty: float
+    cost: float
+
+
+def bounded_graph_search(hypotheses: Sequence[SearchHypothesis], *,
+                         max_expansions: int, max_cost: float) -> SearchHypothesis:
+    if not hypotheses or len(hypotheses)>max_expansions or max_expansions<=0:
+        raise StageError("search expansion budget exhausted")
+    if any(not _identifier(h.hypothesis_id) or h.cost<0 or not 0<=h.uncertainty<=1 for h in hypotheses):
+        raise StageError("invalid hypothesis")
+    eligible=[h for h in hypotheses if h.cost<=max_cost]
+    if not eligible: raise StageError("no hypothesis within budget")
+    return max(eligible,key=lambda h:(h.expected_gain-h.uncertainty-h.cost,h.hypothesis_id))
+
+
+# 0.73 — OmniVerify + OmniHomeostasis
+@dataclass(frozen=True)
+class Invariant:
+    name: str
+    variables: tuple[str,...]
+    predicate: Callable[[Mapping[str,bool]],bool]
+
+
+def bounded_invariant_check(invariants: Sequence[Invariant], *, max_states: int = 4096) -> int:
+    names=sorted({v for inv in invariants for v in inv.variables})
+    states=1<<len(names)
+    if states>max_states: raise StageError("finite proof state budget exceeded")
+    checked=0
+    for bits in product((False,True),repeat=len(names)):
+        state=dict(zip(names,bits))
+        for inv in invariants:
+            if not _identifier(inv.name) or not inv.predicate(state):
+                raise StageError(f"invariant violation: {inv.name}")
+        checked+=1
+    return checked
+
+
+@dataclass
+class ResourceBudget:
+    token_limit: int
+    memory_limit: int
+    cpu_ms_limit: int
+    tokens: int = 0
+    memory: int = 0
+    cpu_ms: int = 0
+
+    def reserve(self, *, tokens: int, memory: int, cpu_ms: int) -> bool:
+        if min(tokens,memory,cpu_ms)<0: return False
+        if (self.tokens+tokens>self.token_limit or self.memory+memory>self.memory_limit
+            or self.cpu_ms+cpu_ms>self.cpu_ms_limit): return False
+        self.tokens+=tokens; self.memory+=memory; self.cpu_ms+=cpu_ms
+        return True
+
+    def release(self, *, tokens: int, memory: int, cpu_ms: int) -> None:
+        if min(tokens,memory,cpu_ms)<0 or tokens>self.tokens or memory>self.memory or cpu_ms>self.cpu_ms:
+            raise StageError("invalid budget release")
+        self.tokens-=tokens; self.memory-=memory; self.cpu_ms-=cpu_ms
+
+
+# 0.74 — OmniCausal
+@dataclass(frozen=True)
+class StructuralModel:
+    equations: Mapping[str,Callable[[Mapping[str,int]],int]]
+    parents: Mapping[str,tuple[str,...]]
+
+    def validate(self) -> tuple[str,...]:
+        if set(self.equations)!=set(self.parents): raise StageError("model nodes mismatch")
+        order=[]; visiting=set(); visited=set()
+        def visit(n: str):
+            if n in visiting: raise StageError("causal cycle")
+            if n in visited: return
+            visiting.add(n)
+            for p in self.parents[n]:
+                if p not in self.equations: raise StageError("unknown causal parent")
+                visit(p)
+            visiting.remove(n); visited.add(n); order.append(n)
+        for n in sorted(self.equations): visit(n)
+        return tuple(order)
+
+    def simulate(self, exogenous: Mapping[str,int],
+                 interventions: Mapping[str,int] | None = None) -> dict[str,int]:
+        order=self.validate(); interventions=interventions or {}
+        if any(not _identifier(k) or type(v) is not int for k,v in exogenous.items()):
+            raise StageError("invalid exogenous variables")
+        values=dict(exogenous)
+        for node in order:
+            if node in interventions:
+                if type(interventions[node]) is not int: raise StageError("invalid intervention")
+                values[node]=interventions[node]
+            else:
+                if any(p not in values for p in self.parents[node]):
+                    raise StageError("missing exogenous input")
+                value=self.equations[node](values)
+                if type(value) is not int: raise StageError("non-integer causal result")
+                values[node]=value
+        return values
+
+
+@dataclass
+class DeploymentApproval:
+    candidate_digest: str
+    approver: str
+    expires_at: int
+    nonce: str
+    consumed: bool = False
+
+    def consume(self, *, candidate_digest: str, now: int) -> None:
+        if (self.consumed or len(self.candidate_digest)!=64 or candidate_digest!=self.candidate_digest
+            or not _identifier(self.approver) or not _identifier(self.nonce)
+            or now<=0 or now>=self.expires_at):
+            raise StageError("invalid or consumed deployment approval")
+        self.consumed=True
+
+
+# 0.75 — OmniLatent + OmniAdaptive
+@dataclass(frozen=True)
+class TypedEmbedding:
+    model_id: str
+    model_version: str
+    dimension: int
+    values: tuple[float,...]
+
+    def validate(self) -> bool:
+        return (_identifier(self.model_id) and _identifier(self.model_version)
+                and 1<=self.dimension<=8192 and len(self.values)==self.dimension
+                and all(math.isfinite(v) for v in self.values))
+
+
+@dataclass
+class WorkLease:
+    task_id: str
+    owner: str
+    epoch: int
+    expires_at: int
+    completed: bool = False
+
+
+class LeaseWorkQueue:
+    def __init__(self):
+        self.leases: dict[str,WorkLease]={}
+        self._lock=threading.Lock()
+
+    def claim(self, task_id: str, worker: str, now: int, ttl: int) -> WorkLease:
+        if not all(_identifier(x) for x in (task_id,worker)) or now<=0 or not 1<=ttl<=300:
+            raise StageError("invalid work lease")
+        with self._lock:
+            old=self.leases.get(task_id)
+            if old and not old.completed and old.expires_at>now and old.owner!=worker:
+                raise StageError("lease held by another worker")
+            epoch=1 if old is None else old.epoch+1
+            lease=WorkLease(task_id,worker,epoch,now+ttl)
+            self.leases[task_id]=lease
+            return lease
+
+    def complete(self, lease: WorkLease, now: int) -> None:
+        with self._lock:
+            current=self.leases.get(lease.task_id)
+            if current is None or current.epoch!=lease.epoch or current.owner!=lease.owner or current.expires_at<=now:
+                raise StageError("stale or expired lease")
+            current.completed=True
+
+
+class EphemeralToolSandbox:
+    """Allowlisted callable dispatch; never evaluates user-provided code."""
+    def __init__(self, tools: Mapping[str,Callable[[Mapping[str,object]],object]]):
+        if any(not _identifier(k) or not callable(v) for k,v in tools.items()):
+            raise StageError("invalid tool registry")
+        self.tools=dict(tools)
+
+    def invoke(self, name: str, args: Mapping[str,object], *,
+               allowed: frozenset[str], max_args: int = 32) -> object:
+        if name not in allowed or name not in self.tools or len(args)>max_args:
+            raise StageError("sandbox capability denied")
+        if not isinstance(args,Mapping) or any(not _identifier(k) for k in args):
+            raise StageError("invalid sandbox arguments")
+        return self.tools[name](dict(args))
+
+
+# 0.76 — OmniMath
+@dataclass(frozen=True)
+class EqualityStep:
+    left: str
+    right: str
+    rule: str
+
+
+class EqualityProofGraph:
+    """Small independently checked equality graph; not a Lean/Z3 kernel."""
+    ALLOWED_RULES=frozenset({"commutativity","associativity","identity","reflexivity"})
+
+    def __init__(self):
+        self.parent: dict[str,str]={}
+        self.steps: list[EqualityStep]=[]
+
+    def _root(self,x: str) -> str:
+        self.parent.setdefault(x,x)
+        if self.parent[x]!=x: self.parent[x]=self._root(self.parent[x])
+        return self.parent[x]
+
+    def add(self, step: EqualityStep) -> None:
+        if not step.left or not step.right or step.rule not in self.ALLOWED_RULES:
+            raise StageError("untrusted or unsupported proof step")
+        a=self._root(step.left); b=self._root(step.right)
+        if a!=b: self.parent[max(a,b)]=min(a,b)
+        self.steps.append(step)
+
+    def proves_equal(self,left: str,right: str) -> bool:
+        return bool(left and right and self._root(left)==self._root(right))
+
+    def verify_receipt(self, *, theorem: str, source_digest: str,
+                       proof_digest: str, kernel: str, kernel_verified: bool) -> bool:
+        return (_identifier(theorem) and len(source_digest)==64 and len(proof_digest)==64
+                and kernel=="lean4" and kernel_verified is True)
+
+
+# 0.77 — OmniInference + OmniTDA
+@dataclass(frozen=True)
+class InferenceHypothesis:
+    hypothesis_id: str
+    prior: float
+    likelihood: float
+    expected_free_energy: float
+
+
+def active_inference(hypotheses: Sequence[InferenceHypothesis]) -> tuple[str,tuple[tuple[str,float],...]]:
+    if not hypotheses or any(not _identifier(h.hypothesis_id) or
+        not 0<h.prior<=1 or not 0<=h.likelihood<=1 or not math.isfinite(h.expected_free_energy)
+        for h in hypotheses):
+        raise StageError("invalid inference hypotheses")
+    weights=[h.prior*h.likelihood*math.exp(-max(-50,min(50,h.expected_free_energy))) for h in hypotheses]
+    total=sum(weights)
+    if not math.isfinite(total) or total<=0: raise StageError("posterior normalization failed")
+    posterior=tuple(sorted(((h.hypothesis_id,w/total) for h,w in zip(hypotheses,weights)),
+                           key=lambda x:x[0]))
+    selected=min(hypotheses,key=lambda h:(h.expected_free_energy,h.hypothesis_id))
+    return selected.hypothesis_id,posterior
+
+
+def betti_zero(points: Sequence[Sequence[float]], threshold: float) -> int:
+    """Connected-component count of a thresholded Euclidean graph (beta_0)."""
+    if not 0<=threshold or not math.isfinite(threshold): raise StageError("invalid topology threshold")
+    if any(not p or any(not math.isfinite(v) for v in p) for p in points):
+        raise StageError("invalid point cloud")
+    if points and len({len(p) for p in points})!=1: raise StageError("dimension mismatch")
+    parent=list(range(len(points)))
+    def root(i):
+        while parent[i]!=i:
+            parent[i]=parent[parent[i]]; i=parent[i]
+        return i
+    for i in range(len(points)):
+        for j in range(i+1,len(points)):
+            distance=math.sqrt(sum((a-b)**2 for a,b in zip(points[i],points[j])))
+            if distance<=threshold:
+                a=root(i); b=root(j)
+                if a!=b: parent[max(a,b)]=min(a,b)
+    return len({root(i) for i in range(len(points))})
+
+
+def falsifiable_metric(observed: float, baseline: float, tolerance: float) -> bool:
+    return all(math.isfinite(v) for v in (observed,baseline,tolerance)) and tolerance>=0 and observed>baseline+tolerance

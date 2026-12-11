@@ -1,0 +1,219 @@
+import hashlib
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from scripts.omni_ecosystem_sim import (
+    BitemporalGraph, BoundedPlanner, BreakerState, CacheEntry, CircuitBreaker,
+    ContractPolicy, DeploymentApproval, EqualityProofGraph, EqualityStep,
+    EvolutionCandidate, EvolutionGate, EphemeralToolSandbox, InferenceHypothesis,
+    Invariant, LeaseWorkQueue, MemoryConsolidator, MemoryLayer, MemoryRecord,
+    PlanNode, ProviderOffer, ResourceBudget, SearchHypothesis, SlaRouter,
+    StageError, StepOutcome, StructuralModel, TypedEmbedding, WorkLease,
+    active_inference, betti_zero, bounded_graph_search, bounded_invariant_check,
+    execute_bounded, falsifiable_metric,
+)
+
+
+class Stage067CogTests(unittest.TestCase):
+    def test_bitemporal_tenant_and_layer_queries(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph=BitemporalGraph(str(Path(d)/"memory.sqlite"))
+            content="verified fact"
+            graph.put(MemoryRecord("tenant_a","m1",MemoryLayer.SEMANTIC,content,10,20,
+                                   "source_1",hashlib.sha256(content.encode()).hexdigest(),90))
+            self.assertEqual(len(graph.as_of("tenant_a",11,21)),1)
+            self.assertEqual(graph.as_of("tenant_b",11,21),[])
+            self.assertEqual(graph.as_of("tenant_a",11,21,MemoryLayer.EPISODIC),[])
+            graph.close()
+
+    def test_poisoned_or_tampered_memory_denied(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph=BitemporalGraph(str(Path(d)/"m.db"))
+            with self.assertRaises(StageError):
+                graph.put(MemoryRecord("t","m",MemoryLayer.WORKING,"poison",1,1,"s",
+                    hashlib.sha256(b"poison").hexdigest(),5))
+            with self.assertRaises(StageError):
+                graph.put(MemoryRecord("t","m",MemoryLayer.WORKING,"truth",1,1,"s","0"*64,99))
+            graph.close()
+
+    def test_delete_and_deterministic_offline_merge(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph=BitemporalGraph(str(Path(d)/"m.db"))
+            text="remember"; graph.put(MemoryRecord("t","m",MemoryLayer.EPISODIC,text,1,1,
+                "s",hashlib.sha256(text.encode()).hexdigest(),80))
+            graph.delete("t","m",2)
+            self.assertEqual(graph.as_of("t",3,3),[])
+            events=[("e2","root","b"*64),("e1","root","a"*64)]
+            self.assertEqual(graph.merge_proposals(events),graph.merge_proposals(reversed(events)))
+            graph.close()
+
+
+class Stage068SleepTests(unittest.TestCase):
+    def test_decay_prune_and_rollback(self):
+        entries=[CacheEntry("fresh","a"*64,.9,1,9,20),CacheEntry("old","b"*64,.8,1,1,2)]
+        store=MemoryConsolidator(entries); plan=store.plan(10,.2)
+        self.assertIn("fresh",plan.keep); self.assertIn("old",plan.prune)
+        store.commit(plan); self.assertEqual(set(store.entries),{"fresh"})
+        store.rollback(plan); self.assertEqual(set(store.entries),{"fresh","old"})
+
+    def test_plan_must_cover_exact_snapshot(self):
+        store=MemoryConsolidator([CacheEntry("x","c"*64,.5,1,1,5)])
+        plan=store.plan(2)
+        plan=replace(plan,keep=(),prune=())
+        with self.assertRaises(StageError): store.commit(plan)
+
+
+class Stage069ArbitrageTests(unittest.TestCase):
+    def test_sla_cost_and_latency_filter_with_batna(self):
+        router=SlaRouter([ProviderOffer("a",.9,.2,80,True,100),
+                          ProviderOffer("b",.8,.1,50,True,70),
+                          ProviderOffer("down",1,.01,1,False,10)])
+        decision=router.choose(epsilon=0,max_cost=.5,max_latency_ms=100)
+        self.assertEqual(decision.primary,"a"); self.assertEqual(decision.fallback,"b")
+
+    def test_all_providers_unavailable_fails_closed(self):
+        with self.assertRaises(StageError):
+            SlaRouter([ProviderOffer("down",.9,.1,10,False,20)]).choose(
+                epsilon=0,max_cost=1,max_latency_ms=20)
+
+
+class Stage070ContractChaosTests(unittest.TestCase):
+    def test_bounded_retry_and_open_breaker(self):
+        calls=[]
+        result,n=execute_bounded(ContractPolicy(100,3,100,True),b"x",
+            lambda i: calls.append(i) or i==3,now=1)
+        self.assertEqual((result,n),("SUCCESS",3))
+        breaker=CircuitBreaker(2,5)
+        for _ in range(2): breaker.allow(1); breaker.result(False,1)
+        self.assertEqual(breaker.state,BreakerState.OPEN)
+        self.assertFalse(breaker.allow(2))
+        self.assertTrue(breaker.allow(6))
+
+    def test_non_idempotent_retry_and_oversize_denied(self):
+        self.assertEqual(execute_bounded(ContractPolicy(10,2,1,False),b"x",lambda _:True,now=1)[0],
+                         "DENY_NON_IDEMPOTENT_RETRY")
+        self.assertEqual(execute_bounded(ContractPolicy(10,1,1,True),b"xx",lambda _:True,now=1)[0],
+                         "DENY_INVALID_CONTRACT")
+
+
+class Stage071StrategyTests(unittest.TestCase):
+    def test_dag_order_and_independent_verification(self):
+        planner=BoundedPlanner()
+        nodes=[PlanNode("b",("a",),"act_b",1,1),PlanNode("a",(),"act_a",1,1)]
+        self.assertEqual(planner.plan(nodes,max_nodes=3,max_cost=3),("a","b"))
+        outcome=StepOutcome("b",True,1,"d"*64)
+        self.assertTrue(planner.verify_outcome("b",outcome,lambda _:True))
+        self.assertFalse(planner.verify_outcome("b",outcome,lambda _:False))
+
+    def test_cycle_and_budget_rejected(self):
+        with self.assertRaises(StageError):
+            BoundedPlanner().plan([PlanNode("a",("b",),"x",1,1),
+                                   PlanNode("b",("a",),"x",1,1)],max_nodes=3,max_cost=5)
+
+
+class Stage072EvolutionSenseTests(unittest.TestCase):
+    def test_shadow_only_then_human_approval(self):
+        gate=EvolutionGate()
+        c=EvolutionCandidate("c1","a"*64,"b"*64,"c"*64,.995,True)
+        gate.submit(c)
+        with self.assertRaises(StageError): gate.promote("c1",human_approved=False,approved_base_digest="a"*64)
+        gate.promote("c1",human_approved=True,approved_base_digest="a"*64)
+        self.assertIn("c1",gate.promoted)
+
+    def test_changed_base_and_weak_candidate_denied(self):
+        gate=EvolutionGate(); gate.submit(EvolutionCandidate("c2","a"*64,"b"*64,"c"*64,.9,True))
+        with self.assertRaises(StageError): gate.promote("c2",human_approved=True,approved_base_digest="d"*64)
+        with self.assertRaises(StageError):
+            gate.submit(EvolutionCandidate("bad","a"*64,"b"*64,"c"*64,.99,False))
+
+
+class Stage073VerifyHomeostasisTests(unittest.TestCase):
+    def test_finite_invariants_and_budget_release(self):
+        checked=bounded_invariant_check([Invariant("mutex",("a","b"),lambda s:not(s["a"] and s["b"]))])
+        self.assertEqual(checked,4)
+        budget=ResourceBudget(100,100,100)
+        self.assertTrue(budget.reserve(tokens=20,memory=30,cpu_ms=40))
+        self.assertFalse(budget.reserve(tokens=90,memory=1,cpu_ms=1))
+        budget.release(tokens=20,memory=30,cpu_ms=40)
+        self.assertEqual(budget.tokens,0)
+
+    def test_invariant_violation_and_state_explosion_rejected(self):
+        with self.assertRaises(StageError):
+            bounded_invariant_check([Invariant("false",("x",),lambda _:False)])
+        with self.assertRaises(StageError):
+            bounded_invariant_check([Invariant("many",tuple("abcdefghijklm"),lambda _:True)])
+
+
+class Stage074CausalTests(unittest.TestCase):
+    def test_counterfactual_intervention(self):
+        model=StructuralModel(
+            {"load":lambda v:v["demand"]*2,"cost":lambda v:v["load"]+v["price"]},
+            {"load":("demand",),"cost":("load","price")})
+        factual=model.simulate({"demand":3,"price":4})
+        counter=model.simulate({"demand":3,"price":4},{"demand":1})
+        self.assertEqual(factual["cost"],10); self.assertEqual(counter["cost"],6)
+
+    def test_cycle_and_replayed_deployment_approval_denied(self):
+        with self.assertRaises(StageError):
+            StructuralModel({"a":lambda v:1},{"a":("a",)}).validate()
+        approval=DeploymentApproval("a"*64,"reviewer",20,"nonce")
+        approval.consume(candidate_digest="a"*64,now=10)
+        with self.assertRaises(StageError): approval.consume(candidate_digest="a"*64,now=11)
+
+
+class Stage075LatentAdaptiveTests(unittest.TestCase):
+    def test_embedding_model_dimension_binding_and_leases(self):
+        self.assertTrue(TypedEmbedding("m","v1",2,(.1,.2)).validate())
+        self.assertFalse(TypedEmbedding("m","v1",3,(.1,.2)).validate())
+        q=LeaseWorkQueue(); lease=q.claim("task","worker_a",1,5)
+        with self.assertRaises(StageError): q.claim("task","worker_b",2,5)
+        q.complete(lease,3)
+        new=q.claim("task","worker_b",4,5)
+        self.assertGreater(new.epoch,lease.epoch)
+
+    def test_stale_lease_and_unlisted_tool_denied(self):
+        q=LeaseWorkQueue(); lease=q.claim("t","w",1,1)
+        with self.assertRaises(StageError): q.complete(lease,2)
+        sandbox=EphemeralToolSandbox({"sum":lambda a:a["x"]+a["y"]})
+        self.assertEqual(sandbox.invoke("sum",{"x":2,"y":3},allowed=frozenset({"sum"})),5)
+        with self.assertRaises(StageError):
+            sandbox.invoke("sum",{"x":1},allowed=frozenset())
+
+
+class Stage076MathTests(unittest.TestCase):
+    def test_selected_equality_proof_graph(self):
+        graph=EqualityProofGraph()
+        graph.add(EqualityStep("a+b","b+a","commutativity"))
+        self.assertTrue(graph.proves_equal("a+b","b+a"))
+        self.assertFalse(graph.proves_equal("a+b","c"))
+        self.assertTrue(graph.verify_receipt(theorem="comm",source_digest="a"*64,
+            proof_digest="b"*64,kernel="lean4",kernel_verified=True))
+
+    def test_unsupported_rule_and_unverified_kernel_denied(self):
+        graph=EqualityProofGraph()
+        with self.assertRaises(StageError): graph.add(EqualityStep("x","y","llm_says_so"))
+        self.assertFalse(graph.verify_receipt(theorem="t",source_digest="a"*64,
+            proof_digest="b"*64,kernel="lean4",kernel_verified=False))
+
+
+class Stage077InferenceTdaTests(unittest.TestCase):
+    def test_posterior_normalizes_and_topology_is_repeatable(self):
+        selected,posterior=active_inference([
+            InferenceHypothesis("h1",.6,.8,.2),InferenceHypothesis("h2",.4,.5,.8)])
+        self.assertEqual(selected,"h1")
+        self.assertAlmostEqual(sum(p for _,p in posterior),1.0)
+        points=[(0.,0.),(.1,0.),(5.,5.)]
+        self.assertEqual(betti_zero(points,.2),2)
+        self.assertEqual(betti_zero(points,.2),2)
+
+    def test_invalid_hypotheses_and_falsifiable_metric(self):
+        with self.assertRaises(StageError):
+            active_inference([InferenceHypothesis("h",0,1,0)])
+        self.assertTrue(falsifiable_metric(12,10,1))
+        self.assertFalse(falsifiable_metric(10.5,10,1))
+
+
+if __name__ == "__main__":
+    unittest.main()
