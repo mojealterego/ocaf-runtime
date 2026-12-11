@@ -949,10 +949,13 @@ class StructuralModel:
     parents: Mapping[str,tuple[str,...]]
 
     def validate(self) -> tuple[str,...]:
-        if not isinstance(self.equations, Mapping) or not isinstance(self.parents, Mapping):
-            raise StageError("causal mappings required")
+        if (not isinstance(self.equations, Mapping) or not isinstance(self.parents, Mapping)
+            or len(self.equations) > 4096):
+            raise StageError("causal mappings or node budget invalid")
         if set(self.equations)!=set(self.parents):
             raise StageError("model nodes mismatch")
+        indegree: dict[str,int] = {}
+        children: dict[str,list[str]] = {node: [] for node in self.equations}
         for node, equation in self.equations.items():
             parent_list=self.parents[node]
             if (not _identifier(node) or not callable(equation)
@@ -960,15 +963,22 @@ class StructuralModel:
                 or any(not _identifier(parent) for parent in parent_list)
                 or len(set(parent_list)) != len(parent_list)):
                 raise StageError("invalid causal node declaration")
-        order=[]; visiting=set(); visited=set()
-        def visit(n: str):
-            if n in visiting: raise StageError("causal cycle")
-            if n in visited: return
-            visiting.add(n)
-            for parent in self.parents[n]:
-                if parent in self.equations: visit(parent)
-            visiting.remove(n); visited.add(n); order.append(n)
-        for node in sorted(self.equations): visit(node)
+            internal=[parent for parent in parent_list if parent in self.equations]
+            indegree[node]=len(internal)
+            for parent in internal:
+                children[parent].append(node)
+        ready=[node for node,degree in indegree.items() if degree == 0]
+        heapq.heapify(ready)
+        order: list[str] = []
+        while ready:
+            node=heapq.heappop(ready)
+            order.append(node)
+            for child in sorted(children[node]):
+                indegree[child]-=1
+                if indegree[child]==0:
+                    heapq.heappush(ready,child)
+        if len(order)!=len(self.equations):
+            raise StageError("causal cycle")
         return tuple(order)
 
     def simulate(self, exogenous: Mapping[str,int],
@@ -997,7 +1007,6 @@ class StructuralModel:
                     raise StageError("non-integer causal result")
                 values[node]=value
         return values
-
 
 @dataclass
 class DeploymentApproval:
