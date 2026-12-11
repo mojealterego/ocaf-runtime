@@ -445,35 +445,51 @@ class ConsolidationScheduler:
     last_completed_at: int
     max_catch_up: int = 8
     completed_windows: set[int] = field(default_factory=set)
+    _lock: threading.RLock = field(default_factory=threading.RLock,repr=False)
+
+    def __post_init__(self) -> None:
+        if not self._valid_state():
+            raise StageError("invalid consolidation scheduler state")
+
+    def _valid_state(self) -> bool:
+        return (
+            type(self.interval_seconds) is int and 1<=self.interval_seconds<=31_536_000
+            and type(self.last_completed_at) is int and self.last_completed_at>0
+            and type(self.max_catch_up) is int and 1<=self.max_catch_up<=100
+            and isinstance(self.completed_windows,set)
+            and len(self.completed_windows)<=100_000
+            and all(type(value) is int and value>0 for value in self.completed_windows)
+        )
 
     def due_windows(self, now: int) -> tuple[int,...]:
-        if (type(now) is not int or type(self.interval_seconds) is not int
-            or type(self.last_completed_at) is not int or type(self.max_catch_up) is not int
-            or self.interval_seconds<=0 or self.last_completed_at<=0
-            or not 1<=self.max_catch_up<=100 or now<self.last_completed_at):
-            raise StageError("invalid consolidation schedule")
-        due=[]
-        scheduled=self.last_completed_at+self.interval_seconds
-        while scheduled<=now and len(due)<=self.max_catch_up:
-            due.append(scheduled)
-            scheduled+=self.interval_seconds
-        if len(due)>self.max_catch_up:
-            raise StageError("consolidation catch-up budget exceeded")
-        return tuple(due)
+        with self._lock:
+            if not self._valid_state() or type(now) is not int or now<self.last_completed_at:
+                raise StageError("invalid consolidation schedule")
+            due=[]
+            scheduled=self.last_completed_at+self.interval_seconds
+            while scheduled<=now and len(due)<=self.max_catch_up:
+                due.append(scheduled)
+                scheduled+=self.interval_seconds
+            if len(due)>self.max_catch_up:
+                raise StageError("consolidation catch-up budget exceeded")
+            return tuple(due)
 
     def mark_completed(self, scheduled_at: int) -> bool:
-        if type(scheduled_at) is not int or scheduled_at <= 0:
-            raise StageError("invalid consolidation completion timestamp")
-        expected=self.last_completed_at+self.interval_seconds
-        if scheduled_at!=expected:
+        with self._lock:
+            if not self._valid_state() or type(scheduled_at) is not int or scheduled_at<=0:
+                raise StageError("invalid consolidation completion timestamp or state")
+            expected=self.last_completed_at+self.interval_seconds
+            if scheduled_at!=expected:
+                if scheduled_at in self.completed_windows:
+                    return False
+                raise StageError("out-of-order consolidation completion")
             if scheduled_at in self.completed_windows:
                 return False
-            raise StageError("out-of-order consolidation completion")
-        if scheduled_at in self.completed_windows:
-            return False
-        self.completed_windows.add(scheduled_at)
-        self.last_completed_at=scheduled_at
-        return True
+            if len(self.completed_windows)>=100_000:
+                raise StageError("consolidation completion ledger capacity reached")
+            self.completed_windows.add(scheduled_at)
+            self.last_completed_at=scheduled_at
+            return True
 
 
 # 0.69 — OmniArbitrage
