@@ -1473,3 +1473,10 @@ The current source and test files were fetched from GitHub `main`. Their Git blo
 - 0.75–0.77: immutable epoch-fenced leases, bounded JSON-only tool arguments, bounded proof graph, normalized finite inference and bounded beta-0 diagnostics.
 - Added/updated tests: 53 Python test methods for 0.67–0.77 and 7 native Rust tests for OmniPhys 0.66. Execution is pending; no PASS asserted.
 - Commits for code and regression tests are present on main; detailed audit: docs/audits/STAGES067_077_ENGINEERING_SIMULATION_2026-12-11.md.
+
+## 2026-12-11 — OmniPhys durable replay admission
+
+- Added the durable SQLite replay ledger constructor alongside the in-memory simulation constructor. Replay keys and command IDs are admitted atomically under SQLite BEGIN IMMEDIATE; SQLite WAL/FULL durability and a fail-closed storage error path are configured.
+- Three native Rust regression tests were authored for cross-instance replay rejection, competing admissions, and unavailable-store denial. These use separate SQLite connections but have not been independently executed; this is not yet a multi-process acceptance result.
+- Current native test inventory: 7 Rust test functions. Cross-process crash/restart, Zenoh session identity and physical HIL remain open.
+- Implementation commits: 12f0b05b804846d6b3debf19ec56740768ba5979, 9a66b9222a8f8bd395e74ccb8638072835dda466.
