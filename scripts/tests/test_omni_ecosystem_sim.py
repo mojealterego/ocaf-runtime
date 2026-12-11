@@ -256,6 +256,7 @@ class Stage069ArbitrageTests(unittest.TestCase):
     def test_invalid_provider_contracts_are_rejected_at_admission(self):
         invalid_offers = (
             [ProviderOffer("", .9, .1, 10, True, 20)],
+            [ProviderOffer(["unhashable"], .9, .1, 10, True, 20)],
             [ProviderOffer("p", float("nan"), .1, 10, True, 20)],
             [ProviderOffer("p", .9, -.1, 10, True, 20)],
             [ProviderOffer("p", .9, .1, 10, 1, 20)],
