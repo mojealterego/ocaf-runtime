@@ -88,3 +88,16 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Current Python regression inventory: 53 test methods across 0.67–0.77. Source-level native OmniPhys inventory: 7 Rust #[test] cases. These are authored tests, not executed results.
 - Implementations are committed on main; exact current Python/Rust execution remains unverified. A GitHub Actions run at the current repository head reports failure, while the connected workflow-job endpoint supplies no step entries and the job-log endpoint returns BlobNotFound. A direct local clone cannot resolve github.com in the current container. No PASS is claimed.
 - Stages 0.67–0.77 remain ACTIVE_TECHNICAL_OPEN. No external model provider, hardware, Lean kernel, Z3/cvc5 solver or production executor has been run.
+
+## 2026-12-11 — current reconciled implementation inventory (EXECUTION_PENDING)
+
+- 0.67: identifier grammar now accepts underscore identifiers used by tenant/worker IDs; invalid UTF-8 memory strings are rejected as StageError; merge events require a lowercase SHA-256 digest. Current count: 9 Python test methods.
+- 0.68: consolidation plans are bound to a canonical digest of the complete cache snapshot and recomputed at commit; stale snapshots and modified keep/prune plans are rejected. Current count: 8 Python test methods.
+- 0.70: retry policy requires exact integer/boolean fields; adapter results must be exact booleans; unexpected adapter exceptions terminate with a fail-closed error result. Current count: 7 Python test methods.
+- 0.72: bounded graph search validates expansion limits, hypothesis records and exact visit counters; candidate promotion is serialized to prevent concurrent double promotion. Current count: 6 Python test methods.
+- 0.73: resource budget reserve/release operations are serialized; concurrent reservations cannot exceed configured limits. Current count: 6 Python test methods.
+- 0.74: structural causal model validation now uses bounded iterative topological ordering (maximum 4096 nodes), avoiding recursion exhaustion on deep DAGs. Current count: 5 Python test methods.
+- 0.76: proof step validation rejects non-string rule values before set membership. Current count: 4 Python test methods.
+- Reconciled Python test inventory by stage: 0.67=9, 0.68=8, 0.69=4, 0.70=7, 0.71=6, 0.72=6, 0.73=6, 0.74=5, 0.75=5, 0.76=4, 0.77=3. Total: **63 authored test methods**.
+- OmniPhys 0.66 contains **7 authored Rust test functions**. The durable SQLite replay implementation is committed, but the concurrency tests use two independent connections in one process; no separate-process crash/restart test has been executed.
+- None of the 63 Python methods or 7 Rust test functions have been independently run against the exact current main blobs in this session. The current GitHub Actions Rust job completes as failure but exposes no steps/log blob; local cloning is blocked by DNS. **No PASS is claimed.** All stages remain technically open and production approval remains false.
