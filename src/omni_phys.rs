@@ -265,7 +265,7 @@ mod tests {
         let (gate,identity,mut safety,mut command)=setup();
         command.capability.actions.insert("arm.calibrate".into());
         assert_eq!(gate.evaluate(&command,&identity,&safety,101),Decision::Deny(DenyReason::InvalidCapability));
-        let (_,identity,safety,command)=setup();
+        let (_,identity,mut safety,command)=setup();
         safety.watchdog_heartbeat_at=1;
         assert_eq!(gate.evaluate(&command,&identity,&safety,101),Decision::Deny(DenyReason::WatchdogExpired));
     }
