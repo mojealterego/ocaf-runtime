@@ -79,3 +79,44 @@ pub fn pricing_tool_manifest() -> ToolManifest {
         enabled: true,
     }
 }
+
+/// Native Zenoh adapter for the OmniPhys simulation-only envelope.
+///
+/// This adapter can publish only the fixed simulation topic. It deliberately
+/// has no API accepting a caller-supplied key expression or actuator command.
+pub struct ZenohOmniPhysSimulationAdapter {
+    gate: crate::omni_phys::OmniPhysGate,
+    transport: ZenohTransport,
+}
+
+impl ZenohOmniPhysSimulationAdapter {
+    pub fn new(
+        gate: crate::omni_phys::OmniPhysGate,
+        transport: ZenohTransport,
+    ) -> Self {
+        Self { gate, transport }
+    }
+
+    pub async fn dispatch(
+        &self,
+        command: &crate::omni_phys::PhysicalCommand,
+        identity: &crate::omni_phys::DeviceIdentity,
+        safety: &crate::omni_phys::SafetySnapshot,
+        now: u64,
+    ) -> anyhow::Result<crate::omni_phys::Decision> {
+        let decision = self.gate.evaluate(command, identity, safety, now);
+        let payload = crate::omni_phys::omni_phys_simulation_envelope(&decision)
+            .map_err(|_| anyhow::anyhow!("OmniPhys produced an invalid simulation envelope"))?;
+
+        if let Some(payload) = payload {
+            let session = self.transport.session();
+            session
+                .put(crate::omni_phys::OMNI_PHYS_SIMULATION_TOPIC, payload)
+                .await
+                .context("failed to publish OmniPhys simulation envelope through Zenoh")?;
+        }
+
+        Ok(decision)
+    }
+}
+
