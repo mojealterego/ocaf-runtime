@@ -473,6 +473,10 @@ class Stage071StrategyTests(unittest.TestCase):
         self.assertEqual(order[0], "n0000")
         self.assertEqual(order[-1], f"n{count-1:04d}")
 
+    def test_planner_rejects_unbounded_node_budget(self):
+        with self.assertRaises(StageError):
+            BoundedPlanner().plan([], max_nodes=10_001, max_cost=0)
+
     def test_planner_rejects_boolean_budgets_and_duplicate_dependencies(self):
         planner = BoundedPlanner()
         nodes = [PlanNode("a", (), "noop", 1, 1)]
