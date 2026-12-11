@@ -1455,3 +1455,11 @@ The current source and test files were fetched from GitHub `main`. Their Git blo
 - Rejected invalid consolidation scheduler completion timestamps before state mutation.
 - Added three regression tests; total stage 0.67–0.77 test methods: 31. Execution is pending and no PASS is claimed.
 - Commits: `30a70fc3452dd4a730b0d8cd8affdc8a71a9268f`, `6da143bf6617d3120ab29a7b35288c019e6bb67e`.
+
+
+## 2026-12-11 — Stages 0.70 and 0.75 hardening
+
+- 0.70: mutex-protected circuit breaker transitions and single half-open probe; strict result validation. Added two concurrency/negative tests.
+- 0.75: strict lease clock/TTL/token validation and same-worker epoch fencing. Added two negative/fencing tests.
+- Combined 0.67–0.77 regression inventory: 35 authored test methods. Execution remains pending; no PASS claimed.
+- Commits: `ff63ca135d5dc5f124ffd3ddf8d7c8e786822496`, `d9b961b6610acdd6d2c0afdc4563da29781c796`, `e82ccea1671cb4ab454b26588d55ff8d4e4dc745`, `1375967e80f084b10bfa142efff81c294cfc6d2b`.
