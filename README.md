@@ -1984,3 +1984,7 @@ The current 0.67–0.77 source inventory is 71 authored Python test methods (0.6
 ### 2026-12-11 — current reconciled regression inventory (supersedes earlier counts)
 
 Current source contains **87 authored Python test methods** across stages 0.67–0.77 (0.67=11, 0.68=14, 0.69=4, 0.70=9, 0.71=9, 0.72=8, 0.73=7, 0.74=9, 0.75=8, 0.76=5, 0.77=3). OmniPhys 0.66 contains 16 authored Python test methods and 7 authored Rust test functions. These figures are source inventory only: no fresh Python/Cargo execution PASS is claimed, and all stages remain technically open with `production_approved=false`. Exact blob pins and limitations are in the [0.67–0.77 engineering audit](docs/audits/STAGES067_077_ENGINEERING_SIMULATION_2026-12-11.md) and [OmniPhys audit](docs/audits/STAGE066_OMNIPHYS_SIMULATION_2026-12-10.md).
+
+### 2026-12-11 — latest persistence regression inventory
+
+Latest source inventory: **88 authored Python test methods** for 0.67–0.77 (0.67=12, 0.68=14, 0.69=4, 0.70=9, 0.71=9, 0.72=8, 0.73=7, 0.74=9, 0.75=8, 0.76=5, 0.77=3). OmniPhys 0.66 has 16 authored Python test methods and 8 authored Rust test functions. New regressions cover SQLite persistence across store reopen and Rust replay-ledger replay denial from a separate child process. **These are source tests only; current exact Python/Rust execution has not been verified.** All stages remain technically open and `production_approved=false`.
