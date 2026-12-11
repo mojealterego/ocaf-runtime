@@ -147,6 +147,23 @@ class Stage067CogTests(unittest.TestCase):
 
 
 class Stage068SleepTests(unittest.TestCase):
+    def test_rollback_and_finalize_require_the_active_plan_object(self):
+        entry = CacheEntry("x", "a" * 64, .1, 1, 1, 1)
+        store = MemoryConsolidator([entry])
+        plan = store.plan(10)
+        store.commit(plan)
+        forged = replace(plan)
+        with self.assertRaises(StageError):
+            store.rollback(forged)
+        with self.assertRaises(StageError):
+            store.finalize(forged)
+        store.rollback(plan)
+        replay = store.plan(10)
+        store.commit(replay)
+        store.finalize(replay)
+        with self.assertRaises(StageError):
+            store.rollback(replay)
+
     def test_commit_rejects_stale_cache_snapshot_and_modified_plan(self):
         original = CacheEntry("x", "a" * 64, .8, 1, 1, 100)
         store = MemoryConsolidator([original])
