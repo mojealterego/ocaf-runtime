@@ -2,7 +2,7 @@
 //! This is a host-side safety gate. It does not publish Zenoh commands or
 //! actuate hardware; a production adapter must preserve this boundary.
 use hmac::{Hmac, Mac};
-use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{Connection, TransactionBehavior};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -145,7 +145,13 @@ impl OmniPhysGate {
              CREATE TABLE IF NOT EXISTS omni_phys_replay (
                  replay_key TEXT PRIMARY KEY NOT NULL,
                  first_seen_at INTEGER NOT NULL CHECK(first_seen_at > 0)
-             ) WITHOUT ROWID;"
+             ) WITHOUT ROWID;
+             CREATE TRIGGER IF NOT EXISTS omni_phys_replay_capacity
+             BEFORE INSERT ON omni_phys_replay
+             WHEN (SELECT COUNT(*) FROM omni_phys_replay) >= 1000000
+             BEGIN
+                 SELECT RAISE(ABORT, 'OmniPhys replay ledger capacity reached');
+             END;"
         ).map_err(|_| DenyReason::ReplayStoreUnavailable)?;
         Ok(Self { signing_key, replay_db: Mutex::new(connection) })
     }
@@ -164,6 +170,7 @@ impl OmniPhysGate {
             || !valid_id(&nonce) || actions.is_empty() || actions.len() > 16
             || !actions.iter().all(|a| valid_id(a))
             || issued_at == 0 || expires_at <= issued_at
+            || issued_at > i64::MAX as u64 || expires_at > i64::MAX as u64
             || expires_at - issued_at > MAX_TTL_SECS {
             return Err(DenyReason::InvalidInput);
         }
@@ -183,7 +190,7 @@ impl OmniPhysGate {
         now: u64,
     ) -> Decision {
         let deny = Decision::Deny;
-        if now == 0 || !valid_id(&command.command_id) || !valid_id(&command.tenant_id)
+        if now == 0 || now > i64::MAX as u64 || !valid_id(&command.command_id) || !valid_id(&command.tenant_id)
             || !valid_id(&command.actor_id) || !valid_id(&command.device_id)
             || !valid_id(&command.action) || command.issued_at == 0 {
             return deny(DenyReason::InvalidInput);
@@ -206,7 +213,8 @@ impl OmniPhysGate {
             || !cap.actions.iter().all(|a| valid_id(a)) {
             return deny(DenyReason::InvalidCapability);
         }
-        if cap.issued_at == 0 || cap.expires_at <= now
+        if cap.issued_at == 0 || cap.issued_at > i64::MAX as u64
+            || cap.expires_at > i64::MAX as u64 || cap.expires_at <= now
             || cap.expires_at <= cap.issued_at
             || cap.expires_at - cap.issued_at > MAX_TTL_SECS
             || cap.issued_at > now.saturating_add(MAX_CLOCK_SKEW_SECS)
@@ -356,19 +364,25 @@ mod tests {
         let barrier = Arc::new(Barrier::new(2));
         let b1 = Arc::clone(&barrier);
         let b2 = Arc::clone(&barrier);
+        let command_a = command.clone();
+        let command_b = command;
+        let identity_a = identity.clone();
+        let identity_b = identity;
+        let safety_a = safety.clone();
+        let safety_b = safety;
         let first = thread::spawn(move || {
             b1.wait();
-            gate_a.evaluate(&command, &identity, &safety, 101)
+            gate_a.evaluate(&command_a, &identity_a, &safety_a, 101)
         });
         let second = thread::spawn(move || {
             b2.wait();
-            gate_b.evaluate(&command, &identity, &safety, 101)
+            gate_b.evaluate(&command_b, &identity_b, &safety_b, 101)
         });
         let results = [first.join().unwrap(), second.join().unwrap()];
         let allowed = results.iter().filter(|result|
             matches!(result, Decision::AllowSimulation { .. })).count();
         let replayed = results.iter().filter(|result|
-            **result == Decision::Deny(DenyReason::Replay)).count();
+            matches!(result, Decision::Deny(DenyReason::Replay))).count();
         assert_eq!(allowed, 1);
         assert_eq!(replayed, 1);
     }
