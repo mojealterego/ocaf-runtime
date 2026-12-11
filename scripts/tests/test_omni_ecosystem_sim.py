@@ -45,6 +45,22 @@ class Stage067CogTests(unittest.TestCase):
             self.assertEqual(len(graph.as_of("tenant_a", 11, 20)), 1)
             graph.close()
 
+    def test_graph_rejects_future_memory_endpoints_and_deduplicates_views(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            for memory_id in ("a", "b"):
+                body = f"node-{memory_id}"
+                graph.put(MemoryRecord("tenant_a", memory_id, MemoryLayer.SEMANTIC,
+                    body, 1, 10 if memory_id == "b" else 1, "source",
+                    hashlib.sha256(body.encode()).hexdigest(), 90))
+            with self.assertRaises(StageError):
+                graph.link("tenant_a", "a", "b", "supports", 5)
+            graph.link("tenant_a", "a", "b", "supports", 11)
+            graph.link("tenant_a", "a", "b", "supports", 12)
+            self.assertEqual(graph.neighbors("tenant_a", "a", transaction_at=12),
+                             [("b", "supports")])
+            graph.close()
+
     def test_graph_cycle_check_ignores_edges_from_future_transactions(self):
         with tempfile.TemporaryDirectory() as d:
             graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
@@ -76,6 +92,11 @@ class Stage067CogTests(unittest.TestCase):
             self.assertEqual(graph.neighbors("tenant_a", "a", transaction_at=4), [("b", "supports")])
             self.assertEqual(graph.neighbors("tenant_a", "a", transaction_at=5), [])
             self.assertEqual(graph.neighbors("tenant_a", "a"), [])
+            replacement = MemoryRecord("tenant_a", "b", MemoryLayer.SEMANTIC,
+                "replacement", 6, 6, "source",
+                hashlib.sha256(b"replacement").hexdigest(), 90)
+            with self.assertRaises(StageError):
+                graph.put(replacement)
             graph.delete("tenant_a", "b", 5)
             graph.close()
 
