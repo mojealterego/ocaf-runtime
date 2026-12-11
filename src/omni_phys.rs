@@ -284,6 +284,94 @@ fn valid_id(value: &str) -> bool {
         && value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':'))
 }
 
+/// Fixed Zenoh-facing simulation key expression. This topic must never be
+/// bridged to a physical actuator by a production transport deployment.
+pub const OMNI_PHYS_SIMULATION_TOPIC: &str = "ocaf/simulation/omni-phys/command";
+
+/// Admission seam implemented by the native fail-closed OmniPhys gate.
+pub trait OmniPhysAdmission: Send + Sync {
+    fn decide(
+        &self,
+        command: &PhysicalCommand,
+        identity: &DeviceIdentity,
+        safety: &SafetySnapshot,
+        now: u64,
+    ) -> Decision;
+}
+
+impl OmniPhysAdmission for OmniPhysGate {
+    fn decide(
+        &self,
+        command: &PhysicalCommand,
+        identity: &DeviceIdentity,
+        safety: &SafetySnapshot,
+        now: u64,
+    ) -> Decision {
+        self.evaluate(command, identity, safety, now)
+    }
+}
+
+/// A publisher contract that exposes only simulation publication, not
+/// arbitrary topic publication or physical actuation.
+pub trait OmniPhysSimulationPublisher: Send + Sync {
+    type Error;
+
+    fn publish_simulation(
+        &self,
+        topic: &'static str,
+        payload: &[u8],
+    ) -> Result<(), Self::Error>;
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum OmniPhysAdapterError<E> {
+    InvalidAdmissionDecision,
+    Publish(E),
+}
+
+/// Couples a fail-closed admission decision to a narrowly scoped simulation
+/// publisher. DENY decisions never invoke the publisher.
+pub struct OmniPhysTransportAdapter<A, P> {
+    admission: A,
+    publisher: P,
+}
+
+impl<A, P> OmniPhysTransportAdapter<A, P>
+where
+    A: OmniPhysAdmission,
+    P: OmniPhysSimulationPublisher,
+{
+    pub fn new(admission: A, publisher: P) -> Self {
+        Self { admission, publisher }
+    }
+
+    pub fn dispatch(
+        &self,
+        command: &PhysicalCommand,
+        identity: &DeviceIdentity,
+        safety: &SafetySnapshot,
+        now: u64,
+    ) -> Result<Decision, OmniPhysAdapterError<P::Error>> {
+        let decision = self.admission.decide(command, identity, safety, now);
+        if let Decision::AllowSimulation { command_digest } = &decision {
+            if command_digest.len() != 64
+                || !command_digest
+                    .bytes()
+                    .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+            {
+                return Err(OmniPhysAdapterError::InvalidAdmissionDecision);
+            }
+            let payload = format!(
+                "OCAF_SIM_V1\nmode=SIMULATION_ONLY\ncommand_digest={command_digest}\n"
+            );
+            self.publisher
+                .publish_simulation(OMNI_PHYS_SIMULATION_TOPIC, payload.as_bytes())
+                .map_err(OmniPhysAdapterError::Publish)?;
+        }
+        Ok(decision)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
