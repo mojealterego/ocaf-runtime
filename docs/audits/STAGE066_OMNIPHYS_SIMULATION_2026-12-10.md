@@ -12,7 +12,7 @@ Source basis: canonical ROADMAP.md stage 0.66; PDF24 semantic review, pages 15â€
 
 ## Implemented increment
 
-Added `scripts/omni_phys_sim.py`, an isolated deterministic reference model:
+Added `scripts/omni_phys_sim.py`, an isolated deterministic reference model, and `src/omni_phys.rs`, a native Rust fail-closed authorization contract exported from `src/lib.rs`:
 - tenant-, actor- and device-bound HMAC simulation capabilities with exact action allowlists and maximum 30-second lifetime;
 - authenticated device identity gate and strict tenant/device binding;
 - replay protection for capability nonce and command ID, serialized under a process-local lock;
@@ -34,6 +34,8 @@ The committed GitHub blob IDs are:
 
 The 16 tests were executed locally against the independently materialized reference implementation before the GitHub write; the test file itself is byte-identical to the committed test blob. A byte-for-byte re-fetch-and-rerun of the committed module blob and a green hosted Actions run are still pending. This is not a GitHub Actions PASS.
 
+Native Rust contract includes four unit tests for simulation-only admission, replay, e-stop, interlocks, tenant/device identity, authentication, capability tampering and watchdog expiry. These tests are committed but have not been executed by a successful Cargo run.
+
 ## CI status
 
 The GitHub Actions runs triggered by the documentation and implementation commits are completing with `failure` in the workflow API. The associated job endpoint currently returns no step records and the job-log endpoint returns `BlobNotFound`; therefore no failing command can be attributed to this change, and no hosted Rust/Python CI PASS is claimed. Rust toolchain is unavailable in this execution environment.
@@ -49,4 +51,4 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 
 ## Status
 
-`IMPLEMENTED` + `LOCAL_SIMULATION_TESTED` for the isolated safety decision contract only. Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN` pending byte-for-byte re-fetch-and-rerun of the committed module, native Rust/Zenoh adapter integration, durable replay/fencing, real device identity and hardware-in-loop evidence. `deployment_type=simulation_only`, `production_approved=false`.
+`IMPLEMENTED` + `LOCAL_SIMULATION_TESTED` for the isolated safety decision contract only. Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN` pending byte-for-byte re-fetch-and-rerun of the committed Python module, successful Cargo execution of the Rust unit tests, Zenoh adapter integration, durable replay/fencing, real device identity and hardware-in-loop evidence. `deployment_type=simulation_only`, `production_approved=false`.
