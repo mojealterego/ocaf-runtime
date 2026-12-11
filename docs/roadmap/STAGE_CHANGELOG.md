@@ -1487,3 +1487,11 @@ The current source and test files were fetched from GitHub `main`. Their Git blo
 - OmniPhys 0.66 source contains 7 Rust test functions; durable SQLite replay admission is implemented but independent-process execution is still pending.
 - Added hardening: underscore ID grammar and strict UTF-8/digest validation; snapshot-bound consolidation plans; exact dependency result types; atomic promotion and resource accounting; iterative causal DAG; malformed proof rule rejection.
 - These are authored tests, not PASS evidence. No stage status or production approval is raised.
+
+## 2026-12-11 — Further transaction and admission hardening
+
+- 0.68: rollback/finalize require identity of the active plan object, preventing forged plan handles. 9 test methods.
+- 0.70: strict CircuitBreaker constructor/state invariants; LoadShedder capacity/counter validation and serialized submit/completion. 9 test methods.
+- 0.72: strict promotion input types and digest validation. 7 test methods.
+- 0.75: sandbox callable output is restricted to bounded JSON-safe data and capped at 16 KiB; adapter exceptions fail closed. 6 test methods.
+- Current 0.67–0.77 inventory: 68 authored Python methods. None is claimed as executed PASS.
