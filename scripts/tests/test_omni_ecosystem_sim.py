@@ -7,7 +7,7 @@ from pathlib import Path
 from scripts.omni_ecosystem_sim import (
     BitemporalGraph, BoundedPlanner, BreakerState, CacheEntry, CircuitBreaker,
     ContractPolicy, ConsolidationScheduler, DeploymentApproval, EqualityProofGraph, EqualityStep,
-    EvolutionCandidate, EvolutionGate, EphemeralToolSandbox, InferenceHypothesis,
+    ErrorMemory, ErrorMemoryEntry, EvolutionCandidate, EvolutionGate, EphemeralToolSandbox, InferenceHypothesis,
     Invariant, LeaseWorkQueue, LoadShedder, MemoryConsolidator, MemoryLayer, MemoryRecord,
     PlanNode, ProviderOffer, ResourceBudget, SearchHypothesis, SlaRouter,
     StageError, StepOutcome, StructuralModel, TypedEmbedding, WorkLease,
@@ -458,7 +458,7 @@ class Stage071StrategyTests(unittest.TestCase):
         memory = ErrorMemory()
         with ThreadPoolExecutor(max_workers=16) as pool:
             entries = list(pool.map(
-                lambda i: memory.record_failure("timeout", 10, 1, f"{i:064x}"),
+                lambda i: memory.record_failure("timeout", 10, 1, f"{i:064x}", max_failures=100),
                 range(32)
             ))
         self.assertEqual(memory.entries["timeout"].failures, 32)
