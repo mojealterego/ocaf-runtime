@@ -942,18 +942,41 @@ class EvolutionGate:
     promoted: set[str] = field(default_factory=set)
     _lock: threading.Lock = field(default_factory=threading.Lock,repr=False,compare=False)
 
-    def submit(self, candidate: EvolutionCandidate) -> None:
-        if (not isinstance(candidate, EvolutionCandidate)
-            or not _identifier(candidate.candidate_id)
-            or not all(_sha256_hex(x) for x in (
+    @staticmethod
+    def _valid_candidate(candidate: object, key: str | None = None) -> bool:
+        return (
+            isinstance(candidate,EvolutionCandidate)
+            and _identifier(candidate.candidate_id)
+            and (key is None or candidate.candidate_id==key)
+            and all(_sha256_hex(value) for value in (
                 candidate.base_digest,candidate.patch_digest,candidate.tests_digest
             ))
-            or not _finite_number(candidate.safety_score)
-            or not 0 <= candidate.safety_score <= 1
-            or type(candidate.regression_free) is not bool or not candidate.regression_free
-            or type(candidate.shadow_only) is not bool or not candidate.shadow_only):
+            and _finite_number(candidate.safety_score)
+            and 0<=candidate.safety_score<=1
+            and type(candidate.regression_free) is bool
+            and candidate.regression_free
+            and type(candidate.shadow_only) is bool
+            and candidate.shadow_only
+        )
+
+    def _valid_state(self) -> bool:
+        return (
+            isinstance(self.candidates,dict) and len(self.candidates)<=10_000
+            and all(self._valid_candidate(candidate,key)
+                    for key,candidate in self.candidates.items())
+            and isinstance(self.promoted,set)
+            and all(_identifier(candidate_id) for candidate_id in self.promoted)
+            and self.promoted.issubset(self.candidates)
+        )
+
+    def submit(self, candidate: EvolutionCandidate) -> None:
+        if not self._valid_candidate(candidate):
             raise StageError("candidate failed shadow gate")
         with self._lock:
+            if not self._valid_state():
+                raise StageError("evolution registry corrupted")
+            if len(self.candidates)>=10_000:
+                raise StageError("evolution candidate capacity reached")
             if candidate.candidate_id in self.candidates:
                 raise StageError("duplicate candidate")
             self.candidates[candidate.candidate_id]=candidate
@@ -964,6 +987,8 @@ class EvolutionGate:
             or not _sha256_hex(approved_base_digest)):
             raise StageError("invalid candidate approval request")
         with self._lock:
+            if not self._valid_state():
+                raise StageError("evolution registry corrupted")
             candidate=self.candidates.get(candidate_id)
             if candidate is None or human_approved is not True:
                 raise StageError("human approval required")
@@ -974,6 +999,7 @@ class EvolutionGate:
             if candidate_id in self.promoted:
                 raise StageError("candidate already promoted")
             self.promoted.add(candidate_id)
+
 
 
 @dataclass(frozen=True)
