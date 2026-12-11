@@ -478,6 +478,19 @@ class Stage075LatentAdaptiveTests(unittest.TestCase):
         with self.assertRaises(StageError):
             queue.complete(old, 3)
         queue.complete(current, 3)
+        with self.assertRaises(StageError):
+            queue.complete(current, 3)
+        with self.assertRaises((AttributeError, TypeError)):
+            current.epoch = 999
+
+    def test_sandbox_rejects_non_json_objects_and_oversized_arguments(self):
+        sandbox = EphemeralToolSandbox({"safe": lambda value: value})
+        with self.assertRaises(StageError):
+            sandbox.invoke("safe", {"object": object()}, allowed=frozenset({"safe"}))
+        with self.assertRaises(StageError):
+            sandbox.invoke("safe", {"payload": "x" * 9000}, allowed=frozenset({"safe"}))
+        with self.assertRaises(StageError):
+            sandbox.invoke("safe", {}, allowed=frozenset({"safe"}), max_args=True)
 
     def test_embedding_model_dimension_binding_and_leases(self):
         self.assertTrue(TypedEmbedding("m","v1",2,(.1,.2)).validate())
