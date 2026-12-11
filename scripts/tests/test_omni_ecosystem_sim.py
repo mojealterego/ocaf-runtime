@@ -205,9 +205,13 @@ class Stage074CausalTests(unittest.TestCase):
     def test_cycle_and_replayed_deployment_approval_denied(self):
         with self.assertRaises(StageError):
             StructuralModel({"a":lambda v:1},{"a":("a",)}).validate()
-        approval=DeploymentApproval("a"*64,"reviewer",20,"nonce")
-        approval.consume(candidate_digest="a"*64,now=10)
-        with self.assertRaises(StageError): approval.consume(candidate_digest="a"*64,now=11)
+        key=b"deployment-approval-test-key-material-32-bytes!"
+        approval=DeploymentApproval.issue(key,"a"*64,"reviewer",20,"nonce")
+        approval.consume(key,candidate_digest="a"*64,now=10)
+        with self.assertRaises(StageError): approval.consume(key,candidate_digest="a"*64,now=11)
+        forged=DeploymentApproval.issue(key,"a"*64,"reviewer",20,"nonce_2")
+        forged.signature="0"*64
+        with self.assertRaises(StageError): forged.consume(key,candidate_digest="a"*64,now=10)
 
 
 class Stage075LatentAdaptiveTests(unittest.TestCase):
