@@ -73,3 +73,18 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Implementation commits: `ff63ca135d5dc5f124ffd3ddf8d7c8e786822496`, `e82ccea1671cb4ab454b26588d55ff8d4e4dc745`; test commits: `d9b961b6610acdd6d2c0afdc4563da29781c7960`, `1375967e80f084b10bfa142efff81c294cfc6d2b`.
 - The 35 test methods covering 0.67–0.77 are authored. Execution against the exact current main blobs remains pending; GitHub Actions currently returns failed runs with no step records/log blob, and this session cannot clone GitHub due unavailable DNS. **No PASS is claimed.**
 - 0.70 and 0.75 remain `ACTIVE_TECHNICAL_OPEN`; process-local state is not distributed resilience or production execution.
+
+## 2026-12-11 — second hardening pass across 0.67–0.77 (EXECUTION_PENDING)
+
+- 0.67 OmniCog/OmniGraph: memory writes are idempotent for an identical tenant/memory/transaction identity and reject conflicting reuse. Memory and graph deletions now use transaction-time tombstones, preserving pre-deletion as-of reads; graph cycle checks ignore edges created after the candidate transaction time. Four additional temporal/idempotency regressions.
+- 0.69 OmniArbitrage: provider offers and routing policy values are validated at admission; duplicate/invalid provider IDs, non-finite metrics, boolean numeric values and malformed health flags fail closed. Two regressions.
+- 0.71 OmniStrategy: replaced recursive DFS with deterministic heap-based Kahn topological planning, avoiding Python recursion exhaustion on deep DAGs; budgets, dependencies and outcome data are validated, verifier exceptions and unsuccessful outcomes fail closed. Four additional regressions.
+- 0.72 OmniEvolve: exact boolean gates are required for shadow-only and regression-free candidate admission.
+- 0.73 OmniVerify/Homeostasis: invariant predicates receive read-only state, must return exact booleans, and resource ledgers are revalidated before mutation. Three additional regressions.
+- 0.74 OmniCausal: structural model schemas are checked, equation exceptions fail closed, and one-use HMAC approval consumption is synchronized. Two additional regressions including concurrent single-use consumption.
+- 0.75 OmniAdaptive: work leases are immutable and completion is one-use with epoch fencing; allowlisted callable arguments are bounded JSON data only (depth, count, value and byte caps), never evaluated source code. Three additional regressions.
+- 0.76 OmniMath: equality proof graph has explicit node/step/expression caps; receipt flags require exact booleans. One additional regression.
+- 0.77 OmniInference/TDA: hypothesis values are strict finite numerics, point clouds and dimensions are bounded, and falsifiable metrics reject booleans. One additional regression.
+- Current Python regression inventory: 53 test methods across 0.67–0.77. Source-level native OmniPhys inventory: 7 Rust #[test] cases. These are authored tests, not executed results.
+- Implementations are committed on main; exact current Python/Rust execution remains unverified. A GitHub Actions run at the current repository head reports failure, while the connected workflow-job endpoint supplies no step entries and the job-log endpoint returns BlobNotFound. A direct local clone cannot resolve github.com in the current container. No PASS is claimed.
+- Stages 0.67–0.77 remain ACTIVE_TECHNICAL_OPEN. No external model provider, hardware, Lean kernel, Z3/cvc5 solver or production executor has been run.
