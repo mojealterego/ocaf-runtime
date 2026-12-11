@@ -342,6 +342,7 @@ class MemoryConsolidator:
             raise StageError("invalid cache entry")
         self.entries = {entry.key: entry for entry in supplied}
         self._snapshot: dict[str,CacheEntry] | None = None
+        self._active_plan: ConsolidationPlan | None = None
 
     @staticmethod
     def _valid(e: CacheEntry) -> bool:
@@ -413,19 +414,24 @@ class MemoryConsolidator:
             raise StageError("plan is stale or modified")
         self._snapshot=dict(self.entries)
         self.entries={key:value for key,value in self.entries.items() if key in plan.keep}
+        self._active_plan=plan
         plan.committed=True
 
     def rollback(self, plan: ConsolidationPlan) -> None:
-        if not isinstance(plan,ConsolidationPlan) or self._snapshot is None or plan.committed is not True:
-            raise StageError("no committed plan to rollback")
+        if (not isinstance(plan,ConsolidationPlan) or self._snapshot is None
+            or self._active_plan is not plan or plan.committed is not True):
+            raise StageError("no matching committed plan to rollback")
         self.entries=self._snapshot
         self._snapshot=None
+        self._active_plan=None
         plan.committed=False
 
     def finalize(self, plan: ConsolidationPlan) -> None:
-        if not isinstance(plan,ConsolidationPlan) or self._snapshot is None or plan.committed is not True:
-            raise StageError("no committed plan to finalize")
+        if (not isinstance(plan,ConsolidationPlan) or self._snapshot is None
+            or self._active_plan is not plan or plan.committed is not True):
+            raise StageError("no matching committed plan to finalize")
         self._snapshot=None
+        self._active_plan=None
 
 @dataclass
 class ConsolidationScheduler:
