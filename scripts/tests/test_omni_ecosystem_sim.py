@@ -188,6 +188,23 @@ class Stage067CogTests(unittest.TestCase):
             graph.delete("tenant_a", "b", 5)
             graph.close()
 
+    def test_memory_rejects_signed_64_bit_timestamp_overflow(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            body = "time boundary"
+            digest = hashlib.sha256(body.encode()).hexdigest()
+            base = MemoryRecord("tenant_a", "m", MemoryLayer.SEMANTIC, body, 1, 1,
+                                "source", digest, 90)
+            for record in (replace(base, valid_from=2**63),
+                           replace(base, transaction_time=2**63),
+                           replace(base, valid_to=2**63)):
+                with self.subTest(record=record), self.assertRaises(StageError):
+                    graph.put(record)
+            for query in ((2**63, 1), (1, 2**63)):
+                with self.subTest(query=query), self.assertRaises(StageError):
+                    graph.as_of("tenant_a", query[0], query[1])
+            graph.close()
+
     def test_memory_rejects_boolean_and_noninteger_temporal_fields(self):
         with tempfile.TemporaryDirectory() as d:
             graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
@@ -289,6 +306,15 @@ class Stage068SleepTests(unittest.TestCase):
         self.assertFalse(scheduler.mark_completed(2))
         with self.assertRaises(StageError):
             scheduler.mark_completed(2_000)
+
+    def test_scheduler_rejects_signed_64_bit_timestamp_overflow(self):
+        with self.assertRaises(StageError):
+            ConsolidationScheduler(10, 2**63)
+        scheduler = ConsolidationScheduler(10, 10)
+        with self.assertRaises(StageError):
+            scheduler.due_windows(2**63)
+        with self.assertRaises(StageError):
+            scheduler.mark_completed(2**63)
 
     def test_scheduler_revalidates_mutable_state(self):
         scheduler = ConsolidationScheduler(10, 10)
