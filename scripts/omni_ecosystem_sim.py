@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 from hashlib import sha256
+import hmac
 from itertools import product
 import json
 import math
@@ -558,6 +559,7 @@ class SearchHypothesis:
     expected_gain: float
     uncertainty: float
     cost: float
+    visits: int = 0
 
 
 def bounded_graph_search(hypotheses: Sequence[SearchHypothesis], *,
@@ -566,9 +568,13 @@ def bounded_graph_search(hypotheses: Sequence[SearchHypothesis], *,
         raise StageError("search expansion budget exhausted")
     if any(not _identifier(h.hypothesis_id) or not all(math.isfinite(v) for v in (h.expected_gain,h.uncertainty,h.cost)) or h.cost<0 or not 0<=h.uncertainty<=1 for h in hypotheses):
         raise StageError("invalid hypothesis")
-    eligible=[h for h in hypotheses if h.cost<=max_cost]
+    if not math.isfinite(max_cost) or max_cost<0:
+        raise StageError("invalid search cost budget")
+    eligible=[h for h in hypotheses if h.cost<=max_cost and type(h.visits) is int and h.visits>=0]
     if not eligible: raise StageError("no hypothesis within budget")
-    return max(eligible,key=lambda h:(h.expected_gain-h.uncertainty-h.cost,h.hypothesis_id))
+    total_visits=sum(h.visits for h in eligible)+1
+    exploration=lambda h: math.sqrt(math.log(total_visits+1)/(h.visits+1))
+    return max(eligible,key=lambda h:(h.expected_gain-h.uncertainty-h.cost+1.41421356237*exploration(h),h.hypothesis_id))
 
 
 # 0.73 — OmniVerify + OmniHomeostasis
@@ -665,14 +671,36 @@ class DeploymentApproval:
     approver: str
     expires_at: int
     nonce: str
+    signature: str
     consumed: bool = False
 
-    def consume(self, *, candidate_digest: str, now: int) -> None:
-        if (self.consumed or not _sha256_hex(self.candidate_digest) or candidate_digest!=self.candidate_digest
+    @staticmethod
+    def _payload(candidate_digest: str, approver: str, expires_at: int, nonce: str) -> bytes:
+        return json.dumps({"candidate_digest":candidate_digest,"approver":approver,
+            "expires_at":expires_at,"nonce":nonce,"version":1},
+            sort_keys=True,separators=(",",":")).encode()
+
+    @classmethod
+    def issue(cls, key: bytes, candidate_digest: str, approver: str,
+              expires_at: int, nonce: str) -> "DeploymentApproval":
+        if (not isinstance(key,bytes) or len(key)<32 or not _sha256_hex(candidate_digest)
+            or not _identifier(approver) or not _identifier(nonce)
+            or type(expires_at) is not int or expires_at<=0):
+            raise StageError("invalid approval issuance")
+        signature=hmac.new(key,cls._payload(candidate_digest,approver,expires_at,nonce),sha256).hexdigest()
+        return cls(candidate_digest,approver,expires_at,nonce,signature)
+
+    def consume(self, key: bytes, *, candidate_digest: str, now: int) -> None:
+        if (not isinstance(key,bytes) or len(key)<32 or self.consumed
+            or not _sha256_hex(self.candidate_digest) or candidate_digest!=self.candidate_digest
             or not _identifier(self.approver) or not _identifier(self.nonce)
             or type(now) is not int or type(self.expires_at) is not int
             or now<=0 or now>=self.expires_at):
             raise StageError("invalid or consumed deployment approval")
+        expected=hmac.new(key,self._payload(self.candidate_digest,self.approver,
+            self.expires_at,self.nonce),sha256).hexdigest()
+        if not hmac.compare_digest(expected,self.signature):
+            raise StageError("deployment approval signature invalid")
         self.consumed=True
 
 
