@@ -20,13 +20,13 @@ Added `scripts/omni_phys_sim.py`, an isolated deterministic reference model, and
 - canonical command digest and explicit `SIMULATION_ONLY` / `SAFE_SIMULATED_HOLD` result;
 - no hardware access, Zenoh publication, process launch, motor actuation or external side effect.
 
-Added `scripts/tests/test_omni_phys_sim.py`: 15 deterministic tests covering allowed simulation path, identity/tenant/device mismatch, permission scope, expiry, capability tampering, nonce and command replay, concurrency, e-stop, watchdog, interlocks, offline, device fault, stale command timestamps and invalid clock/lifetime.
+Added `scripts/tests/test_omni_phys_sim.py`: 16 deterministic tests covering allowed simulation path, identity/tenant/device mismatch, permission scope, expiry, capability tampering, nonce and command replay, concurrency, e-stop, watchdog, interlocks, offline, device fault, stale command timestamps and invalid clock/lifetime.
 
 ## Local test evidence
 
 Command: `python3 -m unittest scripts.tests.test_omni_phys_sim -v`
 
-Prior conversation reported **16/16 PASS** on a local Python runner. This session has not independently reproduced that execution against the exact committed blobs; treat it as a prior-session report, not fresh verified evidence.
+The source contains 16 deterministic test methods. A prior conversation reported **16/16 PASS** on a local Python runner, but this session has not independently reproduced that execution against the exact current blob. This session has not independently reproduced that execution against the exact committed blobs; treat it as a prior-session report, not fresh verified evidence.
 
 The committed GitHub blob IDs are:
 - `scripts/omni_phys_sim.py`: `d4ce6d78b723214403b0ca4f80959b09412663e8`
