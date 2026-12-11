@@ -1206,7 +1206,7 @@ class EqualityProofGraph:
         if (not isinstance(step,EqualityStep)
             or not cls._valid_expression(step.left)
             or not cls._valid_expression(step.right)
-            or step.rule not in cls.ALLOWED_RULES):
+            or type(step.rule) is not str or step.rule not in cls.ALLOWED_RULES):
             return False
         if step.rule == "reflexivity":
             return step.left == step.right
