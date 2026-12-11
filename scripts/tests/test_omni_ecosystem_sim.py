@@ -83,6 +83,16 @@ class Stage068SleepTests(unittest.TestCase):
         plan=replace(plan,keep=(),prune=())
         with self.assertRaises(StageError): store.commit(plan)
 
+    def test_scheduler_catch_up_is_bounded_and_idempotent(self):
+        from scripts.omni_ecosystem_sim import ConsolidationScheduler
+        scheduler=ConsolidationScheduler(interval_seconds=10,last_completed_at=10,max_catch_up=3)
+        self.assertEqual(scheduler.due_windows(35),(20,30))
+        self.assertTrue(scheduler.mark_completed(20))
+        self.assertFalse(scheduler.mark_completed(20))
+        self.assertEqual(scheduler.due_windows(35),(30,))
+        with self.assertRaises(StageError):
+            ConsolidationScheduler(10,10,2).due_windows(50)
+
 
 class Stage069ArbitrageTests(unittest.TestCase):
     def test_sla_cost_and_latency_filter_with_batna(self):
