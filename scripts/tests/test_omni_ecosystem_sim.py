@@ -55,6 +55,33 @@ class Stage067CogTests(unittest.TestCase):
             self.assertEqual(len(graph.as_of("tenant_a", 11, 20)), 1)
             graph.close()
 
+    def test_bitemporal_memory_and_graph_tombstones_survive_sqlite_reopen(self):
+        with tempfile.TemporaryDirectory() as d:
+            database = str(Path(d) / "persistent-memory.sqlite")
+            graph = BitemporalGraph(database)
+            for memory_id in ("a", "b"):
+                body = f"node-{memory_id}"
+                graph.put(MemoryRecord("tenant_a", memory_id, MemoryLayer.SEMANTIC,
+                    body, 1, 1, "source",
+                    hashlib.sha256(body.encode()).hexdigest(), 90))
+            graph.link("tenant_a", "a", "b", "supports", 2)
+            graph.close()
+
+            reopened = BitemporalGraph(database)
+            self.assertEqual(len(reopened.as_of("tenant_a", 3, 3)), 2)
+            self.assertEqual(reopened.neighbors("tenant_a", "a", transaction_at=3),
+                             [("b", "supports")])
+            reopened.delete("tenant_a", "b", 5)
+            reopened.close()
+
+            after_restart = BitemporalGraph(database)
+            self.assertEqual(len(after_restart.as_of("tenant_a", 3, 4)), 2)
+            self.assertEqual(len(after_restart.as_of("tenant_a", 3, 5)), 1)
+            self.assertEqual(after_restart.neighbors("tenant_a", "a", transaction_at=4),
+                             [("b", "supports")])
+            self.assertEqual(after_restart.neighbors("tenant_a", "a", transaction_at=5), [])
+            after_restart.close()
+
     def test_graph_rejects_future_memory_endpoints_and_deduplicates_views(self):
         with tempfile.TemporaryDirectory() as d:
             graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
