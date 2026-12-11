@@ -24,6 +24,11 @@ class StageError(ValueError):
     pass
 
 
+MAX_MEMORY_RECORDS_PER_TENANT = 10_000
+MAX_GRAPH_EDGES_PER_TENANT = 50_000
+MAX_MERGE_PROPOSAL_EVENTS = 100_000
+
+
 def _identifier(value: str, limit: int = 128) -> bool:
     return isinstance(value, str) and value.isascii() and 0 < len(value) <= limit and all(
         ch.isalnum() or ch in "._:-_" for ch in value
@@ -144,7 +149,7 @@ class BitemporalGraph:
                         "SELECT COUNT(*) FROM memories WHERE tenant=?",
                         (record.tenant,)
                     ).fetchone()[0]
-                    if tenant_count >= 10_000:
+                    if tenant_count >= MAX_MEMORY_RECORDS_PER_TENANT:
                         raise StageError("tenant memory capacity reached")
                     self.db.execute("""INSERT INTO memories
                         (tenant,memory_id,layer,content,valid_from,transaction_time,
@@ -240,7 +245,7 @@ class BitemporalGraph:
                     "SELECT COUNT(*) FROM memory_edges WHERE tenant=?",
                     (tenant,)
                 ).fetchone()[0]
-                if tenant_edges >= 50_000:
+                if tenant_edges >= MAX_GRAPH_EDGES_PER_TENANT:
                     raise StageError("tenant knowledge graph edge capacity reached")
                 self.db.execute("""INSERT INTO memory_edges
                     (tenant,source_id,target_id,relation,transaction_time,deleted)
@@ -325,7 +330,7 @@ class BitemporalGraph:
         except TypeError as exc:
             raise StageError("merge event iterable required") from exc
         for index,event in enumerate(iterator, start=1):
-            if index>100_000:
+            if index>MAX_MERGE_PROPOSAL_EVENTS:
                 raise StageError("merge proposal event budget exceeded")
             if not isinstance(event,(tuple,list)) or len(event)!=3:
                 raise StageError("merge event must contain exactly three fields")
