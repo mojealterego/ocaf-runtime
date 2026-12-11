@@ -826,6 +826,9 @@ class EvolutionGate:
 
     def promote(self, candidate_id: str, *, human_approved: bool,
                 approved_base_digest: str) -> None:
+        if (not _identifier(candidate_id) or type(human_approved) is not bool
+            or not _sha256_hex(approved_base_digest)):
+            raise StageError("invalid candidate approval request")
         with self._lock:
             candidate=self.candidates.get(candidate_id)
             if candidate is None or human_approved is not True:
@@ -1176,7 +1179,20 @@ class EphemeralToolSandbox:
             raise StageError("sandbox arguments are not canonical JSON") from exc
         if len(encoded)>16384:
             raise StageError("sandbox argument byte budget exceeded")
-        return self.tools[name](dict(args))
+        try:
+            result = self.tools[name](dict(args))
+        except Exception as exc:
+            raise StageError("sandbox tool invocation failed") from exc
+        if not self._safe_value(result):
+            raise StageError("sandbox result type or depth is not permitted")
+        try:
+            encoded_result=json.dumps(result,sort_keys=True,separators=(",",":"),
+                                      ensure_ascii=True,allow_nan=False).encode("utf-8")
+        except (TypeError,ValueError,RecursionError) as exc:
+            raise StageError("sandbox result is not canonical JSON") from exc
+        if len(encoded_result)>16384:
+            raise StageError("sandbox result byte budget exceeded")
+        return result
 
 
 # 0.76 — OmniMath
