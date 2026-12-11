@@ -480,6 +480,12 @@ class Stage069ArbitrageTests(unittest.TestCase):
 
 
 class Stage070ContractChaosTests(unittest.TestCase):
+    def test_breaker_rejects_out_of_range_timestamps(self):
+        breaker = CircuitBreaker()
+        self.assertFalse(breaker.allow(2**63))
+        with self.assertRaises(StageError):
+            breaker.result(False, 2**63)
+
     def test_breaker_rejects_corrupted_public_state_and_invalid_constructor(self):
         with self.assertRaises(StageError):
             CircuitBreaker(failure_threshold=True)
@@ -583,6 +589,10 @@ class Stage070ContractChaosTests(unittest.TestCase):
 
 
 class Stage071StrategyTests(unittest.TestCase):
+    def test_error_memory_rejects_out_of_range_retry_clock(self):
+        memory = ErrorMemory()
+        self.assertFalse(memory.retry_allowed("timeout", 2**63))
+
     def test_error_memory_rejects_corrupted_entries_and_boolean_budget(self):
         memory = ErrorMemory()
         with self.assertRaises(StageError):
@@ -840,6 +850,14 @@ class Stage073VerifyHomeostasisTests(unittest.TestCase):
 
 
 class Stage074CausalTests(unittest.TestCase):
+    def test_deployment_approval_rejects_out_of_range_timestamps(self):
+        key = b"deployment-approval-test-key-material-32-bytes!"
+        with self.assertRaises(StageError):
+            DeploymentApproval.issue(key, "a" * 64, "reviewer", 2**63, "nonce_large_expiry")
+        approval = DeploymentApproval.issue(key, "b" * 64, "reviewer", 50, "nonce_large_now")
+        with self.assertRaises(StageError):
+            approval.consume(key, candidate_digest="b" * 64, now=2**63)
+
     def test_deployment_approval_nonce_survives_clock_rollback(self):
         key = b"deployment-approval-test-key-material-32-bytes!"
         old = DeploymentApproval.issue(key, "a" * 64, "reviewer", 20, "nonce_clock_rollback")
