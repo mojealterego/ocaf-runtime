@@ -118,3 +118,10 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Current exact Python test source inventory: 0.67=10, 0.68=9, 0.69=4, 0.70=9, 0.71=6, 0.72=7, 0.73=6, 0.74=5, 0.75=6, 0.76=4, 0.77=3. Total: **69 authored test methods**. OmniPhys 0.66 has 16 Python and 7 Rust test methods/functions authored.
 - Current source blobs: `scripts/omni_ecosystem_sim.py` `3a63fdedf61b51a39f3308faa13461121749dba1` (refresh below after final fetch); `scripts/tests/test_omni_ecosystem_sim.py` `4a9d4a66057f211e4df56541cd345345591b16a6`.
 - These are authored tests, not execution evidence. No new PASS or production approval is claimed.
+## 2026-12-11 — scheduler watermark concurrency and current source pins (EXECUTION_PENDING)
+
+- 0.68 `ConsolidationScheduler` now validates its constructor and mutable state, serializes due-window reads and completion writes, rejects corrupted watermark/ledger state, and makes concurrent duplicate completion idempotent. Current count: 11 test methods.
+- Current Python regression inventory: 0.67=10, 0.68=11, 0.69=4, 0.70=9, 0.71=6, 0.72=7, 0.73=6, 0.74=5, 0.75=6, 0.76=4, 0.77=3. Total: **71 authored test methods**.
+- Current source pins: `scripts/omni_ecosystem_sim.py` `ec2705b552d22c96a3e74bc2027313428a7b503b`; `scripts/tests/test_omni_ecosystem_sim.py` `5273b863b751bd983bc9e5ad7f3553dedc8cd614`; `src/omni_phys.rs` `3d3d940845b0547e9cf99fb7676e59b979161074`; `scripts/tests/test_omni_phys_sim.py` `a9177a6eed4fd7c6499c0e29aad265d3caeb8e77`.
+- OmniPhys 0.66 inventory: 16 Python and 7 Rust authored tests. The native SQLite concurrency case uses separate SQLite connections but two threads in one process; true process-boundary restart/replay remains open.
+- All test counts above are source inventory, not run results. The latest GitHub Actions Rust run is failing without exposed step logs; the current local container cannot resolve GitHub for a clone. No PASS claimed and no production approval.
