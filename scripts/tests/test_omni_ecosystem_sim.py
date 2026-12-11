@@ -17,6 +17,40 @@ from scripts.omni_ecosystem_sim import (
 
 
 class Stage067CogTests(unittest.TestCase):
+    def test_tenant_memory_and_graph_edge_capacity_fail_closed(self):
+        with tempfile.TemporaryDirectory() as d:
+            memory_graph = BitemporalGraph(str(Path(d) / "memory-cap.sqlite"))
+            memory_rows = [
+                ("tenant_a", f"m{index}", "semantic", "x", 1, 1, "source",
+                 "a" * 64, 50, None, 0)
+                for index in range(10_000)
+            ]
+            memory_graph.db.executemany("""INSERT INTO memories
+                (tenant,memory_id,layer,content,valid_from,transaction_time,source,
+                 source_digest,trust,valid_to,deleted)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?)""", memory_rows)
+            body = "over capacity"
+            with self.assertRaises(StageError):
+                memory_graph.put(MemoryRecord("tenant_a", "overflow", MemoryLayer.SEMANTIC,
+                    body, 1, 1, "source", hashlib.sha256(body.encode()).hexdigest(), 90))
+            memory_graph.close()
+
+            edge_graph = BitemporalGraph(str(Path(d) / "edge-cap.sqlite"))
+            for memory_id in ("a", "b"):
+                body = f"node-{memory_id}"
+                edge_graph.put(MemoryRecord("tenant_a", memory_id, MemoryLayer.SEMANTIC,
+                    body, 1, 1, "source", hashlib.sha256(body.encode()).hexdigest(), 90))
+            edge_rows = [
+                ("tenant_a", "a", "b", f"relation_{index}", 2, 0)
+                for index in range(50_000)
+            ]
+            edge_graph.db.executemany("""INSERT INTO memory_edges
+                (tenant,source_id,target_id,relation,transaction_time,deleted)
+                VALUES(?,?,?,?,?,?)""", edge_rows)
+            with self.assertRaises(StageError):
+                edge_graph.link("tenant_a", "a", "b", "overflow_relation", 3)
+            edge_graph.close()
+
     def test_merge_proposals_enforce_event_count_budget(self):
         events = ((f"event_{index}", "root", f"{index:064x}") for index in range(100_001))
         with self.assertRaises(StageError):
