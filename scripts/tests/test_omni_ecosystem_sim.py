@@ -135,6 +135,28 @@ class Stage069ArbitrageTests(unittest.TestCase):
 
 
 class Stage070ContractChaosTests(unittest.TestCase):
+    def test_half_open_probe_is_single_admission_under_concurrency(self):
+        breaker = CircuitBreaker(1, 1)
+        breaker.allow(1)
+        breaker.result(False, 1)
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            admitted = list(pool.map(lambda _: breaker.allow(2), range(32)))
+        self.assertEqual(sum(admitted), 1)
+        breaker.result(True, 2)
+        self.assertEqual(breaker.state, BreakerState.CLOSED)
+
+    def test_breaker_rejects_invalid_clock_result_and_unadmitted_probe(self):
+        breaker = CircuitBreaker(1, 1)
+        self.assertFalse(breaker.allow(True))
+        with self.assertRaises(StageError):
+            breaker.result(1, 1)
+        with self.assertRaises(StageError):
+            breaker.result(True, 1)
+        breaker.allow(1)
+        breaker.result(False, 1)
+        with self.assertRaises(StageError):
+            breaker.result(False, 2)
+
     def test_bounded_retry_and_open_breaker(self):
         calls=[]
         result,n=execute_bounded(ContractPolicy(100,3,100,True),b"x",
