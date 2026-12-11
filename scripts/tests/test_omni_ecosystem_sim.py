@@ -56,6 +56,13 @@ class Stage067CogTests(unittest.TestCase):
         with self.assertRaises(StageError):
             BitemporalGraph.merge_proposals(events)
 
+    def test_merge_proposals_normalize_iterator_failures(self):
+        class BrokenEvents:
+            def __iter__(self):
+                raise RuntimeError("untrusted iterator")
+        with self.assertRaises(StageError):
+            BitemporalGraph.merge_proposals(BrokenEvents())
+
     def test_merge_proposals_reject_malformed_event_shapes(self):
         for events in (
             None,
@@ -1020,6 +1027,13 @@ class Stage075LatentAdaptiveTests(unittest.TestCase):
         for name in ("bad_result", "raise", "large"):
             with self.subTest(name=name), self.assertRaises(StageError):
                 invalid.invoke(name, {}, allowed=frozenset({name}))
+
+    def test_sandbox_rejects_custom_mapping_implementations(self):
+        from collections import UserDict
+        sandbox = EphemeralToolSandbox({"safe": lambda value: value})
+        with self.assertRaises(StageError):
+            sandbox.invoke("safe", {"nested": UserDict({"x": 1})},
+                           allowed=frozenset({"safe"}))
 
     def test_sandbox_rejects_non_json_objects_and_oversized_arguments(self):
         sandbox = EphemeralToolSandbox({"safe": lambda value: value})
