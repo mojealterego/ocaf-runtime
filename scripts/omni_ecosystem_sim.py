@@ -432,20 +432,32 @@ class RouteDecision:
 
 class SlaRouter:
     def __init__(self, offers: Sequence[ProviderOffer], seed: int = 1):
+        if not isinstance(offers, Sequence) or isinstance(offers, (str, bytes)):
+            raise StageError("provider offer sequence required")
+        if type(seed) is not int or not 0 <= seed <= 0xFFFFFFFFFFFFFFFF:
+            raise StageError("routing seed must be an unsigned 64-bit integer")
         self.offers=tuple(offers)
         self.seed=seed
+        if any(not isinstance(offer, ProviderOffer) for offer in self.offers):
+            raise StageError("invalid provider offer")
+        if len({offer.provider for offer in self.offers}) != len(self.offers):
+            raise StageError("duplicate provider identity")
+        for offer in self.offers:
+            numeric=(offer.quality,offer.cost,offer.latency_ms,offer.sla_ms)
+            if (not _identifier(offer.provider)
+                or type(offer.healthy) is not bool
+                or any(type(value) not in (int,float) or not math.isfinite(value) for value in numeric)
+                or not 0 <= offer.quality <= 1
+                or offer.cost < 0 or offer.latency_ms <= 0 or offer.sla_ms <= 0):
+                raise StageError("invalid provider offer fields")
 
     def choose(self, *, epsilon: float, max_cost: float, max_latency_ms: float) -> RouteDecision:
-        if (not math.isfinite(epsilon) or not math.isfinite(max_cost)
-            or not math.isfinite(max_latency_ms) or not 0 <= epsilon <= 1
-            or max_cost < 0 or max_latency_ms <= 0):
+        policy=(epsilon,max_cost,max_latency_ms)
+        if (any(type(value) not in (int,float) or not math.isfinite(value) for value in policy)
+            or not 0 <= epsilon <= 1 or max_cost < 0 or max_latency_ms <= 0):
             raise StageError("invalid routing policy")
-        if len({o.provider for o in self.offers}) != len(self.offers):
-            raise StageError("duplicate provider identity")
-        eligible=[o for o in self.offers if o.healthy and 0 <= o.cost <= max_cost
-                  and 0 < o.latency_ms <= max_latency_ms and o.latency_ms <= o.sla_ms
-                  and math.isfinite(o.quality) and math.isfinite(o.cost)
-                  and math.isfinite(o.latency_ms) and math.isfinite(o.sla_ms)
+        eligible=[o for o in self.offers if o.healthy and o.cost <= max_cost
+                  and o.latency_ms <= max_latency_ms and o.latency_ms <= o.sla_ms
                   and 0 <= o.quality <= 1]
         if not eligible:
             raise StageError("no eligible provider; fail closed")
