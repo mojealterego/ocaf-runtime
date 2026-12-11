@@ -586,15 +586,22 @@ class ContractPolicy:
     idempotent: bool
 
     def validate(self) -> bool:
-        return (0 < self.timeout_ms <= 60000 and 1 <= self.max_attempts <= 5
-                and 1 <= self.max_payload_bytes <= 1_048_576)
+        return (
+            type(self.timeout_ms) is int and 0 < self.timeout_ms <= 60000
+            and type(self.max_attempts) is int and 1 <= self.max_attempts <= 5
+            and type(self.max_payload_bytes) is int
+            and 1 <= self.max_payload_bytes <= 1_048_576
+            and type(self.idempotent) is bool
+        )
 
 
 def execute_bounded(policy: ContractPolicy, payload: bytes,
                     dependency: Callable[[int], bool], *,
                     now: int, failure_budget: int = 2) -> tuple[str,int]:
-    if (not policy.validate() or not isinstance(payload,bytes)
-        or len(payload)>policy.max_payload_bytes or now<=0 or failure_budget<0
+    if (not isinstance(policy,ContractPolicy) or not policy.validate()
+        or not isinstance(payload,bytes) or len(payload)>policy.max_payload_bytes
+        or type(now) is not int or now<=0
+        or type(failure_budget) is not int or not 0<=failure_budget<=100
         or not callable(dependency)):
         return "DENY_INVALID_CONTRACT",0
     if not policy.idempotent and policy.max_attempts>1:
@@ -602,9 +609,15 @@ def execute_bounded(policy: ContractPolicy, payload: bytes,
     attempts=min(policy.max_attempts,failure_budget+1)
     for n in range(1,attempts+1):
         try:
-            if dependency(n): return "SUCCESS",n
+            succeeded=dependency(n)
         except (TimeoutError,ConnectionError):
-            pass
+            continue
+        except Exception:
+            return "DEPENDENCY_ERROR",n
+        if type(succeeded) is not bool:
+            return "INVALID_DEPENDENCY_RESULT",n
+        if succeeded:
+            return "SUCCESS",n
     return "DEPENDENCY_EXHAUSTED",attempts
 
 
