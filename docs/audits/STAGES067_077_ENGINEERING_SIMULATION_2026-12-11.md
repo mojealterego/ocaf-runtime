@@ -51,3 +51,14 @@ The 28 Python test cases are committed but have not been independently executed 
 - 0.77 beta-0 is a thresholded connectivity diagnostic, not full persistent homology or validated active inference on a production model.
 
 No hosted CI result is inferred. No hardware, production service, external provider, Lean/Z3/cvc5 binary or model backend is claimed as executed. All stage release/production approvals remain false until their native integration and separate acceptance gates are satisfied.
+
+
+## 2026-12-11 — 0.68 validation hardening increment (EXECUTION_PENDING)
+
+- Hardened `MemoryConsolidator` construction: reject non-record values, duplicate cache keys, malformed SHA-256 digests, non-finite/out-of-range quality and invalid/bool timestamps or TTLs before building the cache map.
+- Hardened consolidation planning: require an exact positive integer clock and a finite numeric quality threshold in [0,1].
+- Hardened scheduler completion: reject bool, non-integer, zero, negative and null timestamps before set membership or state mutation.
+- Added three focused regression tests: duplicate/invalid cache admission, non-finite thresholds and invalid clocks, invalid scheduler completion timestamps.
+- Implementation commit: `30a70fc3452dd4a730b0d8cd8affdc8a71a9268f`; test commit: `6da143bf6617d3120ab29a7b35288c019e6bb67e`.
+- The 31 test methods in `scripts/tests/test_omni_ecosystem_sim.py` are authored; **execution against the new main SHA is not verified** because the available GitHub Actions run has no job steps/log blob and this session's container cannot resolve github.com for a local clone. No PASS is claimed.
+- 0.68 remains `ACTIVE_TECHNICAL_OPEN`; no daemon, distributed scheduler, deployment or production approval is claimed.
