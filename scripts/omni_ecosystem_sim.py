@@ -229,17 +229,38 @@ class ConsolidationPlan:
 
 class MemoryConsolidator:
     def __init__(self, entries: Iterable[CacheEntry]):
-        self.entries = {e.key:e for e in entries}
+        supplied = tuple(entries)
+        if any(not isinstance(entry, CacheEntry) for entry in supplied):
+            raise StageError("invalid cache entry")
+        if len({entry.key for entry in supplied}) != len(supplied):
+            raise StageError("duplicate cache key")
+        if any(not self._valid(entry) for entry in supplied):
+            raise StageError("invalid cache entry")
+        self.entries = {entry.key: entry for entry in supplied}
         self._snapshot: dict[str,CacheEntry] | None = None
 
     @staticmethod
     def _valid(e: CacheEntry) -> bool:
-        return (_identifier(e.key) and len(e.value_digest)==64
-                and 0 <= e.quality <= 1 and e.created_at > 0
-                and e.last_access >= e.created_at and e.ttl > 0)
+        return (
+            isinstance(e, CacheEntry)
+            and _identifier(e.key)
+            and _sha256_hex(e.value_digest)
+            and type(e.quality) in (int, float)
+            and math.isfinite(e.quality)
+            and 0 <= e.quality <= 1
+            and type(e.created_at) is int
+            and type(e.last_access) is int
+            and type(e.ttl) is int
+            and e.created_at > 0
+            and e.last_access >= e.created_at
+            and e.ttl > 0
+        )
 
     def plan(self, now: int, min_quality: float = .25) -> ConsolidationPlan:
-        if now <= 0 or not 0 <= min_quality <= 1 or any(not self._valid(e) for e in self.entries.values()):
+        if (type(now) is not int or now <= 0
+            or type(min_quality) not in (int, float)
+            or not math.isfinite(min_quality) or not 0 <= min_quality <= 1
+            or any(not self._valid(e) for e in self.entries.values())):
             raise StageError("invalid consolidation input")
         baseline = sum(1 for e in self.entries.values() if now-e.last_access <= e.ttl)
         keep=[]; prune=[]
@@ -294,8 +315,10 @@ class ConsolidationScheduler:
         return tuple(due)
 
     def mark_completed(self, scheduled_at: int) -> bool:
+        if type(scheduled_at) is not int or scheduled_at <= 0:
+            raise StageError("invalid consolidation completion timestamp")
         expected=self.last_completed_at+self.interval_seconds
-        if type(scheduled_at) is not int or scheduled_at!=expected:
+        if scheduled_at!=expected:
             if scheduled_at in self.completed_windows:
                 return False
             raise StageError("out-of-order consolidation completion")
