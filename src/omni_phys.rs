@@ -240,11 +240,28 @@ impl OmniPhysGate {
             Ok(guard) => guard,
             Err(_) => return deny(DenyReason::ReplayStoreUnavailable),
         };
-        let nonce_key = format!("nonce:{}", cap.nonce);
-        let command_key = format!("command:{}", command.command_id);
+        let nonce_scope = format!(
+            "omni-phys-replay-v1\nnonce\n{}\n{}\n{}",
+            command.tenant_id, command.device_id, cap.nonce
+        );
+        let command_scope = format!(
+            "omni-phys-replay-v1\ncommand\n{}\n{}\n{}",
+            command.tenant_id, command.device_id, command.command_id
+        );
+        let nonce_key = format!("nonce:{:x}", Sha256::digest(nonce_scope.as_bytes()));
+        let command_key = format!("command:{:x}", Sha256::digest(command_scope.as_bytes()));
+        // Read old unscoped keys during migration so an entry admitted by a
+        // previous runtime cannot be replayed after the namespace upgrade.
+        let legacy_nonce_key = format!("nonce:{}", cap.nonce);
+        let legacy_command_key = format!("command:{}", command.command_id);
         let replay_admission = (|| -> Result<bool, rusqlite::Error> {
             let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            for replay_key in [&nonce_key, &command_key] {
+            for replay_key in [
+                &nonce_key,
+                &command_key,
+                &legacy_nonce_key,
+                &legacy_command_key,
+            ] {
                 let exists: bool = tx.query_row(
                     "SELECT EXISTS(SELECT 1 FROM omni_phys_replay WHERE replay_key=?1)",
                     [replay_key],
@@ -584,6 +601,69 @@ mod tests {
         assert!(
             status.success(),
             "separate process did not observe the durable replay entry"
+        );
+    }
+
+    #[test]
+    fn durable_replay_keys_are_scoped_to_tenant_and_device() {
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("omni-phys-replay-scope.sqlite");
+        let gate = OmniPhysGate::with_replay_db(
+            b"omni-phys-native-test-key-material-32!".to_vec(),
+            &db_path,
+        ).unwrap();
+        let safety = SafetySnapshot {
+            emergency_stop_latched: false,
+            watchdog_heartbeat_at: 100,
+            watchdog_timeout_secs: 5,
+            interlocks_closed: vec![true],
+            online: true,
+            device_fault: false,
+        };
+        let make_command = |tenant: &str, device: &str| {
+            let capability = gate.issue_capability(
+                tenant.into(),
+                "operator_1".into(),
+                device.into(),
+                ["arm.move".to_string()].into_iter().collect(),
+                100,
+                120,
+                "same_nonce".into(),
+            ).unwrap();
+            let command = PhysicalCommand {
+                command_id: "same_command_id".into(),
+                tenant_id: tenant.into(),
+                actor_id: "operator_1".into(),
+                device_id: device.into(),
+                action: "arm.move".into(),
+                issued_at: 100,
+                capability,
+            };
+            let identity = DeviceIdentity {
+                device_id: device.into(),
+                tenant_id: tenant.into(),
+                authenticated: true,
+            };
+            (command, identity)
+        };
+        let (command_a, identity_a) = make_command("tenant_a", "robot_1");
+        let (command_b, identity_b) = make_command("tenant_b", "robot_1");
+        let (command_c, identity_c) = make_command("tenant_a", "robot_2");
+        assert!(matches!(
+            gate.evaluate(&command_a, &identity_a, &safety, 101),
+            Decision::AllowSimulation { .. }
+        ));
+        assert!(matches!(
+            gate.evaluate(&command_b, &identity_b, &safety, 101),
+            Decision::AllowSimulation { .. }
+        ));
+        assert!(matches!(
+            gate.evaluate(&command_c, &identity_c, &safety, 101),
+            Decision::AllowSimulation { .. }
+        ));
+        assert_eq!(
+            gate.evaluate(&command_a, &identity_a, &safety, 101),
+            Decision::Deny(DenyReason::Replay)
         );
     }
 
