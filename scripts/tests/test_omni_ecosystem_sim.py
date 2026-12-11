@@ -459,6 +459,16 @@ class Stage073VerifyHomeostasisTests(unittest.TestCase):
 
 
 class Stage074CausalTests(unittest.TestCase):
+    def test_causal_planner_handles_deep_dag_without_recursion(self):
+        count = 1500
+        equations = {f"node{i:04d}": (lambda values: 1) for i in range(count)}
+        parents = {f"node{i:04d}": (() if i == 0 else (f"node{i-1:04d}",))
+                   for i in range(count)}
+        order = StructuralModel(equations, parents).validate()
+        self.assertEqual(len(order), count)
+        self.assertEqual(order[0], "node0000")
+        self.assertEqual(order[-1], f"node{count-1:04d}")
+
     def test_deployment_approval_is_single_use_under_concurrency(self):
         key = b"deployment-approval-test-key-material-32-bytes!"
         approval = DeploymentApproval.issue(key, "a" * 64, "reviewer", 50, "nonce")
