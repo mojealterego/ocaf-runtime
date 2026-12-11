@@ -389,6 +389,14 @@ class Stage068SleepTests(unittest.TestCase):
 
 
 class Stage069ArbitrageTests(unittest.TestCase):
+    def test_provider_catalog_limit_is_enforced(self):
+        offers = [
+            ProviderOffer(f"provider_{index}", .5, .1, 10, True, 20)
+            for index in range(1001)
+        ]
+        with self.assertRaises(StageError):
+            SlaRouter(offers)
+
     def test_invalid_provider_contracts_are_rejected_at_admission(self):
         invalid_offers = (
             [ProviderOffer("", .9, .1, 10, True, 20)],
