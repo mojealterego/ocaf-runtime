@@ -968,7 +968,9 @@ class Stage075LatentAdaptiveTests(unittest.TestCase):
         queue.complete(lease, 2)
         with self.assertRaises(StageError):
             queue.claim("task_2", "worker_2", 3, 5)
-        queue.leases["bad"] = object()
+        with self.assertRaises(TypeError):
+            queue.leases["bad"] = object()
+        queue._leases["bad"] = object()
         with self.assertRaises(StageError):
             queue.claim("task_1", "worker_1", 3, 5)
         with self.assertRaises(StageError):
