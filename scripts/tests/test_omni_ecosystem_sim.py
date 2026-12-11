@@ -27,6 +27,7 @@ class Stage067CogTests(unittest.TestCase):
             self.assertEqual(graph.as_of("tenant_b",11,21),[])
             self.assertEqual(graph.as_of("tenant_a",11,21,MemoryLayer.EPISODIC),[])
             self.assertEqual(graph.as_of("tenant_a",9,21),[])
+            with self.assertRaises(StageError): graph.as_of("tenant_a",11,21,"semantic")
             graph.close()
 
     def test_poisoned_or_tampered_memory_denied(self):
@@ -128,6 +129,8 @@ class Stage072EvolutionSenseTests(unittest.TestCase):
         with self.assertRaises(StageError): gate.promote("c2",human_approved=True,approved_base_digest="d"*64)
         with self.assertRaises(StageError):
             gate.submit(EvolutionCandidate("bad","a"*64,"b"*64,"c"*64,.99,False))
+        with self.assertRaises(StageError):
+            gate.submit(EvolutionCandidate("bad_digest","z"*64,"b"*64,"c"*64,.99,True))
 
 
 class Stage073VerifyHomeostasisTests(unittest.TestCase):
