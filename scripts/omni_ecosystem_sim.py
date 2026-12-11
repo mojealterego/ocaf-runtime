@@ -1238,9 +1238,8 @@ class DeploymentApproval:
             if not hmac.compare_digest(expected,self.signature):
                 raise StageError("deployment approval signature invalid")
             token_id=(sha256(key).hexdigest(),self.nonce)
-            expired=[item for item,expires in self._consumed_registry.items() if expires<=now]
-            for item in expired:
-                self._consumed_registry.pop(item,None)
+            # Retain consumed nonces for the process lifetime: caller-supplied
+            # clock rollback must never make a previously used approval reusable.
             if token_id in self._consumed_registry:
                 raise StageError("deployment approval nonce already consumed")
             if len(self._consumed_registry)>=100_000:
