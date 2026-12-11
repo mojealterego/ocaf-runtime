@@ -22,7 +22,7 @@ class StageError(ValueError):
 
 
 def _identifier(value: str, limit: int = 128) -> bool:
-    return isinstance(value, str) and 0 < len(value) <= limit and all(
+    return isinstance(value, str) and value.isascii() and 0 < len(value) <= limit and all(
         ch.isalnum() or ch in "._:-" for ch in value
     ) and ".." not in value
 
@@ -108,12 +108,12 @@ class BitemporalGraph:
                         source,source_digest,trust,valid_to
                  FROM memories WHERE tenant=? AND deleted=0
                    AND valid_from<=? AND transaction_time<=?
-                   AND (valid_to IS NULL OR valid_to>?)
-                 ORDER BY memory_id,transaction_time DESC"""
+                   AND (valid_to IS NULL OR valid_to>?)"""
         args: list[object] = [tenant,valid_at,transaction_at,valid_at]
         if layer is not None:
             sql += " AND layer=?"
             args.append(layer.value)
+        sql += " ORDER BY memory_id,transaction_time DESC"
         rows = self.db.execute(sql,args).fetchall()
         latest: dict[str,tuple] = {}
         for row in rows:
@@ -480,8 +480,8 @@ class StructuralModel:
             if n in visited: return
             visiting.add(n)
             for p in self.parents[n]:
-                if p not in self.equations: raise StageError("unknown causal parent")
-                visit(p)
+                if p in self.equations: visit(p)
+                elif not _identifier(p): raise StageError("invalid exogenous parent")
             visiting.remove(n); visited.add(n); order.append(n)
         for n in sorted(self.equations): visit(n)
         return tuple(order)
@@ -578,9 +578,11 @@ class EphemeralToolSandbox:
 
     def invoke(self, name: str, args: Mapping[str,object], *,
                allowed: frozenset[str], max_args: int = 32) -> object:
-        if name not in allowed or name not in self.tools or len(args)>max_args:
+        if not isinstance(args,Mapping) or len(args)>max_args:
             raise StageError("sandbox capability denied")
-        if not isinstance(args,Mapping) or any(not _identifier(k) for k in args):
+        if name not in allowed or name not in self.tools:
+            raise StageError("sandbox capability denied")
+        if any(not _identifier(k) for k in args):
             raise StageError("invalid sandbox arguments")
         return self.tools[name](dict(args))
 
@@ -606,8 +608,25 @@ class EqualityProofGraph:
         if self.parent[x]!=x: self.parent[x]=self._root(self.parent[x])
         return self.parent[x]
 
+    @classmethod
+    def _valid_step(cls, step: EqualityStep) -> bool:
+        if not step.left or not step.right or step.rule not in cls.ALLOWED_RULES:
+            return False
+        if step.rule == "reflexivity":
+            return step.left == step.right
+        if step.rule == "commutativity":
+            parts=step.left.split("+")
+            return len(parts)==2 and step.right == parts[1] + "+" + parts[0]
+        if step.rule == "identity":
+            return (step.left.endswith("+0") and step.right == step.left[:-2]
+                    or step.right.endswith("+0") and step.left == step.right[:-2])
+        if step.rule == "associativity":
+            left=step.left.split("+"); right=step.right.split("+")
+            return len(left)==3 and len(right)==3 and sorted(left)==sorted(right)
+        return False
+
     def add(self, step: EqualityStep) -> None:
-        if not step.left or not step.right or step.rule not in self.ALLOWED_RULES:
+        if not self._valid_step(step):
             raise StageError("untrusted or unsupported proof step")
         a=self._root(step.left); b=self._root(step.right)
         if a!=b: self.parent[max(a,b)]=min(a,b)
