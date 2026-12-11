@@ -1501,3 +1501,10 @@ The current source and test files were fetched from GitHub `main`. Their Git blo
 - `ConsolidationScheduler` constructor/state validation, synchronized due-window and mark-completed operations, and idempotent concurrent completion were added.
 - Current stage 0.67–0.77 source inventory: 71 authored Python test methods (0.67=10, 0.68=11, 0.69=4, 0.70=9, 0.71=6, 0.72=7, 0.73=6, 0.74=5, 0.75=6, 0.76=4, 0.77=3). OmniPhys 0.66 has 16 authored Python and 7 authored Rust tests.
 - Test execution remains pending; no PASS asserted.
+## 2026-12-11 — reconciled 0.67–0.77 source and regression inventory
+
+- Current Python regression inventory: **87 authored test methods**, by stage 0.67=11, 0.68=14, 0.69=4, 0.70=9, 0.71=9, 0.72=8, 0.73=7, 0.74=9, 0.75=8, 0.76=5, 0.77=3.
+- OmniPhys 0.66: 16 Python and 7 Rust test functions authored; durable SQLite replay admission implemented, with separate-process verification still open.
+- Additional hardening in this batch: strict event shape/digest and tombstone finality; snapshot-bound single-owner prune transactions and synchronized scheduler; provider identifier admission; fail-closed circuit breaker/load shedder; iterative bounded strategy and causal DAGs; validated concurrent ErrorMemory; registry-integrity gates for evolution; bounded invariant/resource budgets; exogenous causal interventions; process-local copied-approval replay fencing; immutable work queue and sandbox registries; iterative proof graph union-find.
+- This is source/test inventory, not executed results. No PASS or production approval is asserted.
+- Exact source pins and evidence limitations are recorded in `docs/audits/STAGES067_077_ENGINEERING_SIMULATION_2026-12-11.md`.
