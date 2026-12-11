@@ -70,6 +70,32 @@ class Stage067CogTests(unittest.TestCase):
 
 
 class Stage068SleepTests(unittest.TestCase):
+    def test_cache_constructor_rejects_duplicate_and_invalid_entries(self):
+        duplicate = CacheEntry("same", "a" * 64, .5, 1, 1, 10)
+        with self.assertRaises(StageError):
+            MemoryConsolidator([duplicate, duplicate])
+        with self.assertRaises(StageError):
+            MemoryConsolidator([CacheEntry("bad", "z" * 64, .5, 1, 1, 10)])
+        with self.assertRaises(StageError):
+            MemoryConsolidator([CacheEntry("bad_quality", "a" * 64, float("nan"), 1, 1, 10)])
+        with self.assertRaises(StageError):
+            MemoryConsolidator([CacheEntry("bad_time", "a" * 64, .5, True, 1, 10)])
+
+    def test_plan_rejects_nonfinite_threshold_and_noninteger_clock(self):
+        store = MemoryConsolidator([CacheEntry("x", "a" * 64, .5, 1, 1, 10)])
+        with self.assertRaises(StageError):
+            store.plan(float("inf"))
+        with self.assertRaises(StageError):
+            store.plan(True)
+        with self.assertRaises(StageError):
+            store.plan(2, float("nan"))
+
+    def test_scheduler_rejects_invalid_completion_timestamp(self):
+        scheduler = ConsolidationScheduler(10, 10)
+        for value in (True, 0, -1, "20", None):
+            with self.subTest(value=value), self.assertRaises(StageError):
+                scheduler.mark_completed(value)
+
     def test_decay_prune_and_rollback(self):
         entries=[CacheEntry("fresh","a"*64,.9,1,9,20),CacheEntry("old","b"*64,.8,1,1,2)]
         store=MemoryConsolidator(entries); plan=store.plan(10,.2)
