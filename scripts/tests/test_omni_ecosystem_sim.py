@@ -414,6 +414,15 @@ class Stage072EvolutionSenseTests(unittest.TestCase):
         with self.assertRaises(StageError):
             gate.submit(replace(base, safety_score=True))
 
+    def test_candidate_promotion_rejects_malformed_identifiers_and_approval_digest(self):
+        gate = EvolutionGate()
+        with self.assertRaises(StageError):
+            gate.promote([], human_approved=True, approved_base_digest="a" * 64)
+        with self.assertRaises(StageError):
+            gate.promote("candidate", human_approved=1, approved_base_digest="a" * 64)
+        with self.assertRaises(StageError):
+            gate.promote("candidate", human_approved=True, approved_base_digest="not-a-digest")
+
     def test_candidate_promotion_is_atomic_under_concurrency(self):
         gate = EvolutionGate()
         candidate = EvolutionCandidate("race", "a" * 64, "b" * 64, "c" * 64, .999, True)
@@ -591,6 +600,16 @@ class Stage075LatentAdaptiveTests(unittest.TestCase):
             queue.complete(current, 3)
         with self.assertRaises((AttributeError, TypeError)):
             current.epoch = 999
+
+    def test_sandbox_rejects_invalid_tool_results_and_wraps_exceptions(self):
+        invalid = EphemeralToolSandbox({
+            "bad_result": lambda _: object(),
+            "raise": lambda _: (_ for _ in ()).throw(RuntimeError("private detail")),
+            "large": lambda _: "x" * 17000,
+        })
+        for name in ("bad_result", "raise", "large"):
+            with self.subTest(name=name), self.assertRaises(StageError):
+                invalid.invoke(name, {}, allowed=frozenset({name}))
 
     def test_sandbox_rejects_non_json_objects_and_oversized_arguments(self):
         sandbox = EphemeralToolSandbox({"safe": lambda value: value})
