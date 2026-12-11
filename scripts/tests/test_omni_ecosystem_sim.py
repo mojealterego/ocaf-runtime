@@ -366,6 +366,13 @@ class Stage072EvolutionSenseTests(unittest.TestCase):
 
 
 class Stage073VerifyHomeostasisTests(unittest.TestCase):
+    def test_invariant_predicates_cannot_mutate_the_shared_state(self):
+        def mutate(state):
+            state["x"] = not state["x"]
+            return True
+        with self.assertRaises(StageError):
+            bounded_invariant_check([Invariant("mutator", ("x",), mutate)])
+
     def test_invariant_predicate_requires_boolean_and_valid_schema(self):
         for invalid in (
             Invariant("truthy", ("x",), lambda _: "yes"),
@@ -388,6 +395,8 @@ class Stage073VerifyHomeostasisTests(unittest.TestCase):
             ResourceBudget(10, 10, 10, tokens=11)
         with self.assertRaises(StageError):
             ResourceBudget(10, 10, 10, cpu_ms=True)
+        budget.tokens = -1
+        self.assertFalse(budget.reserve(tokens=1, memory=0, cpu_ms=0))
 
     def test_finite_invariants_and_budget_release(self):
         checked=bounded_invariant_check([Invariant("mutex",("a","b"),lambda s:not(s["a"] and s["b"]))])
