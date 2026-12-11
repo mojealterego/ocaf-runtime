@@ -743,7 +743,7 @@ class LoadShedder:
             or type(self.max_queued) is not int or not 0<=self.max_queued<=1000000
             or type(self.in_flight) is not int or not 0<=self.in_flight<=self.max_in_flight
             or type(self.queued) is not int or not 0<=self.queued<=self.max_queued
-            or type(self.shed_count) is not int or self.shed_count<0):
+            or type(self.shed_count) is not int or not 0<=self.shed_count<2**63):
             raise StageError("invalid load shedder configuration")
 
     def _valid_state(self) -> bool:
@@ -752,7 +752,7 @@ class LoadShedder:
             and type(self.max_queued) is int and 0<=self.max_queued<=1000000
             and type(self.in_flight) is int and 0<=self.in_flight<=self.max_in_flight
             and type(self.queued) is int and 0<=self.queued<=self.max_queued
-            and type(self.shed_count) is int and self.shed_count>=0
+            and type(self.shed_count) is int and 0<=self.shed_count<2**63
         )
 
     def submit(self) -> str:
@@ -765,6 +765,8 @@ class LoadShedder:
             if self.queued < self.max_queued:
                 self.queued += 1
                 return "QUEUE"
+            if self.shed_count >= 2**63-1:
+                return "DENY_COUNTER_LIMIT"
             self.shed_count += 1
             return "SHED"
 
@@ -923,7 +925,10 @@ class BoundedPlanner:
                 if dependency not in by_id:
                     raise StageError("missing dependency")
                 dependents[dependency].append(node.node_id)
-        total_cost = math.fsum(node.cost for node in by_id.values())
+        try:
+            total_cost = math.fsum(node.cost for node in by_id.values())
+        except (OverflowError, ValueError) as exc:
+            raise StageError("plan cost aggregation overflow") from exc
         if not math.isfinite(total_cost) or total_cost > max_cost:
             raise StageError("plan cost exceeded")
         ready = [node_id for node_id,degree in indegree.items() if degree == 0]
@@ -1088,6 +1093,8 @@ def bounded_invariant_check(invariants: Sequence[Invariant], *, max_states: int 
     states=1<<len(names)
     if states>max_states:
         raise StageError("finite proof state budget exceeded")
+    if len(invariants)*states>1_000_000:
+        raise StageError("invariant predicate evaluation budget exceeded")
     checked=0
     for bits in product((False,True),repeat=len(names)):
         state=MappingProxyType(dict(zip(sorted(names),bits)))
@@ -1117,16 +1124,16 @@ class ResourceBudget:
     def __post_init__(self) -> None:
         limits=(self.token_limit,self.memory_limit,self.cpu_ms_limit)
         current=(self.tokens,self.memory,self.cpu_ms)
-        if (any(type(value) is not int or value < 0 for value in limits)
-            or any(type(value) is not int or value < 0 for value in current)
+        if (any(type(value) is not int or not 0 <= value < 2**63 for value in limits)
+            or any(type(value) is not int or not 0 <= value < 2**63 for value in current)
             or any(value > limit for value,limit in zip(current,limits))):
             raise StageError("invalid initial resource budget")
 
     def _valid_state(self) -> bool:
         limits=(self.token_limit,self.memory_limit,self.cpu_ms_limit)
         current=(self.tokens,self.memory,self.cpu_ms)
-        return (all(type(value) is int and value >= 0 for value in limits)
-                and all(type(value) is int and 0 <= value <= limit
+        return (all(type(value) is int and 0 <= value < 2**63 for value in limits)
+                and all(type(value) is int and 0 <= value <= limit and value < 2**63
                         for value,limit in zip(current,limits)))
 
     def reserve(self, *, tokens: int, memory: int, cpu_ms: int) -> bool:
