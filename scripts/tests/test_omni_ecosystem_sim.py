@@ -26,6 +26,7 @@ class Stage067CogTests(unittest.TestCase):
             self.assertEqual(len(graph.as_of("tenant_a",11,21)),1)
             self.assertEqual(graph.as_of("tenant_b",11,21),[])
             self.assertEqual(graph.as_of("tenant_a",11,21,MemoryLayer.EPISODIC),[])
+            self.assertEqual(graph.as_of("tenant_a",9,21),[])
             graph.close()
 
     def test_poisoned_or_tampered_memory_denied(self):
@@ -194,6 +195,7 @@ class Stage076MathTests(unittest.TestCase):
     def test_unsupported_rule_and_unverified_kernel_denied(self):
         graph=EqualityProofGraph()
         with self.assertRaises(StageError): graph.add(EqualityStep("x","y","llm_says_so"))
+        with self.assertRaises(StageError): graph.add(EqualityStep("x","y","commutativity"))
         self.assertFalse(graph.verify_receipt(theorem="t",source_digest="a"*64,
             proof_digest="b"*64,kernel="lean4",kernel_verified=False))
 
@@ -211,6 +213,8 @@ class Stage077InferenceTdaTests(unittest.TestCase):
     def test_invalid_hypotheses_and_falsifiable_metric(self):
         with self.assertRaises(StageError):
             active_inference([InferenceHypothesis("h",0,1,0)])
+        with self.assertRaises(StageError):
+            EphemeralToolSandbox({"safe":lambda _:None}).invoke("safe",None,allowed=frozenset({"safe"}))
         self.assertTrue(falsifiable_metric(12,10,1))
         self.assertFalse(falsifiable_metric(10.5,10,1))
 
