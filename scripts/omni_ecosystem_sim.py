@@ -737,10 +737,16 @@ class EvolutionGate:
     promoted: set[str] = field(default_factory=set)
 
     def submit(self, candidate: EvolutionCandidate) -> None:
-        if (not all(_identifier(x) for x in (candidate.candidate_id,))
-            or not all(_sha256_hex(x) for x in (candidate.base_digest,candidate.patch_digest,candidate.tests_digest))
-            or not math.isfinite(candidate.safety_score) or not 0 <= candidate.safety_score <= 1
-            or not candidate.regression_free or not candidate.shadow_only):
+        if (not isinstance(candidate, EvolutionCandidate)
+            or not _identifier(candidate.candidate_id)
+            or not all(_sha256_hex(x) for x in (
+                candidate.base_digest,candidate.patch_digest,candidate.tests_digest
+            ))
+            or type(candidate.safety_score) not in (int,float)
+            or not math.isfinite(candidate.safety_score)
+            or not 0 <= candidate.safety_score <= 1
+            or type(candidate.regression_free) is not bool or not candidate.regression_free
+            or type(candidate.shadow_only) is not bool or not candidate.shadow_only):
             raise StageError("candidate failed shadow gate")
         if candidate.candidate_id in self.candidates: raise StageError("duplicate candidate")
         self.candidates[candidate.candidate_id]=candidate
@@ -867,35 +873,52 @@ class StructuralModel:
     parents: Mapping[str,tuple[str,...]]
 
     def validate(self) -> tuple[str,...]:
-        if set(self.equations)!=set(self.parents): raise StageError("model nodes mismatch")
+        if not isinstance(self.equations, Mapping) or not isinstance(self.parents, Mapping):
+            raise StageError("causal mappings required")
+        if set(self.equations)!=set(self.parents):
+            raise StageError("model nodes mismatch")
+        for node, equation in self.equations.items():
+            parent_list=self.parents[node]
+            if (not _identifier(node) or not callable(equation)
+                or not isinstance(parent_list, tuple)
+                or any(not _identifier(parent) for parent in parent_list)
+                or len(set(parent_list)) != len(parent_list)):
+                raise StageError("invalid causal node declaration")
         order=[]; visiting=set(); visited=set()
         def visit(n: str):
             if n in visiting: raise StageError("causal cycle")
             if n in visited: return
             visiting.add(n)
-            for p in self.parents[n]:
-                if p in self.equations: visit(p)
-                elif not _identifier(p): raise StageError("invalid exogenous parent")
+            for parent in self.parents[n]:
+                if parent in self.equations: visit(parent)
             visiting.remove(n); visited.add(n); order.append(n)
-        for n in sorted(self.equations): visit(n)
+        for node in sorted(self.equations): visit(node)
         return tuple(order)
 
     def simulate(self, exogenous: Mapping[str,int],
                  interventions: Mapping[str,int] | None = None) -> dict[str,int]:
-        order=self.validate(); interventions=interventions or {}
+        order=self.validate()
+        if not isinstance(exogenous, Mapping) or (
+            interventions is not None and not isinstance(interventions, Mapping)
+        ):
+            raise StageError("causal input mappings required")
+        interventions={} if interventions is None else interventions
         if (any(not _identifier(k) or type(v) is not int for k,v in exogenous.items())
             or any(k not in self.equations or type(v) is not int for k,v in interventions.items())):
             raise StageError("invalid exogenous variables or intervention")
         values=dict(exogenous)
         for node in order:
             if node in interventions:
-                if type(interventions[node]) is not int: raise StageError("invalid intervention")
                 values[node]=interventions[node]
             else:
-                if any(p not in values for p in self.parents[node]):
+                if any(parent not in values for parent in self.parents[node]):
                     raise StageError("missing exogenous input")
-                value=self.equations[node](values)
-                if type(value) is not int: raise StageError("non-integer causal result")
+                try:
+                    value=self.equations[node](values)
+                except Exception as exc:
+                    raise StageError("causal equation evaluation failed") from exc
+                if type(value) is not int:
+                    raise StageError("non-integer causal result")
                 values[node]=value
         return values
 
@@ -908,6 +931,7 @@ class DeploymentApproval:
     nonce: str
     signature: str
     consumed: bool = False
+    _lock: threading.Lock = field(default_factory=threading.Lock,init=False,repr=False,compare=False)
 
     @staticmethod
     def _payload(candidate_digest: str, approver: str, expires_at: int, nonce: str) -> bytes:
@@ -926,17 +950,19 @@ class DeploymentApproval:
         return cls(candidate_digest,approver,expires_at,nonce,signature)
 
     def consume(self, key: bytes, *, candidate_digest: str, now: int) -> None:
-        if (not isinstance(key,bytes) or len(key)<32 or self.consumed
-            or not _sha256_hex(self.candidate_digest) or candidate_digest!=self.candidate_digest
-            or not _identifier(self.approver) or not _identifier(self.nonce)
-            or type(now) is not int or type(self.expires_at) is not int
-            or now<=0 or now>=self.expires_at):
-            raise StageError("invalid or consumed deployment approval")
-        expected=hmac.new(key,self._payload(self.candidate_digest,self.approver,
-            self.expires_at,self.nonce),sha256).hexdigest()
-        if not hmac.compare_digest(expected,self.signature):
-            raise StageError("deployment approval signature invalid")
-        self.consumed=True
+        with self._lock:
+            if (not isinstance(key,bytes) or len(key)<32 or type(self.consumed) is not bool
+                or self.consumed or not _sha256_hex(self.candidate_digest)
+                or candidate_digest!=self.candidate_digest
+                or not _identifier(self.approver) or not _identifier(self.nonce)
+                or type(now) is not int or type(self.expires_at) is not int
+                or now<=0 or now>=self.expires_at or not _sha256_hex(self.signature)):
+                raise StageError("invalid or consumed deployment approval")
+            expected=hmac.new(key,self._payload(self.candidate_digest,self.approver,
+                self.expires_at,self.nonce),sha256).hexdigest()
+            if not hmac.compare_digest(expected,self.signature):
+                raise StageError("deployment approval signature invalid")
+            self.consumed=True
 
 
 # 0.75 — OmniLatent + OmniAdaptive
