@@ -6,7 +6,7 @@ from pathlib import Path
 
 from scripts.omni_ecosystem_sim import (
     BitemporalGraph, BoundedPlanner, BreakerState, CacheEntry, CircuitBreaker,
-    ContractPolicy, DeploymentApproval, EqualityProofGraph, EqualityStep,
+    ContractPolicy, ConsolidationScheduler, DeploymentApproval, EqualityProofGraph, EqualityStep,
     EvolutionCandidate, EvolutionGate, EphemeralToolSandbox, InferenceHypothesis,
     Invariant, LeaseWorkQueue, LoadShedder, MemoryConsolidator, MemoryLayer, MemoryRecord,
     PlanNode, ProviderOffer, ResourceBudget, SearchHypothesis, SlaRouter,
