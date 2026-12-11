@@ -1954,3 +1954,8 @@ Dokument użytkownika „Architektura i Kod OCAF Runtime” (44 strony, SHA-256 
 **SOURCE-2.05 microbenchmark (2026-11-14):** [Python-only bounded SHA-256 benchmark harness](scripts/ocaf_benchmark_harness.py), with 9 locally passed unit tests, exact sample percentiles and system-reported provenance. Not a compiled Rust hot-path benchmark or physical device verification; canonical stage 2.05 unchanged. Full details in [reconciliation audit](docs/audits/OCAF_SOURCE_155_206_RECONCILIATION_2026-11-14.md).
 
 **2026-11-15 — SOURCE-2.06 branch-ref preservation preflight:** `scripts/ocaf_branch_guardian.py` implements read-only, operator-digest-pinned *local Git ref* checks: main ancestry/fast-forward, exact historical commit objects, no fabricated fixed historical branch count, no ref-modifying Git commands. Added 18 local-PASS Python tests at `scripts/tests/test_ocaf_branch_guardian.py`, automatically included by existing unittest discovery in Rust CI. **Not a GitHub remote branch-protection check, not full release readiness.** No operator-trusted baseline was supplied for the actual repo. [Source reconciliation audit](docs/audits/OCAF_SOURCE_155_206_RECONCILIATION_2026-11-14.md).
+
+
+### 2026-12-11 — 0.68 / 0.70 / 0.75 engineering hardening
+
+Added strict consolidation cache admission and scheduler timestamp validation (0.68), serialized single-probe circuit-breaker transitions (0.70), and strict work-lease input/completion fencing (0.75). Three, two and two regression tests respectively were added. The 0.67–0.77 suite now contains 35 authored test methods; **execution against the current exact main SHA is pending**, so no PASS or production approval is claimed. Details: [simulation audit](docs/audits/STAGES067_077_ENGINEERING_SIMULATION_2026-12-11.md).
