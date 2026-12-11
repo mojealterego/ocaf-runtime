@@ -73,6 +73,11 @@ class BitemporalGraph:
             PRIMARY KEY(tenant,memory_id,transaction_time))""")
         self.db.execute("""CREATE INDEX IF NOT EXISTS memory_asof
             ON memories(tenant,valid_from,transaction_time,valid_to)""")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS memory_edges(
+            tenant TEXT NOT NULL, source_id TEXT NOT NULL, target_id TEXT NOT NULL,
+            relation TEXT NOT NULL, transaction_time INTEGER NOT NULL,
+            deleted INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(tenant,source_id,target_id,relation,transaction_time))""")
         self._lock = threading.RLock()
 
     def close(self) -> None:
@@ -128,15 +133,63 @@ class BitemporalGraph:
             latest.setdefault(row[0],row)
         return list(latest.values())
 
+    def link(self, tenant: str, source_id: str, target_id: str,
+             relation: str, transaction_time: int) -> None:
+        if (not all(_identifier(v) for v in (tenant,source_id,target_id,relation))
+            or source_id == target_id or type(transaction_time) is not int or transaction_time <= 0):
+            raise StageError("invalid graph edge")
+        with self._lock:
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                for memory_id in (source_id,target_id):
+                    found=self.db.execute("""SELECT 1 FROM memories
+                        WHERE tenant=? AND memory_id=? AND deleted=0 LIMIT 1""",
+                        (tenant,memory_id)).fetchone()
+                    if found is None: raise StageError("edge endpoint missing or deleted")
+                cycle=self.db.execute("""WITH RECURSIVE reach(node) AS (
+                    SELECT target_id FROM memory_edges
+                    WHERE tenant=? AND source_id=? AND deleted=0
+                    UNION
+                    SELECT e.target_id FROM memory_edges e JOIN reach r
+                    ON e.source_id=r.node WHERE e.tenant=? AND e.deleted=0
+                ) SELECT 1 FROM reach WHERE node=? LIMIT 1""",
+                    (tenant,target_id,tenant,source_id)).fetchone()
+                if cycle is not None: raise StageError("knowledge graph cycle")
+                self.db.execute("""INSERT INTO memory_edges
+                    (tenant,source_id,target_id,relation,transaction_time,deleted)
+                    VALUES(?,?,?,?,?,0)""",
+                    (tenant,source_id,target_id,relation,transaction_time))
+                self.db.execute("COMMIT")
+            except Exception:
+                self.db.execute("ROLLBACK")
+                raise
+
+    def neighbors(self, tenant: str, source_id: str) -> list[tuple[str,str]]:
+        if not _identifier(tenant) or not _identifier(source_id):
+            raise StageError("invalid graph query")
+        with self._lock:
+            return self.db.execute("""SELECT target_id,relation FROM memory_edges
+                WHERE tenant=? AND source_id=? AND deleted=0
+                ORDER BY target_id,relation""",(tenant,source_id)).fetchall()
+
     def delete(self, tenant: str, memory_id: str, transaction_time: int) -> None:
-        if not _identifier(tenant) or not _identifier(memory_id) or transaction_time <= 0:
+        if not _identifier(tenant) or not _identifier(memory_id) or type(transaction_time) is not int or transaction_time <= 0:
             raise StageError("invalid deletion")
         with self._lock:
-            cur = self.db.execute("""UPDATE memories SET deleted=1
-                WHERE tenant=? AND memory_id=? AND transaction_time<=?""",
-                (tenant,memory_id,transaction_time))
-            if cur.rowcount == 0:
-                raise StageError("memory not found")
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                cur = self.db.execute("""UPDATE memories SET deleted=1
+                    WHERE tenant=? AND memory_id=? AND transaction_time<=?""",
+                    (tenant,memory_id,transaction_time))
+                if cur.rowcount == 0:
+                    raise StageError("memory not found")
+                self.db.execute("""UPDATE memory_edges SET deleted=1
+                    WHERE tenant=? AND (source_id=? OR target_id=?) AND transaction_time<=?""",
+                    (tenant,memory_id,memory_id,transaction_time))
+                self.db.execute("COMMIT")
+            except Exception:
+                self.db.execute("ROLLBACK")
+                raise
 
     @staticmethod
     def merge_proposals(events: Iterable[tuple[str,str,str]]) -> list[tuple[str,str,str]]:
@@ -334,6 +387,38 @@ def execute_bounded(policy: ContractPolicy, payload: bytes,
     return "DEPENDENCY_EXHAUSTED",attempts
 
 
+@dataclass
+class LoadShedder:
+    max_in_flight: int
+    max_queued: int
+    in_flight: int = 0
+    queued: int = 0
+    shed_count: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
+
+    def submit(self) -> str:
+        with self._lock:
+            if self.max_in_flight <= 0 or self.max_queued < 0:
+                return "DENY_CONFIGURATION"
+            if self.in_flight < self.max_in_flight:
+                self.in_flight += 1
+                return "ADMIT"
+            if self.queued < self.max_queued:
+                self.queued += 1
+                return "QUEUE"
+            self.shed_count += 1
+            return "SHED"
+
+    def complete(self) -> None:
+        with self._lock:
+            if self.in_flight <= 0:
+                raise StageError("no in-flight request to complete")
+            self.in_flight -= 1
+            if self.queued:
+                self.queued -= 1
+                self.in_flight += 1
+
+
 # 0.71 — OmniStrategy
 @dataclass(frozen=True)
 class PlanNode:
@@ -416,6 +501,8 @@ class EvolutionGate:
             raise StageError("base changed after review")
         if candidate.safety_score < .99 or not candidate.regression_free:
             raise StageError("candidate below release threshold")
+        if candidate_id in self.promoted:
+            raise StageError("candidate already promoted")
         self.promoted.add(candidate_id)
 
 
@@ -509,8 +596,9 @@ class StructuralModel:
     def simulate(self, exogenous: Mapping[str,int],
                  interventions: Mapping[str,int] | None = None) -> dict[str,int]:
         order=self.validate(); interventions=interventions or {}
-        if any(not _identifier(k) or type(v) is not int for k,v in exogenous.items()):
-            raise StageError("invalid exogenous variables")
+        if (any(not _identifier(k) or type(v) is not int for k,v in exogenous.items())
+            or any(k not in self.equations or type(v) is not int for k,v in interventions.items())):
+            raise StageError("invalid exogenous variables or intervention")
         values=dict(exogenous)
         for node in order:
             if node in interventions:
