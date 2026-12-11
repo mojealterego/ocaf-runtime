@@ -168,6 +168,23 @@ class Stage067CogTests(unittest.TestCase):
 
 
 class Stage068SleepTests(unittest.TestCase):
+    def test_same_consolidation_plan_can_commit_only_once_under_concurrency(self):
+        old = CacheEntry("old", "a" * 64, .1, 1, 1, 1)
+        fresh = CacheEntry("fresh", "b" * 64, .9, 1, 9, 20)
+        store = MemoryConsolidator([old, fresh])
+        plan = store.plan(10, .2)
+        def commit_once(_):
+            try:
+                store.commit(plan)
+                return True
+            except StageError:
+                return False
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            outcomes = list(pool.map(commit_once, range(32)))
+        self.assertEqual(sum(outcomes), 1)
+        store.rollback(plan)
+        self.assertEqual(set(store.entries), {"old", "fresh"})
+
     def test_scheduler_completion_is_idempotent_under_concurrency(self):
         scheduler = ConsolidationScheduler(10, 10)
         with ThreadPoolExecutor(max_workers=16) as pool:
