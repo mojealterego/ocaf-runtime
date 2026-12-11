@@ -711,7 +711,7 @@ class BoundedPlanner:
                        verifier: Callable[[StepOutcome],bool]) -> bool:
         if (not _identifier(expected_node) or not isinstance(outcome, StepOutcome)
             or not callable(verifier) or outcome.node_id != expected_node
-            or type(outcome.success) is not bool
+            or type(outcome.success) is not bool or not outcome.success
             or type(outcome.observed_gain) not in (int,float)
             or not math.isfinite(outcome.observed_gain) or outcome.observed_gain < 0
             or not _sha256_hex(outcome.verifier_digest)):
