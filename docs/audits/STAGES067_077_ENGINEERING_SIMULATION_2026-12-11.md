@@ -101,3 +101,13 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Reconciled Python test inventory by stage: 0.67=9, 0.68=8, 0.69=4, 0.70=7, 0.71=6, 0.72=6, 0.73=6, 0.74=5, 0.75=5, 0.76=4, 0.77=3. Total: **63 authored test methods**.
 - OmniPhys 0.66 contains **7 authored Rust test functions**. The durable SQLite replay implementation is committed, but the concurrency tests use two independent connections in one process; no separate-process crash/restart test has been executed.
 - None of the 63 Python methods or 7 Rust test functions have been independently run against the exact current main blobs in this session. The current GitHub Actions Rust job completes as failure but exposes no steps/log blob; local cloning is blocked by DNS. **No PASS is claimed.** All stages remain technically open and production approval remains false.
+
+## 2026-12-11 — prune transaction identity and runtime boundary hardening (EXECUTION_PENDING)
+
+- 0.68 `MemoryConsolidator` now binds rollback/finalize to the exact active `ConsolidationPlan` object. A copied or forged plan cannot restore or finalize another active transaction. Current test count: 9.
+- 0.70 `CircuitBreaker` validates constructor and mutable state invariants before admission/results. `LoadShedder` validates exact integer capacities/counters, bounds capacity, and serializes both submit and completion. Current test count: 9.
+- 0.72 `EvolutionGate.promote` validates candidate ID, exact boolean approval and SHA-256 base digest before dictionary access. Candidate promotion remains serialized. Current test count: 7.
+- 0.75 `EphemeralToolSandbox` validates registered callable results as bounded JSON-safe data and rejects oversized or invalid outputs; invocation exceptions are wrapped as a generic StageError without surfacing adapter detail. Current test count: 6.
+- Latest Python test inventory by stage: 0.67=9, 0.68=9, 0.69=4, 0.70=9, 0.71=6, 0.72=7, 0.73=6, 0.74=5, 0.75=6, 0.76=4, 0.77=3. Total: **68 authored test methods**.
+- Current exact blobs: `scripts/omni_ecosystem_sim.py` `3a63fdedf61b51a39f3308faa13461121749dba1`; `scripts/tests/test_omni_ecosystem_sim.py` `48d36b241a8afe7d94e4fb2a5598e90ccdbea260`.
+- These tests are authored and source-inspected, not execution evidence. Current Actions run is failing without exposed step logs; direct clone is unavailable in this container. No PASS claimed and no stage status raised.
