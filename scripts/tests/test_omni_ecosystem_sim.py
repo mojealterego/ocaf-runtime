@@ -474,6 +474,17 @@ class Stage075LatentAdaptiveTests(unittest.TestCase):
 
 
 class Stage076MathTests(unittest.TestCase):
+    def test_proof_graph_enforces_node_step_and_expression_budgets(self):
+        graph = EqualityProofGraph(max_nodes=2, max_steps=1)
+        graph.add(EqualityStep("a+b", "b+a", "commutativity"))
+        with self.assertRaises(StageError):
+            graph.add(EqualityStep("x+0", "x", "identity"))
+        with self.assertRaises(StageError):
+            EqualityProofGraph(max_nodes=True)
+        self.assertFalse(graph.proves_equal("x" * 257, "x" * 257))
+        self.assertFalse(graph.verify_receipt(theorem="t", source_digest="a" * 64,
+            proof_digest="b" * 64, kernel="lean4", kernel_verified=1))
+
     def test_selected_equality_proof_graph(self):
         graph=EqualityProofGraph()
         graph.add(EqualityStep("a+b","b+a","commutativity"))
@@ -491,6 +502,17 @@ class Stage076MathTests(unittest.TestCase):
 
 
 class Stage077InferenceTdaTests(unittest.TestCase):
+    def test_inference_and_topology_reject_boolean_and_unbounded_inputs(self):
+        with self.assertRaises(StageError):
+            active_inference([InferenceHypothesis("h", True, .5, 0.0)])
+        with self.assertRaises(StageError):
+            active_inference([InferenceHypothesis("h", .5, True, 0.0)])
+        with self.assertRaises(StageError):
+            betti_zero([(0.0, 0.0)], True)
+        with self.assertRaises(StageError):
+            betti_zero([(0.0, 0.0)] * 1025, 1.0)
+        self.assertFalse(falsifiable_metric(True, 0.0, 0.0))
+
     def test_posterior_normalizes_and_topology_is_repeatable(self):
         selected,posterior=active_inference([
             InferenceHypothesis("h1",.6,.8,.2),InferenceHypothesis("h2",.4,.5,.8)])
