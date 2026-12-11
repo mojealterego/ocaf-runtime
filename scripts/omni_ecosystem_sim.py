@@ -759,31 +759,66 @@ class ErrorMemoryEntry:
 @dataclass
 class ErrorMemory:
     entries: dict[str,ErrorMemoryEntry] = field(default_factory=dict)
+    _lock: threading.RLock = field(default_factory=threading.RLock,repr=False)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.entries,dict) or len(self.entries)>10_000:
+            raise StageError("invalid error memory store")
+        if any(not _identifier(key) or not self._valid_entry(value,key)
+               for key,value in self.entries.items()):
+            raise StageError("invalid error memory record")
+
+    @staticmethod
+    def _valid_entry(entry: object, key: str) -> bool:
+        return (
+            isinstance(entry,ErrorMemoryEntry)
+            and entry.signature==key and _identifier(entry.signature)
+            and type(entry.failures) is int and 1<=entry.failures<=100
+            and type(entry.next_retry_at) is int
+            and 0<entry.next_retry_at<2**63
+            and _sha256_hex(entry.last_failure_digest)
+        )
 
     def record_failure(self, signature: str, now: int, backoff: int,
                        failure_digest: str, max_failures: int = 5) -> ErrorMemoryEntry:
         if (not _identifier(signature) or type(now) is not int or now <= 0
-            or type(backoff) is not int or backoff <= 0 or not _sha256_hex(failure_digest)
-            or not 1 <= max_failures <= 100):
+            or type(backoff) is not int or backoff <= 0
+            or not _sha256_hex(failure_digest)
+            or type(max_failures) is not int or not 1 <= max_failures <= 100
+            or now>=2**63 or backoff>=2**63):
             raise StageError("invalid error memory entry")
-        previous=self.entries.get(signature)
-        failures=1 if previous is None else previous.failures+1
-        if failures>max_failures:
-            raise StageError("error retry budget exhausted")
-        entry=ErrorMemoryEntry(signature,failures,now+backoff*failures,failure_digest)
-        self.entries[signature]=entry
-        return entry
+        with self._lock:
+            if len(self.entries)>10_000 or not isinstance(self.entries,dict):
+                raise StageError("error memory store corrupted")
+            previous=self.entries.get(signature)
+            if previous is not None and not self._valid_entry(previous,signature):
+                raise StageError("existing error memory entry corrupted")
+            failures=1 if previous is None else previous.failures+1
+            if failures>max_failures:
+                raise StageError("error retry budget exhausted")
+            next_retry=now+backoff*failures
+            if next_retry>=2**63:
+                raise StageError("error retry deadline overflow")
+            entry=ErrorMemoryEntry(signature,failures,next_retry,failure_digest)
+            self.entries[signature]=entry
+            return entry
 
     def retry_allowed(self, signature: str, now: int) -> bool:
         if not _identifier(signature) or type(now) is not int or now <= 0:
             return False
-        entry=self.entries.get(signature)
-        return entry is None or now>=entry.next_retry_at
+        with self._lock:
+            entry=self.entries.get(signature)
+            if entry is None:
+                return True
+            if not self._valid_entry(entry,signature):
+                return False
+            return now>=entry.next_retry_at
 
     def record_success(self, signature: str) -> None:
         if not _identifier(signature):
             raise StageError("invalid error signature")
-        self.entries.pop(signature,None)
+        with self._lock:
+            self.entries.pop(signature,None)
 
 
 def counterfactual_check(baseline: float, candidate: float, *,
