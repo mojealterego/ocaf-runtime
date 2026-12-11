@@ -543,12 +543,39 @@ class CircuitBreaker:
     probe_in_flight: bool = False
     _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
 
+    def __post_init__(self) -> None:
+        if (type(self.failure_threshold) is not int or not 1<=self.failure_threshold<=100
+            or type(self.reset_after) is not int or not 1<=self.reset_after<=86400
+            or not isinstance(self.state,BreakerState)
+            or type(self.failures) is not int or not 0<=self.failures<=self.failure_threshold
+            or self.opened_at is not None and (type(self.opened_at) is not int or self.opened_at<=0)
+            or type(self.probe_in_flight) is not bool
+            or self.state is BreakerState.CLOSED and (self.opened_at is not None or self.probe_in_flight)
+            or self.state is BreakerState.OPEN and (self.opened_at is None or self.probe_in_flight)
+            or self.state is BreakerState.HALF_OPEN and self.opened_at is None):
+            raise StageError("invalid circuit breaker initial state")
+
+    def _valid_state(self) -> bool:
+        return (
+            type(self.failure_threshold) is int and 1<=self.failure_threshold<=100
+            and type(self.reset_after) is int and 1<=self.reset_after<=86400
+            and isinstance(self.state,BreakerState)
+            and type(self.failures) is int and 0<=self.failures<=self.failure_threshold
+            and (self.opened_at is None or type(self.opened_at) is int and self.opened_at>0)
+            and type(self.probe_in_flight) is bool
+            and not (self.state is BreakerState.CLOSED and
+                     (self.opened_at is not None or self.probe_in_flight))
+            and not (self.state is BreakerState.OPEN and
+                     (self.opened_at is None or self.probe_in_flight))
+            and not (self.state is BreakerState.HALF_OPEN and self.opened_at is None)
+        )
+
     def allow(self, now: int) -> bool:
-        if (type(now) is not int or now <= 0
-            or type(self.failure_threshold) is not int or self.failure_threshold <= 0
-            or type(self.reset_after) is not int or self.reset_after <= 0):
+        if type(now) is not int or now <= 0:
             return False
         with self._lock:
+            if not self._valid_state():
+                return False
             if self.state is BreakerState.OPEN:
                 if self.opened_at is None or now-self.opened_at < self.reset_after:
                     return False
@@ -563,6 +590,8 @@ class CircuitBreaker:
         if type(success) is not bool or type(now) is not int or now <= 0:
             raise StageError("invalid circuit breaker result")
         with self._lock:
+            if not self._valid_state():
+                raise StageError("circuit breaker state corrupted")
             if self.state is BreakerState.HALF_OPEN:
                 if not self.probe_in_flight:
                     raise StageError("half-open result without admitted probe")
@@ -639,9 +668,26 @@ class LoadShedder:
     shed_count: int = 0
     _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
 
+    def __post_init__(self) -> None:
+        if (type(self.max_in_flight) is not int or not 1<=self.max_in_flight<=100000
+            or type(self.max_queued) is not int or not 0<=self.max_queued<=1000000
+            or type(self.in_flight) is not int or not 0<=self.in_flight<=self.max_in_flight
+            or type(self.queued) is not int or not 0<=self.queued<=self.max_queued
+            or type(self.shed_count) is not int or self.shed_count<0):
+            raise StageError("invalid load shedder configuration")
+
+    def _valid_state(self) -> bool:
+        return (
+            type(self.max_in_flight) is int and 1<=self.max_in_flight<=100000
+            and type(self.max_queued) is int and 0<=self.max_queued<=1000000
+            and type(self.in_flight) is int and 0<=self.in_flight<=self.max_in_flight
+            and type(self.queued) is int and 0<=self.queued<=self.max_queued
+            and type(self.shed_count) is int and self.shed_count>=0
+        )
+
     def submit(self) -> str:
         with self._lock:
-            if self.max_in_flight <= 0 or self.max_queued < 0:
+            if not self._valid_state():
                 return "DENY_CONFIGURATION"
             if self.in_flight < self.max_in_flight:
                 self.in_flight += 1
@@ -654,12 +700,13 @@ class LoadShedder:
 
     def complete(self) -> None:
         with self._lock:
-            if self.in_flight <= 0:
-                raise StageError("no in-flight request to complete")
+            if not self._valid_state() or self.in_flight <= 0:
+                raise StageError("invalid load shedder completion")
             self.in_flight -= 1
             if self.queued:
                 self.queued -= 1
                 self.in_flight += 1
+
 
 
 # 0.71 — OmniStrategy
