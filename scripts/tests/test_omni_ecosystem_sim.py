@@ -51,6 +51,23 @@ class Stage067CogTests(unittest.TestCase):
             self.assertEqual(graph.merge_proposals(events),graph.merge_proposals(reversed(events)))
             graph.close()
 
+    def test_knowledge_graph_edges_are_tenant_scoped_and_acyclic(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph=BitemporalGraph(str(Path(d)/"graph.db"))
+            for mid in ("a","b","c"):
+                value=f"node-{mid}"
+                graph.put(MemoryRecord("tenant_a",mid,MemoryLayer.SEMANTIC,value,1,1,
+                    "source",hashlib.sha256(value.encode()).hexdigest(),90))
+            graph.link("tenant_a","a","b","supports",2)
+            graph.link("tenant_a","b","c","supports",3)
+            self.assertEqual(graph.neighbors("tenant_a","a"),[("b","supports")])
+            self.assertEqual(graph.neighbors("tenant_b","a"),[])
+            with self.assertRaises(StageError):
+                graph.link("tenant_a","c","a","supports",4)
+            graph.delete("tenant_a","b",5)
+            self.assertEqual(graph.neighbors("tenant_a","a"),[])
+            graph.close()
+
 
 class Stage068SleepTests(unittest.TestCase):
     def test_decay_prune_and_rollback(self):
@@ -99,6 +116,18 @@ class Stage070ContractChaosTests(unittest.TestCase):
         self.assertEqual(execute_bounded(ContractPolicy(10,1,1,True),b"xx",lambda _:True,now=1)[0],
                          "DENY_INVALID_CONTRACT")
 
+    def test_load_shedding_bounds_inflight_and_queue(self):
+        from scripts.omni_ecosystem_sim import LoadShedder
+        shedder=LoadShedder(max_in_flight=1,max_queued=1)
+        self.assertEqual(shedder.submit(),"ADMIT")
+        self.assertEqual(shedder.submit(),"QUEUE")
+        self.assertEqual(shedder.submit(),"SHED")
+        shedder.complete()
+        self.assertEqual((shedder.in_flight,shedder.queued),(1,0))
+        shedder.complete()
+        with self.assertRaises(StageError): shedder.complete()
+        self.assertEqual(shedder.shed_count,1)
+
 
 class Stage071StrategyTests(unittest.TestCase):
     def test_dag_order_and_independent_verification(self):
@@ -123,6 +152,8 @@ class Stage072EvolutionSenseTests(unittest.TestCase):
         with self.assertRaises(StageError): gate.promote("c1",human_approved=False,approved_base_digest="a"*64)
         gate.promote("c1",human_approved=True,approved_base_digest="a"*64)
         self.assertIn("c1",gate.promoted)
+        with self.assertRaises(StageError):
+            gate.promote("c1",human_approved=True,approved_base_digest="a"*64)
 
     def test_changed_base_and_weak_candidate_denied(self):
         gate=EvolutionGate(); gate.submit(EvolutionCandidate("c2","a"*64,"b"*64,"c"*64,.9,True))
