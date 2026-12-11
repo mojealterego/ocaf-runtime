@@ -804,6 +804,8 @@ class Stage075LatentAdaptiveTests(unittest.TestCase):
         sandbox = EphemeralToolSandbox({"safe": lambda value: value})
         with self.assertRaises(TypeError):
             sandbox.tools["unsafe"] = lambda _: "unapproved"
+        with self.assertRaises(AttributeError):
+            sandbox.tools = {"unsafe": lambda _: "unapproved"}
         with self.assertRaises(StageError):
             EphemeralToolSandbox({f"tool_{i}": (lambda _: None) for i in range(257)})
 
