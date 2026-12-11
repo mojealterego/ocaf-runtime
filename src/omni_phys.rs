@@ -810,7 +810,40 @@ mod tests {
 
     #[test]
     fn simulation_adapter_dispatches_only_gate_admitted_commands() {
-        let (gate, identity, safety, command) = setup();
+        let gate = OmniPhysGate::new(
+            b"omni-phys-adapter-test-key-material-32!".to_vec()
+        ).unwrap();
+        let identity = DeviceIdentity {
+            device_id: "robot_adapter".into(),
+            tenant_id: "tenant_adapter".into(),
+            authenticated: true,
+        };
+        let safety = SafetySnapshot {
+            emergency_stop_latched: false,
+            watchdog_heartbeat_at: 100,
+            watchdog_timeout_secs: 5,
+            interlocks_closed: vec![true],
+            online: true,
+            device_fault: false,
+        };
+        let capability = gate.issue_capability(
+            "tenant_adapter".into(),
+            "operator_adapter".into(),
+            "robot_adapter".into(),
+            ["arm.move".to_string()].into_iter().collect(),
+            100,
+            120,
+            "nonce_adapter".into(),
+        ).unwrap();
+        let command = PhysicalCommand {
+            command_id: "command_adapter".into(),
+            tenant_id: "tenant_adapter".into(),
+            actor_id: "operator_adapter".into(),
+            device_id: "robot_adapter".into(),
+            action: "arm.move".into(),
+            issued_at: 100,
+            capability,
+        };
         let messages = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let adapter = OmniPhysTransportAdapter::new(
             gate,
