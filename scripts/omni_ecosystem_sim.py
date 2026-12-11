@@ -349,6 +349,7 @@ class MemoryConsolidator:
         self.entries = {entry.key: entry for entry in supplied}
         self._snapshot: dict[str,CacheEntry] | None = None
         self._active_plan: ConsolidationPlan | None = None
+        self._lock = threading.RLock()
 
     @staticmethod
     def _valid(e: CacheEntry) -> bool:
@@ -384,60 +385,65 @@ class MemoryConsolidator:
         return sha256(payload.encode("utf-8")).hexdigest()
 
     def plan(self, now: int, min_quality: float = .25) -> ConsolidationPlan:
-        if (type(now) is not int or now <= 0
-            or not _finite_number(min_quality) or not 0 <= min_quality <= 1
-            or any(not self._valid(e) for e in self.entries.values())):
-            raise StageError("invalid consolidation input")
-        baseline = sum(1 for e in self.entries.values() if now-e.last_access <= e.ttl)
-        keep=[]; prune=[]
-        for e in self.entries.values():
-            age=max(0,now-e.last_access)
-            decayed=e.quality * math.exp(-age/max(1,e.ttl))
-            (keep if age <= e.ttl and decayed >= min_quality else prune).append(e.key)
-        return ConsolidationPlan(
-            tuple(sorted(keep)),tuple(sorted(prune)),baseline,len(keep),
-            self._snapshot_digest(),now,min_quality
-        )
+        with self._lock:
+            if (type(now) is not int or now <= 0
+                or not _finite_number(min_quality) or not 0 <= min_quality <= 1
+                or any(not self._valid(e) for e in self.entries.values())):
+                raise StageError("invalid consolidation input")
+            baseline = sum(1 for e in self.entries.values() if now-e.last_access <= e.ttl)
+            keep=[]; prune=[]
+            for e in self.entries.values():
+                age=max(0,now-e.last_access)
+                decayed=e.quality * math.exp(-age/max(1,e.ttl))
+                (keep if age <= e.ttl and decayed >= min_quality else prune).append(e.key)
+            return ConsolidationPlan(
+                tuple(sorted(keep)),tuple(sorted(prune)),baseline,len(keep),
+                self._snapshot_digest(),now,min_quality
+            )
 
     def commit(self, plan: ConsolidationPlan) -> None:
-        if (not isinstance(plan,ConsolidationPlan) or type(plan.committed) is not bool
-            or plan.committed or self._snapshot is not None):
-            raise StageError("plan already committed or transaction active")
-        if (not isinstance(plan.keep,tuple) or not isinstance(plan.prune,tuple)
-            or any(not _identifier(key) for key in plan.keep + plan.prune)
-            or len(set(plan.keep)) != len(plan.keep)
-            or len(set(plan.prune)) != len(plan.prune)
-            or set(plan.keep)|set(plan.prune) != set(self.entries)
-            or set(plan.keep)&set(plan.prune)):
-            raise StageError("plan does not cover current cache")
-        if not _sha256_hex(plan.source_digest):
-            raise StageError("invalid plan source digest")
-        expected=self.plan(plan.planned_at,plan.min_quality)
-        if (plan.source_digest != expected.source_digest
-            or plan.keep != expected.keep or plan.prune != expected.prune
-            or plan.baseline_hits != expected.baseline_hits
-            or plan.projected_hits != expected.projected_hits):
-            raise StageError("plan is stale or modified")
-        self._snapshot=dict(self.entries)
-        self.entries={key:value for key,value in self.entries.items() if key in plan.keep}
-        self._active_plan=plan
-        plan.committed=True
+        with self._lock:
+            if (not isinstance(plan,ConsolidationPlan) or type(plan.committed) is not bool
+                or plan.committed or self._snapshot is not None or self._active_plan is not None):
+                raise StageError("plan already committed or transaction active")
+            if (not isinstance(plan.keep,tuple) or not isinstance(plan.prune,tuple)
+                or any(not _identifier(key) for key in plan.keep + plan.prune)
+                or len(set(plan.keep)) != len(plan.keep)
+                or len(set(plan.prune)) != len(plan.prune)
+                or set(plan.keep)|set(plan.prune) != set(self.entries)
+                or set(plan.keep)&set(plan.prune)):
+                raise StageError("plan does not cover current cache")
+            if not _sha256_hex(plan.source_digest):
+                raise StageError("invalid plan source digest")
+            expected=self.plan(plan.planned_at,plan.min_quality)
+            if (plan.source_digest != expected.source_digest
+                or plan.keep != expected.keep or plan.prune != expected.prune
+                or plan.baseline_hits != expected.baseline_hits
+                or plan.projected_hits != expected.projected_hits):
+                raise StageError("plan is stale or modified")
+            self._snapshot=dict(self.entries)
+            self.entries={key:value for key,value in self.entries.items() if key in plan.keep}
+            self._active_plan=plan
+            plan.committed=True
 
     def rollback(self, plan: ConsolidationPlan) -> None:
-        if (not isinstance(plan,ConsolidationPlan) or self._snapshot is None
-            or self._active_plan is not plan or plan.committed is not True):
-            raise StageError("no matching committed plan to rollback")
-        self.entries=self._snapshot
-        self._snapshot=None
-        self._active_plan=None
-        plan.committed=False
+        with self._lock:
+            if (not isinstance(plan,ConsolidationPlan) or self._snapshot is None
+                or self._active_plan is not plan or plan.committed is not True):
+                raise StageError("no matching committed plan to rollback")
+            self.entries=self._snapshot
+            self._snapshot=None
+            self._active_plan=None
+            plan.committed=False
 
     def finalize(self, plan: ConsolidationPlan) -> None:
-        if (not isinstance(plan,ConsolidationPlan) or self._snapshot is None
-            or self._active_plan is not plan or plan.committed is not True):
-            raise StageError("no matching committed plan to finalize")
-        self._snapshot=None
-        self._active_plan=None
+        with self._lock:
+            if (not isinstance(plan,ConsolidationPlan) or self._snapshot is None
+                or self._active_plan is not plan or plan.committed is not True):
+                raise StageError("no matching committed plan to finalize")
+            self._snapshot=None
+            self._active_plan=None
+
 
 @dataclass
 class ConsolidationScheduler:
