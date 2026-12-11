@@ -992,18 +992,18 @@ class TypedEmbedding:
                 and all(type(v) in (int,float) and math.isfinite(v) for v in self.values))
 
 
-@dataclass
+@dataclass(frozen=True)
 class WorkLease:
     task_id: str
     owner: str
     epoch: int
     expires_at: int
-    completed: bool = False
 
 
 class LeaseWorkQueue:
     def __init__(self):
         self.leases: dict[str,WorkLease]={}
+        self._completed: set[tuple[str,int]]=set()
         self._lock=threading.Lock()
 
     def claim(self, task_id: str, worker: str, now: int, ttl: int) -> WorkLease:
@@ -1013,23 +1013,29 @@ class LeaseWorkQueue:
             raise StageError("invalid work lease")
         with self._lock:
             old=self.leases.get(task_id)
-            if old and not old.completed and old.expires_at>now and old.owner!=worker:
+            if (old and (task_id,old.epoch) not in self._completed
+                and old.expires_at>now and old.owner!=worker):
                 raise StageError("lease held by another worker")
+            if old is not None:
+                self._completed.discard((task_id,old.epoch))
             epoch=1 if old is None else old.epoch+1
             lease=WorkLease(task_id,worker,epoch,now+ttl)
             self.leases[task_id]=lease
             return lease
 
     def complete(self, lease: WorkLease, now: int) -> None:
-        if (not isinstance(lease, WorkLease) or type(now) is not int or now <= 0
+        if (not isinstance(lease, WorkLease) or not _identifier(lease.task_id)
+            or not _identifier(lease.owner) or type(now) is not int or now <= 0
             or type(lease.epoch) is not int or lease.epoch <= 0
             or type(lease.expires_at) is not int):
             raise StageError("invalid work lease completion")
         with self._lock:
             current=self.leases.get(lease.task_id)
-            if current is None or current.epoch!=lease.epoch or current.owner!=lease.owner or current.expires_at<=now:
-                raise StageError("stale or expired lease")
-            current.completed=True
+            key=(lease.task_id,lease.epoch)
+            if (current is None or current.epoch!=lease.epoch or current.owner!=lease.owner
+                or current.expires_at<=now or key in self._completed):
+                raise StageError("stale, expired or completed lease")
+            self._completed.add(key)
 
 
 class EphemeralToolSandbox:
@@ -1039,14 +1045,48 @@ class EphemeralToolSandbox:
             raise StageError("invalid tool registry")
         self.tools=dict(tools)
 
+    @staticmethod
+    def _safe_value(value: object, depth: int = 0) -> bool:
+        if depth > 8:
+            return False
+        if value is None or type(value) is bool:
+            return True
+        if type(value) is str:
+            return len(value) <= 8192
+        if type(value) is int:
+            return -(2**63) <= value < 2**63
+        if type(value) is float:
+            return math.isfinite(value)
+        if isinstance(value, (list,tuple)):
+            return len(value) <= 64 and all(
+                EphemeralToolSandbox._safe_value(item,depth+1) for item in value
+            )
+        if isinstance(value, Mapping):
+            return (len(value) <= 32
+                    and all(_identifier(key) and EphemeralToolSandbox._safe_value(item,depth+1)
+                            for key,item in value.items()))
+        return False
+
     def invoke(self, name: str, args: Mapping[str,object], *,
                allowed: frozenset[str], max_args: int = 32) -> object:
-        if not isinstance(args,Mapping) or len(args)>max_args:
+        if (not _identifier(name) or not isinstance(args,Mapping)
+            or type(max_args) is not int or not 0 <= max_args <= 32
+            or len(args)>max_args or not isinstance(allowed,frozenset)
+            or any(not _identifier(item) for item in allowed)):
             raise StageError("sandbox capability denied")
         if name not in allowed or name not in self.tools:
             raise StageError("sandbox capability denied")
-        if any(not _identifier(k) for k in args):
+        if any(not _identifier(k) for k in args) or not all(
+            self._safe_value(value) for value in args.values()
+        ):
             raise StageError("invalid sandbox arguments")
+        try:
+            encoded=json.dumps(dict(args),sort_keys=True,separators=(",",":"),
+                               ensure_ascii=True,allow_nan=False).encode("utf-8")
+        except (TypeError,ValueError,RecursionError) as exc:
+            raise StageError("sandbox arguments are not canonical JSON") from exc
+        if len(encoded)>16384:
+            raise StageError("sandbox argument byte budget exceeded")
         return self.tools[name](dict(args))
 
 
