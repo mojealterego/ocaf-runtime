@@ -709,6 +709,18 @@ class Stage074CausalTests(unittest.TestCase):
 
 
 class Stage075LatentAdaptiveTests(unittest.TestCase):
+    def test_work_queue_capacity_and_corrupted_state_fail_closed(self):
+        queue = LeaseWorkQueue(max_tasks=1)
+        lease = queue.claim("task_1", "worker_1", 1, 5)
+        queue.complete(lease, 2)
+        with self.assertRaises(StageError):
+            queue.claim("task_2", "worker_2", 3, 5)
+        queue.leases["bad"] = object()
+        with self.assertRaises(StageError):
+            queue.claim("task_1", "worker_1", 3, 5)
+        with self.assertRaises(StageError):
+            LeaseWorkQueue(max_tasks=True)
+
     def test_lease_rejects_bool_clock_ttl_and_malformed_completion(self):
         queue = LeaseWorkQueue()
         for now, ttl in ((True, 5), (1, True), (1, 0), (0, 5)):
