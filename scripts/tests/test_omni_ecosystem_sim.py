@@ -341,6 +341,29 @@ class Stage072EvolutionSenseTests(unittest.TestCase):
 
 
 class Stage073VerifyHomeostasisTests(unittest.TestCase):
+    def test_invariant_predicate_requires_boolean_and_valid_schema(self):
+        for invalid in (
+            Invariant("truthy", ("x",), lambda _: "yes"),
+            Invariant("not_callable", ("x",), None),
+            Invariant("bad_variable", ("../escape",), lambda _: True),
+            Invariant("duplicate_variable", ("x", "x"), lambda _: True),
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(StageError):
+                bounded_invariant_check([invalid])
+        with self.assertRaises(StageError):
+            bounded_invariant_check([], max_states=True)
+
+    def test_resource_budget_rejects_bool_and_invalid_initial_counters(self):
+        budget = ResourceBudget(10, 10, 10)
+        self.assertFalse(budget.reserve(tokens=True, memory=0, cpu_ms=0))
+        self.assertFalse(budget.reserve(tokens=1, memory=-1, cpu_ms=0))
+        with self.assertRaises(StageError):
+            budget.release(tokens=True, memory=0, cpu_ms=0)
+        with self.assertRaises(StageError):
+            ResourceBudget(10, 10, 10, tokens=11)
+        with self.assertRaises(StageError):
+            ResourceBudget(10, 10, 10, cpu_ms=True)
+
     def test_finite_invariants_and_budget_release(self):
         checked=bounded_invariant_check([Invariant("mutex",("a","b"),lambda s:not(s["a"] and s["b"]))])
         self.assertEqual(checked,4)
