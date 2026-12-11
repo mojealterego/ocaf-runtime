@@ -825,6 +825,14 @@ class Stage075LatentAdaptiveTests(unittest.TestCase):
 
 
 class Stage076MathTests(unittest.TestCase):
+    def test_proof_graph_iterative_root_handles_deep_parent_chain(self):
+        graph = EqualityProofGraph(max_nodes=2000, max_steps=2000)
+        graph.parent = {f"node_{index}": f"node_{index+1}" for index in range(1500)}
+        graph.parent["node_1500"] = "node_1500"
+        graph.add(EqualityStep("node_0", "node_0", "reflexivity"))
+        self.assertTrue(graph.proves_equal("node_0", "node_1500"))
+        self.assertEqual(graph.parent["node_0"], "node_1500")
+
     def test_proof_graph_rejects_unhashable_rule_values(self):
         graph = EqualityProofGraph()
         with self.assertRaises(StageError):
