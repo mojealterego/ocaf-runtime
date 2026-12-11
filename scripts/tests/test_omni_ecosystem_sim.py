@@ -693,7 +693,7 @@ class Stage074CausalTests(unittest.TestCase):
 
     def test_deployment_approval_is_single_use_under_concurrency(self):
         key = b"deployment-approval-test-key-material-32-bytes!"
-        approval = DeploymentApproval.issue(key, "a" * 64, "reviewer", 50, "nonce")
+        approval = DeploymentApproval.issue(key, "a" * 64, "reviewer", 50, "nonce_concurrency")
         def consume_once(_):
             try:
                 approval.consume(key, candidate_digest="a" * 64, now=10)
