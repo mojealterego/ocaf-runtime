@@ -788,9 +788,11 @@ class ErrorMemory:
             or now>=2**63 or backoff>=2**63):
             raise StageError("invalid error memory entry")
         with self._lock:
-            if len(self.entries)>10_000 or not isinstance(self.entries,dict):
+            if not isinstance(self.entries,dict) or len(self.entries)>10_000:
                 raise StageError("error memory store corrupted")
             previous=self.entries.get(signature)
+            if previous is None and len(self.entries)>=10_000:
+                raise StageError("error memory capacity reached")
             if previous is not None and not self._valid_entry(previous,signature):
                 raise StageError("existing error memory entry corrupted")
             failures=1 if previous is None else previous.failures+1
@@ -850,7 +852,7 @@ class BoundedPlanner:
     def plan(self, nodes: Sequence[PlanNode], *, max_nodes: int,
              max_cost: float) -> tuple[str,...]:
         if (not isinstance(nodes, Sequence) or isinstance(nodes, (str, bytes))
-            or type(max_nodes) is not int or max_nodes <= 0
+            or type(max_nodes) is not int or not 1<=max_nodes<=10_000
             or len(nodes) > max_nodes
             or not _finite_number(max_cost)
             or max_cost < 0):
@@ -870,6 +872,9 @@ class BoundedPlanner:
             if node.node_id in by_id:
                 raise StageError("duplicate node")
             by_id[node.node_id] = node
+        edge_count = sum(len(node.dependencies) for node in by_id.values())
+        if edge_count > 100_000:
+            raise StageError("planning dependency edge budget exceeded")
         indegree = {node_id: len(node.dependencies) for node_id,node in by_id.items()}
         dependents: dict[str,list[str]] = {node_id: [] for node_id in by_id}
         for node in by_id.values():
