@@ -341,6 +341,33 @@ pub trait OmniPhysSimulationPublisher: Send + Sync {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+pub enum OmniPhysEnvelopeError {
+    InvalidAdmissionDecision,
+}
+
+/// Returns the exact simulation envelope. DENY decisions produce no payload.
+pub fn omni_phys_simulation_envelope(
+    decision: &Decision,
+) -> Result<Option<Vec<u8>>, OmniPhysEnvelopeError> {
+    match decision {
+        Decision::Deny(_) => Ok(None),
+        Decision::AllowSimulation { command_digest } => {
+            if command_digest.len() != 64
+                || !command_digest
+                    .bytes()
+                    .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+            {
+                return Err(OmniPhysEnvelopeError::InvalidAdmissionDecision);
+            }
+            let payload = format!(
+                "OCAF_SIM_V1\nmode=SIMULATION_ONLY\ncommand_digest={command_digest}\n"
+            );
+            Ok(Some(payload.into_bytes()))
+        }
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
 pub enum OmniPhysAdapterError<E> {
     InvalidAdmissionDecision,
     Publish(E),
@@ -366,19 +393,11 @@ where
         &self,
         decision: &Decision,
     ) -> Result<(), OmniPhysAdapterError<P::Error>> {
-        if let Decision::AllowSimulation { command_digest } = decision {
-            if command_digest.len() != 64
-                || !command_digest
-                    .bytes()
-                    .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-            {
-                return Err(OmniPhysAdapterError::InvalidAdmissionDecision);
-            }
-            let payload = format!(
-                "OCAF_SIM_V1\nmode=SIMULATION_ONLY\ncommand_digest={command_digest}\n"
-            );
+        let payload = omni_phys_simulation_envelope(decision)
+            .map_err(|_| OmniPhysAdapterError::InvalidAdmissionDecision)?;
+        if let Some(payload) = payload {
             self.publisher
-                .publish_simulation(OMNI_PHYS_SIMULATION_TOPIC, payload.as_bytes())
+                .publish_simulation(OMNI_PHYS_SIMULATION_TOPIC, &payload)
                 .map_err(OmniPhysAdapterError::Publish)?;
         }
         Ok(())
