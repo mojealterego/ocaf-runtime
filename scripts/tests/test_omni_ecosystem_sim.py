@@ -281,6 +281,26 @@ class Stage074CausalTests(unittest.TestCase):
 
 
 class Stage075LatentAdaptiveTests(unittest.TestCase):
+    def test_lease_rejects_bool_clock_ttl_and_malformed_completion(self):
+        queue = LeaseWorkQueue()
+        for now, ttl in ((True, 5), (1, True), (1, 0), (0, 5)):
+            with self.subTest(now=now, ttl=ttl), self.assertRaises(StageError):
+                queue.claim("task", "worker", now, ttl)
+        with self.assertRaises(StageError):
+            queue.complete(object(), 1)
+        lease = queue.claim("task", "worker", 1, 5)
+        with self.assertRaises(StageError):
+            queue.complete(lease, True)
+
+    def test_same_worker_reclaim_fences_old_epoch(self):
+        queue = LeaseWorkQueue()
+        old = queue.claim("task", "worker", 1, 10)
+        current = queue.claim("task", "worker", 2, 10)
+        self.assertGreater(current.epoch, old.epoch)
+        with self.assertRaises(StageError):
+            queue.complete(old, 3)
+        queue.complete(current, 3)
+
     def test_embedding_model_dimension_binding_and_leases(self):
         self.assertTrue(TypedEmbedding("m","v1",2,(.1,.2)).validate())
         self.assertFalse(TypedEmbedding("m","v1",3,(.1,.2)).validate())
