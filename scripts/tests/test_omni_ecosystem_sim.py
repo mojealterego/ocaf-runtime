@@ -445,6 +445,25 @@ class Stage070ContractChaosTests(unittest.TestCase):
 
 
 class Stage071StrategyTests(unittest.TestCase):
+    def test_error_memory_rejects_corrupted_entries_and_boolean_budget(self):
+        memory = ErrorMemory()
+        with self.assertRaises(StageError):
+            memory.record_failure("timeout", 10, 2, "a" * 64, max_failures=True)
+        memory.entries["timeout"] = ErrorMemoryEntry("other", True, 12, "a" * 64)
+        self.assertFalse(memory.retry_allowed("timeout", 20))
+        with self.assertRaises(StageError):
+            memory.record_failure("timeout", 10, 2, "a" * 64)
+
+    def test_error_memory_failure_count_is_atomic_under_concurrency(self):
+        memory = ErrorMemory()
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            entries = list(pool.map(
+                lambda i: memory.record_failure("timeout", 10, 1, f"{i:064x}"),
+                range(32)
+            ))
+        self.assertEqual(memory.entries["timeout"].failures, 32)
+        self.assertEqual(max(entry.failures for entry in entries), 32)
+
     def test_planner_handles_deep_dag_without_python_recursion(self):
         count = 1500
         nodes = [PlanNode(f"n{i:04d}", () if i == 0 else (f"n{i-1:04d}",),
