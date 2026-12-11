@@ -7,7 +7,7 @@ Source basis: canonical \`ROADMAP.md\`; \`PDF11\`–\`PDF17\` semantic reviews; 
 
 | Stage | Domain | Implemented contract |
 |---|---|---|
-| 0.67 | OmniCog + OmniGraph | SQLite WAL bitemporal memory, four memory layers, tenant-scoped as-of query, source digest/trust gate, deletion, deterministic non-authoritative merge proposals |
+| 0.67 | OmniCog + OmniGraph | SQLite WAL bitemporal memory, four memory layers, tenant-scoped as-of query, source digest/trust gate, deletion, acyclic tenant-scoped knowledge DAG edges, deterministic non-authoritative merge proposals |
 | 0.68 | OmniSleep + OmniPrune | deterministic retention/quality decay, consolidation plan, snapshot rollback/finalize |
 | 0.69 | OmniArbitrage | SLA/cost/latency/quality routing, deterministic epsilon exploration, BATNA fallback, outage fail-closed |
 | 0.70 | OmniContract + OmniChaos | typed retry contract, idempotency guard, bounded retries, circuit breaker and half-open single probe |
@@ -24,7 +24,7 @@ Source basis: canonical \`ROADMAP.md\`; \`PDF11\`–\`PDF17\` semantic reviews; 
 - Implementation: \`scripts/omni_ecosystem_sim.py\`
 - Tests: \`scripts/tests/test_omni_ecosystem_sim.py\`
 - Test command: \`python3 -m unittest scripts.tests.test_omni_ecosystem_sim -v\`
-- Test cases: 23 deterministic tests (three for 0.67 and two per stage for 0.68–0.77), including tenant isolation, poisoning, rollback, provider outage, breaker recovery, DAG cycles, human approval, finite-state explosion, causal cycles, lease expiry, sandbox denial, unverified proof receipt and repeatability.
+- Test cases: 25 deterministic tests (three for 0.67 and two per stage for 0.68–0.77), including tenant isolation, poisoning, rollback, provider outage, breaker recovery, DAG cycles, human approval, finite-state explosion, causal cycles, lease expiry, sandbox denial, unverified proof receipt and repeatability.
 
 ## Source pinning and execution status
 
@@ -34,7 +34,7 @@ Source basis: canonical \`ROADMAP.md\`; \`PDF11\`–\`PDF17\` semantic reviews; 
 - `src/lib.rs` blob SHA: `cb37e6785aae17b39bfc7d5a93bb88300a69a8ac`.
 - `formal/OmniMath.lean` blob SHA: `e2d60d9530121dbc6ccbe7030c6662fe219e666a`.
 
-The 23 Python test cases are committed but have not been independently executed against these exact re-fetched blobs in this session. GitHub Actions for the current main head report immediate `failure`; the workflow-job endpoint returns no step records and the job-log endpoint returns `BlobNotFound`. No test PASS or Rust compilation PASS is claimed from those runs.
+The 25 Python test cases are committed but have not been independently executed against these exact re-fetched blobs in this session. GitHub Actions for the current main head report immediate `failure`; the workflow-job endpoint returns no step records and the job-log endpoint returns `BlobNotFound`. No test PASS or Rust compilation PASS is claimed from those runs.
 
 ## Explicit limitations
 
