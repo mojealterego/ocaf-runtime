@@ -489,9 +489,12 @@ class ConsolidationScheduler:
     last_completed_at: int
     max_catch_up: int = 8
     completed_windows: set[int] = field(default_factory=set)
+    schedule_origin: int = field(init=False,default=0)
     _lock: threading.RLock = field(default_factory=threading.RLock,repr=False)
 
     def __post_init__(self) -> None:
+        if type(self.last_completed_at) is int:
+            self.schedule_origin=self.last_completed_at
         if not self._valid_state():
             raise StageError("invalid consolidation scheduler state")
 
@@ -499,10 +502,14 @@ class ConsolidationScheduler:
         return (
             type(self.interval_seconds) is int and 1<=self.interval_seconds<=31_536_000
             and type(self.last_completed_at) is int and self.last_completed_at>0
+            and type(self.schedule_origin) is int
+            and 0<self.schedule_origin<=self.last_completed_at
             and type(self.max_catch_up) is int and 1<=self.max_catch_up<=100
             and isinstance(self.completed_windows,set)
-            and len(self.completed_windows)<=100_000
-            and all(type(value) is int and value>0 for value in self.completed_windows)
+            and len(self.completed_windows)<=128
+            and all(type(value) is int and self.schedule_origin<value<=self.last_completed_at
+                    and (value-self.schedule_origin)%self.interval_seconds==0
+                    for value in self.completed_windows)
         )
 
     def due_windows(self, now: int) -> tuple[int,...]:
@@ -522,17 +529,18 @@ class ConsolidationScheduler:
         with self._lock:
             if not self._valid_state() or type(scheduled_at) is not int or scheduled_at<=0:
                 raise StageError("invalid consolidation completion timestamp or state")
+            if scheduled_at<=self.last_completed_at:
+                if (scheduled_at>self.schedule_origin
+                    and (scheduled_at-self.schedule_origin)%self.interval_seconds==0):
+                    return False
+                raise StageError("completion timestamp is before the schedule origin")
             expected=self.last_completed_at+self.interval_seconds
             if scheduled_at!=expected:
-                if scheduled_at in self.completed_windows:
-                    return False
                 raise StageError("out-of-order consolidation completion")
-            if scheduled_at in self.completed_windows:
-                return False
-            if len(self.completed_windows)>=100_000:
-                raise StageError("consolidation completion ledger capacity reached")
-            self.completed_windows.add(scheduled_at)
             self.last_completed_at=scheduled_at
+            self.completed_windows.add(scheduled_at)
+            if len(self.completed_windows)>128:
+                self.completed_windows.remove(min(self.completed_windows))
             return True
 
 
