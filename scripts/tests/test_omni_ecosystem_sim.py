@@ -175,6 +175,14 @@ class Stage072EvolutionSenseTests(unittest.TestCase):
         with self.assertRaises(StageError):
             gate.submit(EvolutionCandidate("bad_digest","z"*64,"b"*64,"c"*64,.99,True))
 
+    def test_bounded_graph_search_explores_unvisited_candidate(self):
+        hypotheses=[
+            SearchHypothesis("exploited",.5,.1,.1,visits=100),
+            SearchHypothesis("unvisited",.4,0,.1,visits=0),
+        ]
+        self.assertEqual(bounded_graph_search(hypotheses,max_expansions=4,max_cost=1).hypothesis_id,
+                         "unvisited")
+
 
 class Stage073VerifyHomeostasisTests(unittest.TestCase):
     def test_finite_invariants_and_budget_release(self):
