@@ -10,11 +10,11 @@ Source basis: canonical \`ROADMAP.md\`; \`PDF11\`–\`PDF17\` semantic reviews; 
 | 0.67 | OmniCog + OmniGraph | SQLite WAL bitemporal memory, four memory layers, tenant-scoped as-of query, source digest/trust gate, deletion, acyclic tenant-scoped knowledge DAG edges, deterministic non-authoritative merge proposals |
 | 0.68 | OmniSleep + OmniPrune | deterministic retention/quality decay, consolidation plan, snapshot rollback/finalize |
 | 0.69 | OmniArbitrage | SLA/cost/latency/quality routing, deterministic epsilon exploration, BATNA fallback, outage fail-closed |
-| 0.70 | OmniContract + OmniChaos | typed retry contract, idempotency guard, bounded retries, circuit breaker and half-open single probe |
-| 0.71 | OmniStrategy | bounded DAG/topological planning, cycle/missing dependency detection, cost cap, independent outcome verifier callback |
+| 0.70 | OmniContract + OmniChaos | typed retry contract, idempotency guard, bounded retries, circuit breaker, half-open single probe and bounded in-flight/queue load shedding |
+| 0.71 | OmniStrategy | bounded DAG/topological planning, cycle/missing dependency detection, cost cap, independent outcome verifier callback, retry/backoff error memory and counterfactual gate |
 | 0.72 | OmniSense + OmniEvolve | bounded UCB-style graph exploration, shadow-only candidate registry, base-digest binding, explicit human promotion gate |
 | 0.73 | OmniVerify + OmniHomeostasis | exhaustive finite-state invariant checker with explicit state cap, resource budget reservation/release |
-| 0.74 | OmniCausal | validated acyclic structural causal model, deterministic interventions/counterfactuals, one-use candidate-digest-bound deployment approval |
+| 0.74 | OmniCausal | validated acyclic structural causal model, deterministic interventions/counterfactuals, HMAC-authenticated one-use candidate-digest-bound deployment approval |
 | 0.75 | OmniLatent + OmniAdaptive | model/version/dimension-bound embeddings, lease epochs and expiry, allowlisted callable sandbox (no eval/exec) |
 | 0.76 | OmniMath | independently checked bounded equality proof graph; Lean receipt accepted only with explicit kernel verification input |
 | 0.77 | OmniInference + OmniTDA | normalized posterior, expected-free-energy selection, repeatable beta-0 connectivity and falsifiable metric comparison |
@@ -24,7 +24,7 @@ Source basis: canonical \`ROADMAP.md\`; \`PDF11\`–\`PDF17\` semantic reviews; 
 - Implementation: \`scripts/omni_ecosystem_sim.py\`
 - Tests: \`scripts/tests/test_omni_ecosystem_sim.py\`
 - Test command: \`python3 -m unittest scripts.tests.test_omni_ecosystem_sim -v\`
-- Test cases: 27 deterministic tests (three for 0.67 and two per stage for 0.68–0.77), including tenant isolation, poisoning, rollback, provider outage, breaker recovery, DAG cycles, human approval, finite-state explosion, causal cycles, lease expiry, sandbox denial, unverified proof receipt and repeatability.
+- Test cases: 27 deterministic tests (4 for 0.67; 2 for 0.68, 0.69, 0.73–0.77; 3 for 0.70–0.72), including tenant isolation, poisoning, rollback, provider outage, breaker recovery, DAG cycles, human approval, finite-state explosion, causal cycles, lease expiry, sandbox denial, unverified proof receipt and repeatability.
 
 ## Source pinning and execution status
 
@@ -45,7 +45,7 @@ The 27 Python test cases are committed but have not been independently executed 
 - 0.71 independent verifier is injected; the model does not execute external side effects.
 - 0.72 promotion is a domain gate; it does not write code, merge branches or alter \`main\`.
 - 0.73 finite enumeration is bounded model checking, not an SMT solver or universal proof.
-- 0.74 causal equations are caller-supplied deterministic functions; no causal identification from observational data is claimed. Deployment approval is a one-use in-memory contract, not a cryptographic signed approval store.
+- 0.74 causal equations are caller-supplied deterministic functions; no causal identification from observational data is claimed. Deployment approval is HMAC-authenticated and one-use in memory; key management, durable immutable audit storage and independent human identity verification are not integrated.
 - 0.75 leases are process-local; sandbox dispatches registered functions and does not isolate native processes.
 - 0.76 is not a Lean 4 kernel, Z3 or cvc5 execution. No theorem is claimed certified by those tools.
 - 0.77 beta-0 is a thresholded connectivity diagnostic, not full persistent homology or validated active inference on a production model.
