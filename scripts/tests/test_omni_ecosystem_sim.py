@@ -31,6 +31,19 @@ class Stage067CogTests(unittest.TestCase):
             self.assertEqual(len(graph.as_of("tenant_a", 11, 20)), 1)
             graph.close()
 
+    def test_graph_cycle_check_ignores_edges_from_future_transactions(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            for memory_id in ("a", "b", "c"):
+                body = f"node-{memory_id}"
+                graph.put(MemoryRecord("tenant_a", memory_id, MemoryLayer.SEMANTIC,
+                    body, 1, 1, "source", hashlib.sha256(body.encode()).hexdigest(), 90))
+            graph.link("tenant_a", "b", "a", "supports", 20)
+            graph.link("tenant_a", "a", "b", "supports", 10)
+            with self.assertRaises(StageError):
+                graph.link("tenant_a", "a", "b", "supports", 30)
+            graph.close()
+
     def test_bitemporal_delete_preserves_pre_delete_snapshot_and_graph(self):
         with tempfile.TemporaryDirectory() as d:
             graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
