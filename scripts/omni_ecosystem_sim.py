@@ -559,7 +559,12 @@ class SlaRouter:
             raise StageError("provider offer sequence required")
         if type(seed) is not int or not 0 <= seed <= 0xFFFFFFFFFFFFFFFF:
             raise StageError("routing seed must be an unsigned 64-bit integer")
-        self.offers=tuple(offers)
+        try:
+            self.offers=tuple(offers)
+        except Exception as exc:
+            raise StageError("provider offer source could not be read") from exc
+        if len(self.offers)>1000:
+            raise StageError("provider offer budget exceeded")
         self.seed=seed
         if any(not isinstance(offer, ProviderOffer) for offer in self.offers):
             raise StageError("invalid provider offer")
