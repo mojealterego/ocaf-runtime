@@ -171,6 +171,29 @@ class Stage068SleepTests(unittest.TestCase):
 
 
 class Stage069ArbitrageTests(unittest.TestCase):
+    def test_invalid_provider_contracts_are_rejected_at_admission(self):
+        invalid_offers = (
+            [ProviderOffer("", .9, .1, 10, True, 20)],
+            [ProviderOffer("p", float("nan"), .1, 10, True, 20)],
+            [ProviderOffer("p", .9, -.1, 10, True, 20)],
+            [ProviderOffer("p", .9, .1, 10, 1, 20)],
+            [ProviderOffer("p", .9, .1, 10, True, 0)],
+            [ProviderOffer("p", .9, .1, 10, True, 20),
+             ProviderOffer("p", .8, .2, 15, True, 30)],
+        )
+        for offers in invalid_offers:
+            with self.subTest(offers=offers), self.assertRaises(StageError):
+                SlaRouter(offers)
+        with self.assertRaises(StageError):
+            SlaRouter([], seed=True)
+
+    def test_invalid_policy_types_fail_closed(self):
+        router = SlaRouter([ProviderOffer("p", .9, .1, 10, True, 20)])
+        for policy in ((True, .5, 20), (.1, True, 20), (.1, .5, True),
+                       (float("nan"), .5, 20)):
+            with self.subTest(policy=policy), self.assertRaises(StageError):
+                router.choose(epsilon=policy[0], max_cost=policy[1], max_latency_ms=policy[2])
+
     def test_sla_cost_and_latency_filter_with_batna(self):
         router=SlaRouter([ProviderOffer("a",.9,.2,80,True,100),
                           ProviderOffer("b",.8,.1,50,True,70),
