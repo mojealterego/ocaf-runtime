@@ -52,3 +52,14 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 ## Status
 
 `IMPLEMENTED` + `LOCAL_SIMULATION_TESTED` for the isolated safety decision contract only. Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN` pending byte-for-byte re-fetch-and-rerun of the committed Python module, successful Cargo execution of the Rust unit tests, Zenoh adapter integration, durable replay/fencing, real device identity and hardware-in-loop evidence. `deployment_type=simulation_only`, `production_approved=false`.
+
+## 2026-12-11 — durable replay-store implementation increment (EXECUTION_PENDING)
+
+- `src/omni_phys.rs` now exposes `OmniPhysGate::with_replay_db(signing_key, path)` in addition to the isolated in-memory constructor used by deterministic tests.
+- Durable mode opens a SQLite file, enables WAL and FULL synchronous commits, configures a bounded busy timeout, and creates a unique replay-key ledger. Admission of nonce and command identifiers occurs under `BEGIN IMMEDIATE`; both keys are committed atomically or neither is.
+- A ledger capacity trigger fails closed at one million retained keys. Storage/lock/transaction errors map to `ReplayStoreUnavailable`; detected reuse maps to `Replay`.
+- Added native Rust test functions for reuse across two independent gate instances sharing a file, concurrent admission from two gate instances/connections, and unavailable-store denial. Native test source inventory is now 7 test functions.
+- Implementation commit: `12f0b05b804846d6b3debf19ec56740768ba5979`; subsequent key-time bounds and test ownership correction: `9a66b9222a8f8bd395e74ccb8638072835dda466`; current `src/omni_phys.rs` blob SHA: `b0d6a2845ac89caff497a68473267a341573f7d6`.
+- The concurrent regression uses two independent SQLite connections in one process. It is not yet a separate-process test. Cross-process crash/restart recovery and filesystem fault injection remain open.
+- Durable replay tests, Rust compilation, Python exact-blob tests and native CI have not been independently executed in this session. No PASS is claimed. HIL, device-originated authenticated signals, e-stop hardware, Zenoh adapter and production deployment remain unimplemented.
+- The API returns only `AllowSimulation`; it does not publish Zenoh commands, create processes or actuate hardware. `production_approved=false`.
