@@ -1480,3 +1480,10 @@ The current source and test files were fetched from GitHub `main`. Their Git blo
 - Three native Rust regression tests were authored for cross-instance replay rejection, competing admissions, and unavailable-store denial. These use separate SQLite connections but have not been independently executed; this is not yet a multi-process acceptance result.
 - Current native test inventory: 7 Rust test functions. Cross-process crash/restart, Zenoh session identity and physical HIL remain open.
 - Implementation commits: 12f0b05b804846d6b3debf19ec56740768ba5979, 9a66b9222a8f8bd395e74ccb8638072835dda466.
+
+## 2026-12-11 — Reconciled test and implementation inventory
+
+- Current 0.67–0.77 authored Python regression inventory: 63 methods (0.67=9, 0.68=8, 0.69=4, 0.70=7, 0.71=6, 0.72=6, 0.73=6, 0.74=5, 0.75=5, 0.76=4, 0.77=3).
+- OmniPhys 0.66 source contains 7 Rust test functions; durable SQLite replay admission is implemented but independent-process execution is still pending.
+- Added hardening: underscore ID grammar and strict UTF-8/digest validation; snapshot-bound consolidation plans; exact dependency result types; atomic promotion and resource accounting; iterative causal DAG; malformed proof rule rejection.
+- These are authored tests, not PASS evidence. No stage status or production approval is raised.
