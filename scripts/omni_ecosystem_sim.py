@@ -388,32 +388,50 @@ class CircuitBreaker:
     failures: int = 0
     opened_at: int | None = None
     probe_in_flight: bool = False
+    _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
 
     def allow(self, now: int) -> bool:
-        if self.failure_threshold <= 0 or self.reset_after <= 0 or now <= 0:
+        if (type(now) is not int or now <= 0
+            or type(self.failure_threshold) is not int or self.failure_threshold <= 0
+            or type(self.reset_after) is not int or self.reset_after <= 0):
             return False
-        if self.state is BreakerState.OPEN:
-            if self.opened_at is None or now-self.opened_at < self.reset_after:
-                return False
-            self.state=BreakerState.HALF_OPEN
-        if self.state is BreakerState.HALF_OPEN:
-            if self.probe_in_flight: return False
-            self.probe_in_flight=True
-        return True
+        with self._lock:
+            if self.state is BreakerState.OPEN:
+                if self.opened_at is None or now-self.opened_at < self.reset_after:
+                    return False
+                self.state=BreakerState.HALF_OPEN
+            if self.state is BreakerState.HALF_OPEN:
+                if self.probe_in_flight:
+                    return False
+                self.probe_in_flight=True
+            return self.state is BreakerState.CLOSED or self.probe_in_flight
 
     def result(self, success: bool, now: int) -> None:
-        if self.state is BreakerState.HALF_OPEN:
-            self.probe_in_flight=False
-            if success:
-                self.state=BreakerState.CLOSED; self.failures=0; self.opened_at=None
+        if type(success) is not bool or type(now) is not int or now <= 0:
+            raise StageError("invalid circuit breaker result")
+        with self._lock:
+            if self.state is BreakerState.HALF_OPEN:
+                if not self.probe_in_flight:
+                    raise StageError("half-open result without admitted probe")
+                self.probe_in_flight=False
+                if success:
+                    self.state=BreakerState.CLOSED
+                    self.failures=0
+                    self.opened_at=None
+                else:
+                    self.state=BreakerState.OPEN
+                    self.opened_at=now
+            elif self.state is BreakerState.CLOSED:
+                if success:
+                    self.failures=0
+                else:
+                    self.failures+=1
+                    if self.failures >= self.failure_threshold:
+                        self.state=BreakerState.OPEN
+                        self.opened_at=now
             else:
-                self.state=BreakerState.OPEN; self.opened_at=now
-        elif success:
-            self.failures=0
-        else:
-            self.failures+=1
-            if self.failures >= self.failure_threshold:
-                self.state=BreakerState.OPEN; self.opened_at=now
+                raise StageError("result received while circuit is open")
+
 
 
 @dataclass(frozen=True)
