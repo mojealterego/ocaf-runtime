@@ -1175,12 +1175,21 @@ class StructuralModel:
             )):
             raise StageError("causal input mappings or budgets invalid")
         interventions={} if interventions is None else interventions
+        external_inputs={
+            parent for parent_list in self.parents.values()
+            for parent in parent_list if parent not in self.equations
+        }
+        intervention_targets=set(self.equations)|external_inputs
         if (any(not _identifier(k) or type(v) is not int or not -(2**63)<=v<2**63
                 for k,v in exogenous.items())
-            or any(k not in self.equations or type(v) is not int or not -(2**63)<=v<2**63
+            or any(not _identifier(k) or k not in intervention_targets
+                   or type(v) is not int or not -(2**63)<=v<2**63
                    for k,v in interventions.items())):
             raise StageError("invalid exogenous variables or intervention")
         values=dict(exogenous)
+        for name,value in interventions.items():
+            if name not in self.equations:
+                values[name]=value
         for node in order:
             if node in interventions:
                 values[node]=interventions[node]
