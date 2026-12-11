@@ -792,15 +792,33 @@ class Invariant:
 
 
 def bounded_invariant_check(invariants: Sequence[Invariant], *, max_states: int = 4096) -> int:
-    names=sorted({v for inv in invariants for v in inv.variables})
+    if (not isinstance(invariants, Sequence) or isinstance(invariants, (str,bytes))
+        or type(max_states) is not int or not 1 <= max_states <= 1_048_576):
+        raise StageError("invalid finite proof budget")
+    names: set[str] = set()
+    for invariant in invariants:
+        if (not isinstance(invariant, Invariant) or not _identifier(invariant.name)
+            or not isinstance(invariant.variables, tuple)
+            or any(not _identifier(name) for name in invariant.variables)
+            or len(set(invariant.variables)) != len(invariant.variables)
+            or not callable(invariant.predicate)):
+            raise StageError("invalid invariant declaration")
+        names.update(invariant.variables)
     states=1<<len(names)
-    if states>max_states: raise StageError("finite proof state budget exceeded")
+    if states>max_states:
+        raise StageError("finite proof state budget exceeded")
     checked=0
     for bits in product((False,True),repeat=len(names)):
-        state=dict(zip(names,bits))
-        for inv in invariants:
-            if not _identifier(inv.name) or not inv.predicate(state):
-                raise StageError(f"invariant violation: {inv.name}")
+        state=dict(zip(sorted(names),bits))
+        for invariant in invariants:
+            try:
+                result=invariant.predicate(state)
+            except Exception as exc:
+                raise StageError("invariant evaluation failed") from exc
+            if type(result) is not bool:
+                raise StageError("invariant predicate must return bool")
+            if not result:
+                raise StageError(f"invariant violation: {invariant.name}")
         checked+=1
     return checked
 
@@ -815,18 +833,29 @@ class ResourceBudget:
     cpu_ms: int = 0
 
     def __post_init__(self) -> None:
-        if any(type(v) is not int or v < 0 for v in (self.token_limit,self.memory_limit,self.cpu_ms_limit)):
-            raise StageError("resource limits cannot be negative")
+        limits=(self.token_limit,self.memory_limit,self.cpu_ms_limit)
+        current=(self.tokens,self.memory,self.cpu_ms)
+        if (any(type(value) is not int or value < 0 for value in limits)
+            or any(type(value) is not int or value < 0 for value in current)
+            or any(value > limit for value,limit in zip(current,limits))):
+            raise StageError("invalid initial resource budget")
 
     def reserve(self, *, tokens: int, memory: int, cpu_ms: int) -> bool:
-        if min(tokens,memory,cpu_ms)<0: return False
+        requested=(tokens,memory,cpu_ms)
+        if any(type(value) is not int or value < 0 for value in requested):
+            return False
         if (self.tokens+tokens>self.token_limit or self.memory+memory>self.memory_limit
-            or self.cpu_ms+cpu_ms>self.cpu_ms_limit): return False
-        self.tokens+=tokens; self.memory+=memory; self.cpu_ms+=cpu_ms
+            or self.cpu_ms+cpu_ms>self.cpu_ms_limit):
+            return False
+        self.tokens+=tokens
+        self.memory+=memory
+        self.cpu_ms+=cpu_ms
         return True
 
     def release(self, *, tokens: int, memory: int, cpu_ms: int) -> None:
-        if min(tokens,memory,cpu_ms)<0 or tokens>self.tokens or memory>self.memory or cpu_ms>self.cpu_ms:
+        released=(tokens,memory,cpu_ms)
+        if (any(type(value) is not int or value < 0 for value in released)
+            or tokens>self.tokens or memory>self.memory or cpu_ms>self.cpu_ms):
             raise StageError("invalid budget release")
         self.tokens-=tokens; self.memory-=memory; self.cpu_ms-=cpu_ms
 
