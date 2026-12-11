@@ -516,7 +516,8 @@ class ConsolidationScheduler:
 
     def due_windows(self, now: int) -> tuple[int,...]:
         with self._lock:
-            if not self._valid_state() or type(now) is not int or now<self.last_completed_at:
+            if (not self._valid_state() or type(now) is not int
+                or not self.last_completed_at<=now<2**63):
                 raise StageError("invalid consolidation schedule")
             due=[]
             scheduled=self.last_completed_at+self.interval_seconds
@@ -653,7 +654,7 @@ class CircuitBreaker:
         )
 
     def allow(self, now: int) -> bool:
-        if type(now) is not int or now <= 0:
+        if type(now) is not int or not 0 < now < 2**63:
             return False
         with self._lock:
             if not self._valid_state():
@@ -669,7 +670,7 @@ class CircuitBreaker:
             return self.state is BreakerState.CLOSED or self.probe_in_flight
 
     def result(self, success: bool, now: int) -> None:
-        if type(success) is not bool or type(now) is not int or now <= 0:
+        if type(success) is not bool or type(now) is not int or not 0 < now < 2**63:
             raise StageError("invalid circuit breaker result")
         with self._lock:
             if not self._valid_state():
@@ -1280,7 +1281,7 @@ class DeploymentApproval:
               expires_at: int, nonce: str) -> "DeploymentApproval":
         if (not isinstance(key,bytes) or len(key)<32 or not _sha256_hex(candidate_digest)
             or not _identifier(approver) or not _identifier(nonce)
-            or type(expires_at) is not int or expires_at<=0):
+            or type(expires_at) is not int or not 0 < expires_at < 2**63):
             raise StageError("invalid approval issuance")
         signature=hmac.new(key,cls._payload(candidate_digest,approver,expires_at,nonce),sha256).hexdigest()
         return cls(candidate_digest,approver,expires_at,nonce,signature)
@@ -1291,8 +1292,9 @@ class DeploymentApproval:
                 or self.consumed or not _sha256_hex(self.candidate_digest)
                 or candidate_digest!=self.candidate_digest
                 or not _identifier(self.approver) or not _identifier(self.nonce)
-                or type(now) is not int or type(self.expires_at) is not int
-                or now<=0 or now>=self.expires_at or not _sha256_hex(self.signature)):
+                or type(now) is not int or not 0 < now < 2**63
+                or type(self.expires_at) is not int or not 0 < self.expires_at < 2**63
+                or now>=self.expires_at or not _sha256_hex(self.signature)):
                 raise StageError("invalid or consumed deployment approval")
             expected=hmac.new(key,self._payload(self.candidate_digest,self.approver,
                 self.expires_at,self.nonce),sha256).hexdigest()
