@@ -334,6 +334,15 @@ class Stage068SleepTests(unittest.TestCase):
         with self.assertRaises(StageError):
             store.commit(replace(plan, projected_hits=True))
 
+    def test_cache_constructor_bounds_infinite_iterables(self):
+        def infinite_entries():
+            index = 0
+            while True:
+                yield CacheEntry(f"entry_{index}", "a" * 64, .5, 1, 1, 10)
+                index += 1
+        with self.assertRaises(StageError):
+            MemoryConsolidator(infinite_entries())
+
     def test_commit_rejects_noniterable_constructor_input(self):
         with self.assertRaises(StageError):
             MemoryConsolidator(None)
@@ -578,6 +587,12 @@ class Stage071StrategyTests(unittest.TestCase):
         with self.assertRaises(StageError):
             BoundedPlanner().plan(nodes, max_nodes=2, max_cost=1e308)
 
+    def test_planner_rejects_single_node_with_excessive_dependencies(self):
+        dependencies = tuple(f"dependency_{index}" for index in range(100_001))
+        node = PlanNode("node", dependencies, "noop", 1.0, 0.0)
+        with self.assertRaises(StageError):
+            BoundedPlanner().plan([node], max_nodes=1, max_cost=0)
+
     def test_planner_rejects_unbounded_node_budget(self):
         with self.assertRaises(StageError):
             BoundedPlanner().plan([], max_nodes=10_001, max_cost=0)
@@ -767,6 +782,8 @@ class Stage073VerifyHomeostasisTests(unittest.TestCase):
             ResourceBudget(10, 10, 10, tokens=11)
         with self.assertRaises(StageError):
             ResourceBudget(10, 10, 10, cpu_ms=True)
+        with self.assertRaises(StageError):
+            ResourceBudget(2**63, 10, 10)
         budget.tokens = -1
         self.assertFalse(budget.reserve(tokens=1, memory=0, cpu_ms=0))
 
