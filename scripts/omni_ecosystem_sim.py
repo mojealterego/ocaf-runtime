@@ -899,6 +899,7 @@ class ResourceBudget:
     tokens: int = 0
     memory: int = 0
     cpu_ms: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
 
     def __post_init__(self) -> None:
         limits=(self.token_limit,self.memory_limit,self.cpu_ms_limit)
@@ -917,24 +918,28 @@ class ResourceBudget:
 
     def reserve(self, *, tokens: int, memory: int, cpu_ms: int) -> bool:
         requested=(tokens,memory,cpu_ms)
-        if (not self._valid_state()
-            or any(type(value) is not int or value < 0 for value in requested)):
-            return False
-        if (self.tokens+tokens>self.token_limit or self.memory+memory>self.memory_limit
-            or self.cpu_ms+cpu_ms>self.cpu_ms_limit):
-            return False
-        self.tokens+=tokens
-        self.memory+=memory
-        self.cpu_ms+=cpu_ms
-        return True
+        with self._lock:
+            if (not self._valid_state()
+                or any(type(value) is not int or value < 0 for value in requested)):
+                return False
+            if (self.tokens+tokens>self.token_limit or self.memory+memory>self.memory_limit
+                or self.cpu_ms+cpu_ms>self.cpu_ms_limit):
+                return False
+            self.tokens+=tokens
+            self.memory+=memory
+            self.cpu_ms+=cpu_ms
+            return True
 
     def release(self, *, tokens: int, memory: int, cpu_ms: int) -> None:
         released=(tokens,memory,cpu_ms)
-        if (not self._valid_state()
-            or any(type(value) is not int or value < 0 for value in released)
-            or tokens>self.tokens or memory>self.memory or cpu_ms>self.cpu_ms):
-            raise StageError("invalid budget release")
-        self.tokens-=tokens; self.memory-=memory; self.cpu_ms-=cpu_ms
+        with self._lock:
+            if (not self._valid_state()
+                or any(type(value) is not int or value < 0 for value in released)
+                or tokens>self.tokens or memory>self.memory or cpu_ms>self.cpu_ms):
+                raise StageError("invalid budget release")
+            self.tokens-=tokens
+            self.memory-=memory
+            self.cpu_ms-=cpu_ms
 
 
 # 0.74 — OmniCausal
