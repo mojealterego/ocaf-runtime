@@ -280,6 +280,16 @@ class Stage068SleepTests(unittest.TestCase):
         self.assertEqual(sum(outcomes), 1)
         self.assertEqual(scheduler.last_completed_at, 20)
 
+    def test_scheduler_retains_bounded_history_and_recognizes_old_replays(self):
+        scheduler = ConsolidationScheduler(1, 1)
+        for scheduled_at in range(2, 302):
+            self.assertTrue(scheduler.mark_completed(scheduled_at))
+        self.assertLessEqual(len(scheduler.completed_windows), 128)
+        self.assertEqual(scheduler.last_completed_at, 301)
+        self.assertFalse(scheduler.mark_completed(2))
+        with self.assertRaises(StageError):
+            scheduler.mark_completed(2_000)
+
     def test_scheduler_revalidates_mutable_state(self):
         scheduler = ConsolidationScheduler(10, 10)
         scheduler.interval_seconds = True
