@@ -2,9 +2,12 @@
 //! This is a host-side safety gate. It does not publish Zenoh commands or
 //! actuate hardware; a production adapter must preserve this boundary.
 use hmac::{Hmac, Mac};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
+use std::path::Path;
 use std::sync::Mutex;
+use std::time::Duration;
 
 type HmacSha256 = Hmac<Sha256>;
 const MAX_TTL_SECS: u64 = 30;
@@ -99,15 +102,52 @@ pub struct PhysicalCommand {
 
 pub struct OmniPhysGate {
     signing_key: Vec<u8>,
-    consumed: Mutex<HashSet<String>>,
+    replay_db: Mutex<Connection>,
 }
 
 impl OmniPhysGate {
+    /// Creates an isolated in-memory replay ledger for deterministic tests.
+    /// Use with_replay_db for cross-instance and cross-process replay fencing.
     pub fn new(signing_key: Vec<u8>) -> Result<Self, DenyReason> {
+        let connection = Connection::open_in_memory()
+            .map_err(|_| DenyReason::ReplayStoreUnavailable)?;
+        Self::from_connection(signing_key, connection)
+    }
+
+    /// Opens a durable SQLite replay ledger. Separate gate instances/processes
+    /// using the same database serialize admissions through BEGIN IMMEDIATE.
+    pub fn with_replay_db(
+        signing_key: Vec<u8>,
+        path: impl AsRef<Path>,
+    ) -> Result<Self, DenyReason> {
+        let path = path.as_ref();
+        if path.as_os_str().is_empty() || path == Path::new(":memory:") {
+            return Err(DenyReason::InvalidInput);
+        }
+        let connection = Connection::open(path)
+            .map_err(|_| DenyReason::ReplayStoreUnavailable)?;
+        Self::from_connection(signing_key, connection)
+    }
+
+    fn from_connection(
+        signing_key: Vec<u8>,
+        mut connection: Connection,
+    ) -> Result<Self, DenyReason> {
         if signing_key.len() < 32 {
             return Err(DenyReason::InvalidCapability);
         }
-        Ok(Self { signing_key, consumed: Mutex::new(HashSet::new()) })
+        connection.busy_timeout(Duration::from_secs(5))
+            .map_err(|_| DenyReason::ReplayStoreUnavailable)?;
+        connection.execute_batch(
+            "PRAGMA journal_mode=WAL;
+             PRAGMA synchronous=FULL;
+             PRAGMA foreign_keys=ON;
+             CREATE TABLE IF NOT EXISTS omni_phys_replay (
+                 replay_key TEXT PRIMARY KEY NOT NULL,
+                 first_seen_at INTEGER NOT NULL CHECK(first_seen_at > 0)
+             ) WITHOUT ROWID;"
+        ).map_err(|_| DenyReason::ReplayStoreUnavailable)?;
+        Ok(Self { signing_key, replay_db: Mutex::new(connection) })
     }
 
     pub fn issue_capability(
@@ -188,17 +228,40 @@ impl OmniPhysGate {
         if safety.device_fault { return deny(DenyReason::DeviceFault); }
         if !safety.online { return deny(DenyReason::Offline); }
 
-        let mut consumed = match self.consumed.lock() {
+        let mut connection = match self.replay_db.lock() {
             Ok(guard) => guard,
             Err(_) => return deny(DenyReason::ReplayStoreUnavailable),
         };
         let nonce_key = format!("nonce:{}", cap.nonce);
         let command_key = format!("command:{}", command.command_id);
-        if consumed.contains(&nonce_key) || consumed.contains(&command_key) {
-            return deny(DenyReason::Replay);
+        let replay_admission = (|| -> Result<bool, rusqlite::Error> {
+            let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            for replay_key in [&nonce_key, &command_key] {
+                let exists: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM omni_phys_replay WHERE replay_key=?1)",
+                    [replay_key],
+                    |row| row.get(0),
+                )?;
+                if exists {
+                    return Ok(false);
+                }
+            }
+            tx.execute(
+                "INSERT INTO omni_phys_replay(replay_key,first_seen_at) VALUES(?1,?2)",
+                (&nonce_key, now as i64),
+            )?;
+            tx.execute(
+                "INSERT INTO omni_phys_replay(replay_key,first_seen_at) VALUES(?1,?2)",
+                (&command_key, now as i64),
+            )?;
+            tx.commit()?;
+            Ok(true)
+        })();
+        match replay_admission {
+            Ok(true) => {}
+            Ok(false) => return deny(DenyReason::Replay),
+            Err(_) => return deny(DenyReason::ReplayStoreUnavailable),
         }
-        consumed.insert(nonce_key);
-        consumed.insert(command_key);
         let canonical = format!("{}\n{}\n{}\n{}\n{}",
             command.tenant_id, command.actor_id, command.device_id,
             command.action, command.command_id);
@@ -231,6 +294,95 @@ mod tests {
             device_id:"robot_1".into(), action:"arm.move".into(), issued_at:100, capability,
         };
         (gate,identity,safety,command)
+    }
+
+    #[test]
+    fn durable_replay_store_rejects_reuse_across_gate_instances() {
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("omni-phys-replay.sqlite");
+        let key = b"omni-phys-native-test-key-material-32!".to_vec();
+        let gate_a = OmniPhysGate::with_replay_db(key.clone(), &db_path).unwrap();
+        let gate_b = OmniPhysGate::with_replay_db(key, &db_path).unwrap();
+        let identity = DeviceIdentity {
+            device_id: "robot_1".into(), tenant_id: "tenant_a".into(), authenticated: true,
+        };
+        let safety = SafetySnapshot {
+            emergency_stop_latched: false, watchdog_heartbeat_at: 100,
+            watchdog_timeout_secs: 5, interlocks_closed: vec![true, true],
+            online: true, device_fault: false,
+        };
+        let capability = gate_a.issue_capability(
+            "tenant_a".into(), "operator_1".into(), "robot_1".into(),
+            ["arm.move".to_string()].into_iter().collect(), 100, 120, "nonce_durable".into(),
+        ).unwrap();
+        let command = PhysicalCommand {
+            command_id: "cmd_durable".into(), tenant_id: "tenant_a".into(),
+            actor_id: "operator_1".into(), device_id: "robot_1".into(),
+            action: "arm.move".into(), issued_at: 100, capability,
+        };
+        assert!(matches!(gate_a.evaluate(&command, &identity, &safety, 101),
+            Decision::AllowSimulation { .. }));
+        assert_eq!(gate_b.evaluate(&command, &identity, &safety, 101),
+            Decision::Deny(DenyReason::Replay));
+    }
+
+    #[test]
+    fn durable_replay_store_serializes_competing_instances() {
+        use std::sync::{Arc, Barrier};
+        use std::thread;
+
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("omni-phys-race.sqlite");
+        let key = b"omni-phys-native-test-key-material-32!".to_vec();
+        let gate_a = OmniPhysGate::with_replay_db(key.clone(), &db_path).unwrap();
+        let gate_b = OmniPhysGate::with_replay_db(key, &db_path).unwrap();
+        let capability = gate_a.issue_capability(
+            "tenant_a".into(), "operator_1".into(), "robot_1".into(),
+            ["arm.move".to_string()].into_iter().collect(), 100, 120, "nonce_race".into(),
+        ).unwrap();
+        let command = PhysicalCommand {
+            command_id: "cmd_race".into(), tenant_id: "tenant_a".into(),
+            actor_id: "operator_1".into(), device_id: "robot_1".into(),
+            action: "arm.move".into(), issued_at: 100, capability,
+        };
+        let identity = DeviceIdentity {
+            device_id: "robot_1".into(), tenant_id: "tenant_a".into(), authenticated: true,
+        };
+        let safety = SafetySnapshot {
+            emergency_stop_latched: false, watchdog_heartbeat_at: 100,
+            watchdog_timeout_secs: 5, interlocks_closed: vec![true, true],
+            online: true, device_fault: false,
+        };
+        let barrier = Arc::new(Barrier::new(2));
+        let b1 = Arc::clone(&barrier);
+        let b2 = Arc::clone(&barrier);
+        let first = thread::spawn(move || {
+            b1.wait();
+            gate_a.evaluate(&command, &identity, &safety, 101)
+        });
+        let second = thread::spawn(move || {
+            b2.wait();
+            gate_b.evaluate(&command, &identity, &safety, 101)
+        });
+        let results = [first.join().unwrap(), second.join().unwrap()];
+        let allowed = results.iter().filter(|result|
+            matches!(result, Decision::AllowSimulation { .. })).count();
+        let replayed = results.iter().filter(|result|
+            **result == Decision::Deny(DenyReason::Replay)).count();
+        assert_eq!(allowed, 1);
+        assert_eq!(replayed, 1);
+    }
+
+    #[test]
+    fn unavailable_durable_replay_store_fails_closed() {
+        let dir = tempfile::tempdir().unwrap();
+        let invalid_path = dir.path().join("missing-parent").join("store.sqlite");
+        assert_eq!(
+            OmniPhysGate::with_replay_db(
+                b"omni-phys-native-test-key-material-32!".to_vec(), invalid_path
+            ).err(),
+            Some(DenyReason::ReplayStoreUnavailable)
+        );
     }
 
     #[test]
