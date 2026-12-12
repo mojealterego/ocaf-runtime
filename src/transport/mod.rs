@@ -3,6 +3,7 @@ pub mod sink;
 #[cfg(feature = "tls-bound")]
 pub mod tls_bound;
 
+use anyhow::Context;
 use serde_json::Value;
 use std::sync::Arc;
 
