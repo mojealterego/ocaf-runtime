@@ -24,7 +24,7 @@ Source basis: canonical \`ROADMAP.md\`; \`PDF11\`–\`PDF17\` semantic reviews; 
 - Implementation: \`scripts/omni_ecosystem_sim.py\`
 - Tests: \`scripts/tests/test_omni_ecosystem_sim.py\`
 - Test command: \`python3 -m unittest scripts.tests.test_omni_ecosystem_sim -v\`
-- Test cases: 28 deterministic tests (4 for 0.67; 3 for 0.68, 0.70–0.72; 2 for 0.69, 0.73–0.77), including tenant isolation, poisoning, rollback, provider outage, breaker recovery, DAG cycles, human approval, finite-state explosion, causal cycles, lease expiry, sandbox denial, unverified proof receipt and repeatability.
+- Current source inventory (2026-12-12): 110 stage test methods across 0.67–0.77 plus 2 shared numeric-validation tests. Counts: 0.67=17, 0.68=17, 0.69=5, 0.70=13, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3. This replaces earlier historical counts below; it is authored-source coverage, not execution evidence.
 
 ## Source pinning and execution status
 
@@ -149,3 +149,16 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Current source pins: `scripts/omni_ecosystem_sim.py` `691afbc22cdeb809ff96ced01fde367590417f2c`; `scripts/tests/test_omni_ecosystem_sim.py` `326c1903d923e9e509ac5618a733154a61aff742`.
 - OmniPhys 0.66 currently has **16 Python test methods and 8 Rust test functions**. The eighth native test now spawns the same Rust test executable in a child process to reopen the durable SQLite replay database and assert that the previously admitted nonce/command is denied as replay. Current Rust source blob: `2124132dbdf7cd15d98aed3e9d4401b9f48b00ed`.
 - These process/persistence tests are newly authored source, not PASS evidence. No Cargo or Python suite was executed against these exact blobs; no stage status or production approval is raised.
+
+## 2026-12-12 — shared numeric validation and 0.70 correlation hardening (SOURCE_COMMITTED / EXECUTION_PENDING)
+
+- **Shared validator:** `_finite_number(float)` previously recursed into itself indefinitely. Float validation now uses `math.isfinite`; integer range remains bounded to signed 64-bit, and booleans/non-numeric values remain rejected. Added two tests for finite floats, NaN, both infinities, boolean inputs and integer overflow.
+- **0.70 CircuitBreaker:** each admitted request now has a validated unique request ID. Active requests are tracked in a bounded set (maximum 100,000), duplicate active admissions are rejected, and results must match the admitted request ID. Late responses from calls admitted before OPEN drain only their own IDs and cannot close the breaker. HALF_OPEN allows exactly one correlated probe and rejects stale or mismatched probe results.
+- **0.70 regressions:** added request-correlation, duplicate-result, pending-call drain, stale-probe and malformed-state cases. Current stage count is 13 test methods.
+- **Current 0.67–0.77 test inventory:** 110 stage test methods plus 2 shared numeric-validation tests. Counts: 0.67=17, 0.68=17, 0.69=5, 0.70=13, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
+- **0.66 inventory:** 16 Python test methods and 15 Rust `#[test]` functions are authored in their respective source suites.
+- Added explicit CI commands in `.github/workflows/rust.yml`: focused Python tests for 0.66–0.70, `cargo check --locked --features zenoh --lib`, and `cargo test --locked --features zenoh --lib omni_phys::tests -- --test-threads=1`.
+- Current source pins: `scripts/omni_ecosystem_sim.py` `952bd443302d6514638d2ed5e9981c7b1c7aaf1d`; `scripts/tests/test_omni_ecosystem_sim.py` `064f8b0d484e6727eb26961f9d6b8822f291e850`; `scripts/tests/test_omni_phys_sim.py` `a9177a6eed4fd7c6499c0e29aad265d3caeb8e77`; `src/omni_phys.rs` `fac897bde38c200eff976f2a9c8b93b9603168d9`; `src/transport/mod.rs` `253fb7deefe5d84256919abc4ee62b92ed3cf6da`; workflow `.github/workflows/rust.yml` blob `0e0dd74f314dd22468be19254a9185c232c83884`.
+- The new GitHub Actions run for commit `48da48e3cd6c62d8e5107f2e8a5cd4c9a3d3e6ad` completed as `failure` in 3 seconds with `runner_id=0`, an empty step list and unavailable job logs (`BlobNotFound`). The result does not identify a source/test failure and provides no execution evidence. This environment has no local `cargo`/Rust toolchain. **No Python PASS, Cargo PASS, Zenoh runtime PASS or production approval is claimed.**
+- Remaining 0.70 availability risk: the breaker is process-local and deliberately fails closed while pre-open requests remain outstanding. A request that never returns can keep the breaker OPEN; the typed `timeout_ms` policy is not an OS-enforced cancellation mechanism. Distributed breaker coordination and production request lifecycle integration remain open.
+- All stages remain `ACTIVE_TECHNICAL_OPEN`; `production_approved=false`.
