@@ -94,3 +94,12 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 - Fix commit on `main`: `70e568babffefd15b805e0e3c1aaf16e103e1381`; updated `src/transport/mod.rs` blob: `253fb7deefe5d84256919abc4ee62b92ed3cf6da`.
 - This is a source-level correction, **not** a Cargo compile PASS. Required next verification: `cargo check --features zenoh`, focused `cargo test --features zenoh` and Python exact-blob tests. No execution result is claimed here.
 - Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN`; `production_approved=false`.
+
+
+## 2026-12-12 — compile-boundary and focused CI follow-up (SOURCE_COMMITTED / EXECUTION_PENDING)
+
+- The native Zenoh adapter's `.context(...)` call is now supported by an explicit `use anyhow::Context;` import in `src/transport/mod.rs`. This was a source correction only; no compile success is inferred.
+- The Rust CI workflow now has focused gates for the 16 OmniPhys Python tests, stage 0.67–0.70 Python regression classes, Zenoh-feature library compilation and the 15 native OmniPhys Rust test functions.
+- Current native source inventory: 16 Python test methods and 15 Rust `#[test]` functions. The Zenoh adapter only publishes the fixed simulation topic and has no physical actuator method; actual session publication, device-originated authenticated signals, safety PLC inputs and HIL remain unverified.
+- GitHub Actions for the latest source commit returned immediate failure with `runner_id=0`, no step records and unavailable job logs. This does not establish a test failure or a PASS. The local execution environment has no Cargo/Rust toolchain.
+- Stage remains `ACTIVE_TECHNICAL_OPEN`, `deployment_type=simulation_only`, `production_approved=false`.
