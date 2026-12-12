@@ -66,6 +66,7 @@ jobs:
         run: |
           cargo check --locked --features zenoh --lib
           cargo test --locked --features zenoh --lib omni_phys::tests -- --test-threads=1
+          cargo test --locked --features zenoh --test omni_phys_zenoh_sim -- --test-threads=1
       - name: Bounded deterministic virtual-time simulator (simulation only)
         run: cargo test --locked --no-default-features --lib deterministic_fault_simulator::tests
       - name: Safe bounded GGUF v2/v3 header parser (header only)
