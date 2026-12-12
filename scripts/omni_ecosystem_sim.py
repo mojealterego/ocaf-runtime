@@ -632,20 +632,12 @@ class CircuitBreaker:
     failures: int = 0
     opened_at: int | None = None
     probe_in_flight: bool = False
-    in_flight: int = 0
+    in_flight: set[str] = field(default_factory=set)
+    probe_request_id: str | None = None
     _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
 
     def __post_init__(self) -> None:
-        if (type(self.failure_threshold) is not int or not 1<=self.failure_threshold<=100
-            or type(self.reset_after) is not int or not 1<=self.reset_after<=86400
-            or not isinstance(self.state,BreakerState)
-            or type(self.failures) is not int or not 0<=self.failures<=self.failure_threshold
-            or self.opened_at is not None and (type(self.opened_at) is not int or self.opened_at<=0)
-            or type(self.probe_in_flight) is not bool
-            or type(self.in_flight) is not int or not 0<=self.in_flight<=MAX_BREAKER_IN_FLIGHT
-            or self.state is BreakerState.CLOSED and (self.opened_at is not None or self.probe_in_flight)
-            or self.state is BreakerState.OPEN and (self.opened_at is None or self.probe_in_flight)
-            or self.state is BreakerState.HALF_OPEN and (self.opened_at is None or self.in_flight != 0)):
+        if not self._valid_state():
             raise StageError("invalid circuit breaker initial state")
 
     def _valid_state(self) -> bool:
@@ -654,49 +646,57 @@ class CircuitBreaker:
             and type(self.reset_after) is int and 1<=self.reset_after<=86400
             and isinstance(self.state,BreakerState)
             and type(self.failures) is int and 0<=self.failures<=self.failure_threshold
-            and (self.opened_at is None or type(self.opened_at) is int and self.opened_at>0)
+            and (self.opened_at is None or type(self.opened_at) is int and 0<self.opened_at<2**63)
             and type(self.probe_in_flight) is bool
-            and type(self.in_flight) is int and 0<=self.in_flight<=MAX_BREAKER_IN_FLIGHT
+            and isinstance(self.in_flight,set) and len(self.in_flight)<=MAX_BREAKER_IN_FLIGHT
+            and all(_identifier(request_id) for request_id in self.in_flight)
+            and (self.probe_request_id is None or _identifier(self.probe_request_id))
+            and self.probe_in_flight == (self.probe_request_id is not None)
             and not (self.state is BreakerState.CLOSED and
                      (self.opened_at is not None or self.probe_in_flight))
             and not (self.state is BreakerState.OPEN and
                      (self.opened_at is None or self.probe_in_flight))
             and not (self.state is BreakerState.HALF_OPEN and
-                     (self.opened_at is None or self.in_flight != 0))
+                     (self.opened_at is None or self.in_flight))
         )
 
-    def allow(self, now: int) -> bool:
-        if type(now) is not int or not 0 < now < 2**63:
+    def allow(self, now: int, request_id: str) -> bool:
+        if (type(now) is not int or not 0 < now < 2**63
+            or not _identifier(request_id)):
             return False
         with self._lock:
-            if not self._valid_state():
+            if not self._valid_state() or request_id in self.in_flight:
                 return False
             if self.state is BreakerState.OPEN:
                 if (self.opened_at is None or now < self.opened_at
-                    or now-self.opened_at < self.reset_after or self.in_flight != 0):
+                    or now-self.opened_at < self.reset_after or self.in_flight):
                     return False
                 self.state=BreakerState.HALF_OPEN
             if self.state is BreakerState.HALF_OPEN:
                 if self.probe_in_flight:
                     return False
                 self.probe_in_flight=True
+                self.probe_request_id=request_id
                 return True
-            if self.in_flight >= MAX_BREAKER_IN_FLIGHT:
+            if len(self.in_flight) >= MAX_BREAKER_IN_FLIGHT:
                 return False
-            self.in_flight += 1
+            self.in_flight.add(request_id)
             return True
 
-    def result(self, success: bool, now: int) -> None:
-        if type(success) is not bool or type(now) is not int or not 0 < now < 2**63:
+    def result(self, success: bool, now: int, request_id: str) -> None:
+        if (type(success) is not bool or type(now) is not int or not 0 < now < 2**63
+            or not _identifier(request_id)):
             raise StageError("invalid circuit breaker result")
         with self._lock:
             if not self._valid_state():
                 raise StageError("circuit breaker state corrupted")
             if self.state is BreakerState.HALF_OPEN:
-                if (not self.probe_in_flight or self.opened_at is None
-                    or now < self.opened_at or now-self.opened_at < self.reset_after):
-                    raise StageError("half-open result without a valid admitted probe")
+                if (not self.probe_in_flight or self.probe_request_id != request_id
+                    or self.opened_at is None or now < self.opened_at
+                    or now-self.opened_at < self.reset_after):
+                    raise StageError("half-open result without a matching, mature probe")
                 self.probe_in_flight=False
+                self.probe_request_id=None
                 if success:
                     self.state=BreakerState.CLOSED
                     self.failures=0
@@ -705,9 +705,9 @@ class CircuitBreaker:
                     self.state=BreakerState.OPEN
                     self.opened_at=now
             elif self.state is BreakerState.CLOSED:
-                if self.in_flight <= 0:
-                    raise StageError("result without an admitted request")
-                self.in_flight -= 1
+                if request_id not in self.in_flight:
+                    raise StageError("result without its admitted request")
+                self.in_flight.remove(request_id)
                 if success:
                     self.failures=0
                 else:
@@ -716,11 +716,12 @@ class CircuitBreaker:
                         self.state=BreakerState.OPEN
                         self.opened_at=now
             elif self.state is BreakerState.OPEN:
-                if self.in_flight <= 0 or self.opened_at is None or now < self.opened_at:
-                    raise StageError("no outstanding request for late open-circuit result")
-                # A request admitted before the breaker opened may complete later.
-                # Drain it without allowing a stale result to close the breaker.
-                self.in_flight -= 1
+                if (request_id not in self.in_flight or self.opened_at is None
+                    or now < self.opened_at):
+                    raise StageError("no matching outstanding request for late open-circuit result")
+                # A pre-open request may complete late; consume only its own ID.
+                # Its result cannot close the breaker or count as a half-open probe.
+                self.in_flight.remove(request_id)
             else:
                 raise StageError("invalid circuit breaker state")
 
