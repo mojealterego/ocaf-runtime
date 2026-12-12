@@ -86,3 +86,11 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 - Added native Rust regressions for tenant/device replay-key scope, legacy unscoped replay migration, and end-to-end gate-to-simulation-adapter dispatch/replay. Combined with the four adapter policy tests, native Rust source inventory is now **15 `#[test]` functions**.
 - The Zenoh adapter is source-implemented under the existing `zenoh` feature; **feature-enabled Cargo compilation and runtime publication have not been executed in this session**. No live hardware, device-originated authentication, physical actuator path, PLC/interlock source or HIL is present.
 - Current stage remains `ACTIVE_TECHNICAL_OPEN`, `deployment_type=simulation_only`, `production_approved=false`. A source test count is not a Cargo PASS.
+
+## 2026-12-12 — Zenoh adapter compile-boundary correction (SOURCE_FIXED / EXECUTION_PENDING)
+
+- Static source review found that `ZenohOmniPhysSimulationAdapter::dispatch` calls `.context(...)` on the Zenoh publish future while `src/transport/mod.rs` did not import the `anyhow::Context` extension trait. This would prevent method resolution in Rust compilation when the feature-gated adapter is compiled.
+- Added the explicit `use anyhow::Context;` import. No runtime behavior, authorization policy, topic, payload or hardware capability changed.
+- Fix commit on `main`: `70e568babffefd15b805e0e3c1aaf16e103e1381`; updated `src/transport/mod.rs` blob: `253fb7deefe5d84256919abc4ee62b92ed3cf6da`.
+- This is a source-level correction, **not** a Cargo compile PASS. Required next verification: `cargo check --features zenoh`, focused `cargo test --features zenoh` and Python exact-blob tests. No execution result is claimed here.
+- Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN`; `production_approved=false`.
