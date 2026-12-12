@@ -1999,3 +1999,8 @@ OmniPhys 0.66 now has a native source-level Zenoh simulation adapter in `src/tra
 Current source contains **110 authored Python test methods** across stages 0.67–0.77 (0.67=17, 0.68=17, 0.69=5, 0.70=13, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3), plus 2 shared numeric-validation tests. OmniPhys 0.66 contains **16 authored Python test methods and 15 authored Rust test functions**.
 
 The shared float validator recursion defect is fixed; the 0.70 circuit breaker now correlates admitted requests and results by request ID, drains only matching late responses while OPEN, and enforces a single fresh HALF_OPEN probe. Explicit focused CI commands were added for Python 0.66–0.70 and the Zenoh-feature Rust gate. These are source/test inventories and CI configuration, not successful execution evidence: the latest Actions job returned failure without a runner or step records, and no Cargo/Python PASS is claimed. Every stage remains technically open and `production_approved=false`. See [0.67–0.77 engineering audit](docs/audits/STAGES067_077_ENGINEERING_SIMULATION_2026-12-11.md) and [OmniPhys audit](docs/audits/STAGE066_OMNIPHYS_SIMULATION_2026-12-10.md).
+
+
+### 2026-12-12 — OmniPhys Zenoh integration source
+
+OmniPhys 0.66 now also contains one authored Rust TCP/Zenoh integration test, `tests/omni_phys_zenoh_sim.rs`, in addition to 16 Python test methods and 15 Rust unit-test functions. It checks the fixed simulation topic, exact digest-only envelope, unauthenticated denial and replay suppression using two local Zenoh sessions. CI now invokes the focused test under `--features zenoh`. This remains authored source, not a reported test PASS; physical device signals, cross-host fencing and HIL are still open.
