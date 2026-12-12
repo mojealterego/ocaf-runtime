@@ -12,8 +12,22 @@ from scripts.omni_ecosystem_sim import (
     PlanNode, ProviderOffer, ResourceBudget, SearchHypothesis, SlaRouter,
     StageError, StepOutcome, StructuralModel, TypedEmbedding, WorkLease,
     active_inference, betti_zero, bounded_graph_search, bounded_invariant_check,
-    execute_bounded, falsifiable_metric,
+    execute_bounded, falsifiable_metric, _finite_number,
 )
+
+
+class NumericValidationTests(unittest.TestCase):
+    def test_finite_number_accepts_bounded_integers_and_finite_floats(self):
+        for value in (0, 1, -(2**63), 2**63 - 1, 0.0, -1.25, 1e308):
+            with self.subTest(value=value):
+                self.assertTrue(_finite_number(value))
+
+    def test_finite_number_rejects_nonfinite_values_booleans_and_integer_overflow(self):
+        for value in (True, False, float("nan"), float("inf"), float("-inf"),
+                      2**63, -(2**63) - 1, "1.0", None):
+            with self.subTest(value=value), self.assertFalse(_finite_number(value)):
+                pass
+
 
 
 class Stage067CogTests(unittest.TestCase):
