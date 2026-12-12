@@ -45,7 +45,7 @@ def _finite_number(value: object) -> bool:
     if type(value) is int:
         return -(2**63) <= value < 2**63
     if type(value) is float:
-        return _finite_number(value)
+        return math.isfinite(value)
     return False
 
 
