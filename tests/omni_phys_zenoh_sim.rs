@@ -9,16 +9,6 @@ use ocaf_runtime::omni_phys::{
 };
 use ocaf_runtime::transport::{ZenohOmniPhysSimulationAdapter, ZenohTransport};
 
-async fn assert_no_simulation_message(
-    subscriber: &mut zenoh::pubsub::Subscriber<()>,
-) -> anyhow::Result<()> {
-    match tokio::time::timeout(Duration::from_millis(150), subscriber.recv_async()).await {
-        Err(_) => Ok(()),
-        Ok(Ok(_)) => anyhow::bail!("a denied OmniPhys request published a simulation message"),
-        Ok(Err(error)) => Err(anyhow::anyhow!("Zenoh subscriber failed: {error}")),
-    }
-}
-
 /// Verifies a real local two-session Zenoh publish while keeping OmniPhys
 /// strictly simulation-only. DENY and replay decisions must not publish.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -93,7 +83,11 @@ async fn omni_phys_publishes_only_valid_simulation_envelopes_over_zenoh() -> any
 
     let denied = adapter.dispatch(&command, &unauthenticated, &safety, 101).await?;
     assert_eq!(denied, Decision::Deny(DenyReason::DeviceUnauthenticated));
-    assert_no_simulation_message(&mut subscriber).await?;
+    match tokio::time::timeout(Duration::from_millis(150), subscriber.recv_async()).await {
+        Err(_) => {}
+        Ok(Ok(_)) => anyhow::bail!("a denied OmniPhys request published a simulation message"),
+        Ok(Err(error)) => anyhow::bail!("Zenoh subscriber failed: {error}"),
+    }
 
     let allowed = adapter.dispatch(&command, &identity, &safety, 101).await?;
     let command_digest = match allowed {
