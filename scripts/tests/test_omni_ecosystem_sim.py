@@ -579,6 +579,35 @@ class Stage070ContractChaosTests(unittest.TestCase):
         with self.assertRaises(StageError):
             breaker.result(False, 2)
 
+    def test_open_breaker_waits_for_late_requests_and_rejects_stale_probe_results(self):
+        breaker = CircuitBreaker(failure_threshold=1, reset_after=1)
+        self.assertTrue(breaker.allow(10))
+        self.assertTrue(breaker.allow(10))
+        breaker.result(False, 10)
+        self.assertEqual(breaker.state, BreakerState.OPEN)
+        self.assertEqual(breaker.in_flight, 1)
+        self.assertFalse(breaker.allow(11))
+
+        # A pre-open request may finish late, but cannot close the open breaker.
+        breaker.result(True, 11)
+        self.assertEqual(breaker.state, BreakerState.OPEN)
+        self.assertEqual(breaker.in_flight, 0)
+        self.assertTrue(breaker.allow(11))
+        with self.assertRaises(StageError):
+            breaker.result(True, 10)
+        self.assertTrue(breaker.probe_in_flight)
+        breaker.result(True, 11)
+        self.assertEqual(breaker.state, BreakerState.CLOSED)
+
+    def test_breaker_bounds_in_flight_admissions_and_validates_counter(self):
+        with self.assertRaises(StageError):
+            CircuitBreaker(in_flight=True)
+        breaker = CircuitBreaker()
+        breaker.in_flight = 100_000
+        self.assertFalse(breaker.allow(1))
+        breaker.in_flight = -1
+        self.assertFalse(breaker.allow(1))
+
     def test_bounded_retry_and_open_breaker(self):
         calls=[]
         result,n=execute_bounded(ContractPolicy(100,3,100,True),b"x",
