@@ -1,0 +1,120 @@
+#![cfg(feature = "zenoh")]
+
+use std::net::TcpListener;
+use std::time::Duration;
+
+use ocaf_runtime::omni_phys::{
+    Decision, DenyReason, DeviceIdentity, OmniPhysGate, PhysicalCommand, SafetySnapshot,
+    OMNI_PHYS_SIMULATION_TOPIC,
+};
+use ocaf_runtime::transport::{ZenohOmniPhysSimulationAdapter, ZenohTransport};
+
+async fn assert_no_simulation_message(
+    subscriber: &mut zenoh::pubsub::Subscriber<()>,
+) -> anyhow::Result<()> {
+    match tokio::time::timeout(Duration::from_millis(150), subscriber.recv_async()).await {
+        Err(_) => Ok(()),
+        Ok(Ok(_)) => anyhow::bail!("a denied OmniPhys request published a simulation message"),
+        Ok(Err(error)) => Err(anyhow::anyhow!("Zenoh subscriber failed: {error}")),
+    }
+}
+
+/// Verifies a real local two-session Zenoh publish while keeping OmniPhys
+/// strictly simulation-only. DENY and replay decisions must not publish.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn omni_phys_publishes_only_valid_simulation_envelopes_over_zenoh() -> anyhow::Result<()> {
+    let reserved = TcpListener::bind("127.0.0.1:0")?;
+    let port = reserved.local_addr()?.port();
+    drop(reserved);
+
+    let peer_config = zenoh::Config::from_json5(&format!(
+        r#"{{mode:"peer",listen:{{endpoints:["tcp/127.0.0.1:{port}"]}},scouting:{{multicast:{{enabled:false}}}}}}"#
+    ))
+    .map_err(|error| anyhow::anyhow!("Zenoh peer config: {error}"))?;
+    let client_config = zenoh::Config::from_json5(&format!(
+        r#"{{mode:"client",connect:{{endpoints:["tcp/127.0.0.1:{port}"]}},scouting:{{multicast:{{enabled:false}}}}}}"#
+    ))
+    .map_err(|error| anyhow::anyhow!("Zenoh client config: {error}"))?;
+
+    let transport = ZenohTransport::connect_with_config(peer_config).await?;
+    let subscriber_session = zenoh::open(client_config)
+        .await
+        .map_err(|error| anyhow::anyhow!("open Zenoh subscriber session: {error}"))?;
+    let mut subscriber = subscriber_session
+        .declare_subscriber(OMNI_PHYS_SIMULATION_TOPIC)
+        .await
+        .map_err(|error| anyhow::anyhow!("declare fixed simulation subscriber: {error}"))?;
+
+    tokio::time::sleep(Duration::from_millis(350)).await;
+
+    let directory = tempfile::tempdir()?;
+    let replay_path = directory.path().join("omni-phys-zenoh-replay.sqlite");
+    let signing_key = b"omni-phys-zenoh-integration-key-32!!".to_vec();
+    let gate = OmniPhysGate::with_replay_db(signing_key, &replay_path)
+        .map_err(|reason| anyhow::anyhow!("open durable replay gate: {reason:?}"))?;
+
+    let identity = DeviceIdentity {
+        device_id: "robot_zenoh_1".into(),
+        tenant_id: "tenant_zenoh_a".into(),
+        authenticated: true,
+    };
+    let unauthenticated = DeviceIdentity {
+        authenticated: false,
+        ..identity.clone()
+    };
+    let safety = SafetySnapshot {
+        emergency_stop_latched: false,
+        watchdog_heartbeat_at: 100,
+        watchdog_timeout_secs: 5,
+        interlocks_closed: vec![true, true],
+        online: true,
+        device_fault: false,
+    };
+    let capability = gate.issue_capability(
+        "tenant_zenoh_a".into(),
+        "operator_zenoh_1".into(),
+        "robot_zenoh_1".into(),
+        ["arm.move".to_string()].into_iter().collect(),
+        100,
+        120,
+        "nonce_zenoh_0001".into(),
+    ).map_err(|reason| anyhow::anyhow!("issue simulation capability: {reason:?}"))?;
+    let command = PhysicalCommand {
+        command_id: "command_zenoh_0001".into(),
+        tenant_id: "tenant_zenoh_a".into(),
+        actor_id: "operator_zenoh_1".into(),
+        device_id: "robot_zenoh_1".into(),
+        action: "arm.move".into(),
+        issued_at: 100,
+        capability,
+    };
+
+    let adapter = ZenohOmniPhysSimulationAdapter::new(gate, transport);
+
+    let denied = adapter.dispatch(&command, &unauthenticated, &safety, 101).await?;
+    assert_eq!(denied, Decision::Deny(DenyReason::DeviceUnauthenticated));
+    assert_no_simulation_message(&mut subscriber).await?;
+
+    let allowed = adapter.dispatch(&command, &identity, &safety, 101).await?;
+    let command_digest = match allowed {
+        Decision::AllowSimulation { command_digest } => command_digest,
+        other => anyhow::bail!("expected simulation admission, received {other:?}"),
+    };
+    let sample = tokio::time::timeout(Duration::from_secs(3), subscriber.recv_async())
+        .await
+        .map_err(|error| anyhow::anyhow!("timed out waiting for Zenoh simulation envelope: {error}"))?
+        .map_err(|error| anyhow::anyhow!("Zenoh subscriber failed: {error}"))?;
+    let received = String::from_utf8(sample.payload().to_bytes().to_vec())?;
+    let expected = format!(
+        "OCAF_SIM_V1\nmode=SIMULATION_ONLY\ncommand_digest={command_digest}\n"
+    );
+    assert_eq!(received, expected);
+    assert!(!received.contains("arm.move"));
+    assert!(!received.contains("robot_zenoh_1"));
+
+    let replay = adapter.dispatch(&command, &identity, &safety, 102).await?;
+    assert_eq!(replay, Decision::Deny(DenyReason::Replay));
+    assert_no_simulation_message(&mut subscriber).await?;
+
+    Ok(())
+}
