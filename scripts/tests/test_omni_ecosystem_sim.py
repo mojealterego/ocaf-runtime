@@ -25,8 +25,8 @@ class NumericValidationTests(unittest.TestCase):
     def test_finite_number_rejects_nonfinite_values_booleans_and_integer_overflow(self):
         for value in (True, False, float("nan"), float("inf"), float("-inf"),
                       2**63, -(2**63) - 1, "1.0", None):
-            with self.subTest(value=value), self.assertFalse(_finite_number(value)):
-                pass
+            with self.subTest(value=value):
+                self.assertFalse(_finite_number(value))
 
 
 
