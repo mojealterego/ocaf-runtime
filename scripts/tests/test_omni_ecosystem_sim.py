@@ -503,20 +503,22 @@ class Stage069ArbitrageTests(unittest.TestCase):
 class Stage070ContractChaosTests(unittest.TestCase):
     def test_breaker_rejects_out_of_range_timestamps(self):
         breaker = CircuitBreaker()
-        self.assertFalse(breaker.allow(2**63))
+        self.assertFalse(breaker.allow(2**63, "out_of_range"))
         with self.assertRaises(StageError):
-            breaker.result(False, 2**63)
+            breaker.result(False, 2**63, "out_of_range")
 
     def test_breaker_rejects_corrupted_public_state_and_invalid_constructor(self):
         with self.assertRaises(StageError):
             CircuitBreaker(failure_threshold=True)
         with self.assertRaises(StageError):
             CircuitBreaker(state="OPEN")
+        with self.assertRaises(StageError):
+            CircuitBreaker(in_flight=True)
         breaker = CircuitBreaker()
         breaker.failures = True
-        self.assertFalse(breaker.allow(1))
+        self.assertFalse(breaker.allow(1, "request_1"))
         with self.assertRaises(StageError):
-            breaker.result(False, 1)
+            breaker.result(False, 1, "request_1")
 
     def test_load_shed_counter_saturates_without_integer_growth(self):
         shedder = LoadShedder(1, 0)
@@ -559,83 +561,92 @@ class Stage070ContractChaosTests(unittest.TestCase):
 
     def test_half_open_probe_is_single_admission_under_concurrency(self):
         breaker = CircuitBreaker(1, 1)
-        breaker.allow(1)
-        breaker.result(False, 1)
+        self.assertTrue(breaker.allow(1, "initial_request"))
+        breaker.result(False, 1, "initial_request")
+        request_ids = [f"probe_{index}" for index in range(32)]
         with ThreadPoolExecutor(max_workers=16) as pool:
-            admitted = list(pool.map(lambda _: breaker.allow(2), range(32)))
+            admitted = list(pool.map(lambda request_id: breaker.allow(2, request_id), request_ids))
         self.assertEqual(sum(admitted), 1)
-        breaker.result(True, 2)
+        probe_id = request_ids[admitted.index(True)]
+        breaker.result(True, 2, probe_id)
         self.assertEqual(breaker.state, BreakerState.CLOSED)
 
-    def test_breaker_rejects_invalid_clock_result_and_unadmitted_probe(self):
+    def test_breaker_rejects_invalid_clock_unadmitted_and_duplicate_results(self):
         breaker = CircuitBreaker(1, 1)
-        self.assertFalse(breaker.allow(True))
+        self.assertFalse(breaker.allow(True, "invalid_clock"))
         with self.assertRaises(StageError):
-            breaker.result(1, 1)
+            breaker.result(1, 1, "missing")
         with self.assertRaises(StageError):
-            breaker.result(True, 1)
-        breaker.allow(1)
-        breaker.result(False, 1)
+            breaker.result(True, 1, "missing")
+        self.assertTrue(breaker.allow(1, "request_1"))
+        breaker.result(False, 1, "request_1")
         with self.assertRaises(StageError):
-            breaker.result(False, 2)
+            breaker.result(False, 2, "request_1")
 
     def test_open_breaker_waits_for_late_requests_and_rejects_stale_probe_results(self):
         breaker = CircuitBreaker(failure_threshold=1, reset_after=1)
-        self.assertTrue(breaker.allow(10))
-        self.assertTrue(breaker.allow(10))
-        breaker.result(False, 10)
+        self.assertTrue(breaker.allow(10, "request_fail"))
+        self.assertTrue(breaker.allow(10, "request_late"))
+        breaker.result(False, 10, "request_fail")
         self.assertEqual(breaker.state, BreakerState.OPEN)
-        self.assertEqual(breaker.in_flight, 1)
-        self.assertFalse(breaker.allow(11))
+        self.assertEqual(breaker.in_flight, {"request_late"})
+        self.assertFalse(breaker.allow(11, "too_early"))
 
         # A pre-open request may finish late, but cannot close the open breaker.
-        breaker.result(True, 11)
+        breaker.result(True, 11, "request_late")
         self.assertEqual(breaker.state, BreakerState.OPEN)
-        self.assertEqual(breaker.in_flight, 0)
-        self.assertTrue(breaker.allow(11))
+        self.assertEqual(breaker.in_flight, set())
+        self.assertTrue(breaker.allow(11, "probe_1"))
         with self.assertRaises(StageError):
-            breaker.result(True, 10)
+            breaker.result(True, 10, "probe_1")
+        with self.assertRaises(StageError):
+            breaker.result(True, 11, "request_late")
         self.assertTrue(breaker.probe_in_flight)
-        breaker.result(True, 11)
+        breaker.result(True, 11, "probe_1")
         self.assertEqual(breaker.state, BreakerState.CLOSED)
 
-    def test_breaker_bounds_in_flight_admissions_and_validates_counter(self):
-        with self.assertRaises(StageError):
-            CircuitBreaker(in_flight=True)
+    def test_breaker_requires_unique_bounded_admission_ids(self):
         breaker = CircuitBreaker()
-        breaker.in_flight = 100_000
-        self.assertFalse(breaker.allow(1))
-        breaker.in_flight = -1
-        self.assertFalse(breaker.allow(1))
+        self.assertTrue(breaker.allow(1, "request_1"))
+        self.assertFalse(breaker.allow(1, "request_1"))
+        breaker.result(True, 1, "request_1")
+        with self.assertRaises(StageError):
+            breaker.result(True, 1, "request_1")
+        breaker.in_flight = True
+        self.assertFalse(breaker.allow(2, "request_2"))
 
     def test_bounded_retry_and_open_breaker(self):
-        calls=[]
-        result,n=execute_bounded(ContractPolicy(100,3,100,True),b"x",
-            lambda i: calls.append(i) or i==3,now=1)
-        self.assertEqual((result,n),("SUCCESS",3))
-        breaker=CircuitBreaker(2,5)
-        for _ in range(2): breaker.allow(1); breaker.result(False,1)
-        self.assertEqual(breaker.state,BreakerState.OPEN)
-        self.assertFalse(breaker.allow(2))
-        self.assertTrue(breaker.allow(6))
+        calls = []
+        result, n = execute_bounded(ContractPolicy(100, 3, 100, True), b"x",
+            lambda i: calls.append(i) or i == 3, now=1)
+        self.assertEqual((result, n), ("SUCCESS", 3))
+        breaker = CircuitBreaker(2, 5)
+        for index in range(2):
+            request_id = f"failure_{index}"
+            self.assertTrue(breaker.allow(1, request_id))
+            breaker.result(False, 1, request_id)
+        self.assertEqual(breaker.state, BreakerState.OPEN)
+        self.assertFalse(breaker.allow(2, "too_soon"))
+        self.assertTrue(breaker.allow(6, "half_open_probe"))
 
     def test_non_idempotent_retry_and_oversize_denied(self):
-        self.assertEqual(execute_bounded(ContractPolicy(10,2,1,False),b"x",lambda _:True,now=1)[0],
-                         "DENY_NON_IDEMPOTENT_RETRY")
-        self.assertEqual(execute_bounded(ContractPolicy(10,1,1,True),b"xx",lambda _:True,now=1)[0],
-                         "DENY_INVALID_CONTRACT")
+        self.assertEqual(execute_bounded(ContractPolicy(10, 2, 1, False), b"x",
+            lambda _: True, now=1)[0], "DENY_NON_IDEMPOTENT_RETRY")
+        self.assertEqual(execute_bounded(ContractPolicy(10, 1, 1, True), b"xx",
+            lambda _: True, now=1)[0], "DENY_INVALID_CONTRACT")
 
     def test_load_shedding_bounds_inflight_and_queue(self):
         from scripts.omni_ecosystem_sim import LoadShedder
-        shedder=LoadShedder(max_in_flight=1,max_queued=1)
-        self.assertEqual(shedder.submit(),"ADMIT")
-        self.assertEqual(shedder.submit(),"QUEUE")
-        self.assertEqual(shedder.submit(),"SHED")
+        shedder = LoadShedder(max_in_flight=1, max_queued=1)
+        self.assertEqual(shedder.submit(), "ADMIT")
+        self.assertEqual(shedder.submit(), "QUEUE")
+        self.assertEqual(shedder.submit(), "SHED")
         shedder.complete()
-        self.assertEqual((shedder.in_flight,shedder.queued),(1,0))
+        self.assertEqual((shedder.in_flight, shedder.queued), (1, 0))
         shedder.complete()
-        with self.assertRaises(StageError): shedder.complete()
-        self.assertEqual(shedder.shed_count,1)
+        with self.assertRaises(StageError):
+            shedder.complete()
+        self.assertEqual(shedder.shed_count, 1)
 
 
 class Stage071StrategyTests(unittest.TestCase):
