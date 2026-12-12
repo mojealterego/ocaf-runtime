@@ -108,7 +108,11 @@ async fn omni_phys_publishes_only_valid_simulation_envelopes_over_zenoh() -> any
 
     let replay = adapter.dispatch(&command, &identity, &safety, 102).await?;
     assert_eq!(replay, Decision::Deny(DenyReason::Replay));
-    assert_no_simulation_message(&mut subscriber).await?;
+    match tokio::time::timeout(Duration::from_millis(150), subscriber.recv_async()).await {
+        Err(_) => {}
+        Ok(Ok(_)) => anyhow::bail!("a replayed OmniPhys request published a simulation message"),
+        Ok(Err(error)) => anyhow::bail!("Zenoh subscriber failed: {error}"),
+    }
 
     Ok(())
 }
