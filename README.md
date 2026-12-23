@@ -2042,4 +2042,9 @@ The 0.67 connection-lock regression now uses an `Event` to prove the reader thre
 
 ### 2026-12-23 — immutable CircuitBreaker active-request view
 
-The public `CircuitBreaker.in_flight` API now returns an immutable snapshot. The mutable active-ID set is private, preventing consumer code from injecting phantom requests. Added one regression for immutable read access and ordinary completion. Current 0.70 test count: 18; current 0.67–0.77 inventory: 119 stage methods plus 2 shared numeric tests (121 total). Tests remain execution-pending.
+The public `CircuitBreaker.in_flight` API now returns an immutable snapshot. The mutable active-ID set is private, preventing consumer code from injecting phantom requests. Added one regression for immutable read access and ordinary completion. At that checkpoint 0.70 had 18 tests; the subsequent monotonic-deadline tests bring the current count to 22. Current 0.67–0.77 inventory: 123 stage methods plus 2 shared numeric tests (125 total). Tests remain execution-pending.
+
+
+### 2026-12-23 — monotonic timeout budget for 0.70
+
+`execute_bounded` now applies one injected/default monotonic deadline across all retries. It detects overrun when a synchronous adapter returns, rejects clock regressions and invalid clocks, and distinguishes transient connection exceptions from invalid results. Four deterministic test methods cover deadline and retry boundaries. Current 0.70 test inventory: 22; overall 0.67–0.77: 123 stage tests plus 2 shared numeric tests (125 total). This is post-return overrun detection, not forced cancellation.
