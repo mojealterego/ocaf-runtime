@@ -93,18 +93,18 @@ class Evaluation:
 class OmniPhysSimulator:
     """Fail-closed reference model; replay state is process-local."""
 
-    signing_key: bytes
-    identity_verification_key: bytes
+    _capability_signing_key: bytes
+    _identity_verification_key: bytes
     consumed_nonces: set[str] = field(default_factory=set)
     consumed_commands: dict[str, str] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
 
     def __post_init__(self) -> None:
-        if not isinstance(self.signing_key, bytes) or len(self.signing_key) < 32:
+        if not isinstance(self._capability_signing_key, bytes) or len(self._capability_signing_key) < 32:
             raise ValueError("capability signing key must contain at least 32 bytes")
-        if (not isinstance(self.identity_verification_key, bytes)
-            or len(self.identity_verification_key) < 32
-            or hmac.compare_digest(self.signing_key, self.identity_verification_key)):
+        if (not isinstance(self._identity_verification_key, bytes)
+            or len(self._identity_verification_key) < 32
+            or hmac.compare_digest(self._capability_signing_key, self._identity_verification_key)):
             raise ValueError("identity verification key must be at least 32 bytes and distinct")
 
     @staticmethod
@@ -144,7 +144,7 @@ class OmniPhysSimulator:
             raise ValueError("invalid device identity claim")
         payload = self._identity_payload(tenant_id, device_id, credential_digest)
         signature = hmac.new(
-            self.identity_verification_key, payload, hashlib.sha256
+            self._identity_verification_key, payload, hashlib.sha256
         ).hexdigest()
         return DeviceIdentity(device_id, tenant_id, True, credential_digest, signature)
 
@@ -163,7 +163,7 @@ class OmniPhysSimulator:
         payload = self._capability_payload(
             tenant_id, actor_id, device_id, actions, issued_at, expires_at, nonce
         )
-        signature = hmac.new(self.signing_key, payload, hashlib.sha256).hexdigest()
+        signature = hmac.new(self._capability_signing_key, payload, hashlib.sha256).hexdigest()
         return PhysicalCapability(
             tenant_id, actor_id, device_id, frozenset(actions),
             issued_at, expires_at, nonce, signature
@@ -209,7 +209,7 @@ class OmniPhysSimulator:
             identity.tenant_id, identity.device_id, identity.credential_digest
         )
         expected_identity_signature = hmac.new(
-            self.identity_verification_key, identity_payload, hashlib.sha256
+            self._identity_verification_key, identity_payload, hashlib.sha256
         ).hexdigest()
         if not hmac.compare_digest(expected_identity_signature, identity.identity_signature):
             return deny(DenyReason.DEVICE_UNAUTHENTICATED)
@@ -235,7 +235,7 @@ class OmniPhysSimulator:
             cap.tenant_id, cap.actor_id, cap.device_id, cap.actions,
             cap.issued_at, cap.expires_at, cap.nonce
         )
-        expected = hmac.new(self.signing_key, payload, hashlib.sha256).hexdigest()
+        expected = hmac.new(self._capability_signing_key, payload, hashlib.sha256).hexdigest()
         if not hmac.compare_digest(expected, cap.signature):
             return deny(DenyReason.INVALID_CAPABILITY)
         if cap.nonce in self.consumed_nonces or command.command_id in self.consumed_commands:
