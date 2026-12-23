@@ -2058,3 +2058,8 @@ OmniPhys 0.66 now has 22 authored Python test methods, 20 Rust unit-test functio
 ### 2026-12-23 — foreign issuer proof rejection
 
 A final 0.66 negative test now proves that an identity proof signed with an unrelated identity-authority key is denied. Current inventory: 22 Python test methods, 20 Rust unit-test functions and 1 Rust TCP/Zenoh integration test. No test execution PASS is claimed.
+
+
+### 2026-12-23 — future-dated cache records rejected
+
+0.68 `MemoryConsolidator.plan()` now rejects cache entries whose `last_access` is later than the plan clock. The previous clamp-to-zero age could leave future-dated records artificially fresh. Added one negative regression. Current 0.68 authored tests: 18; current 0.67–0.77 inventory: 124 stage tests plus 2 shared numeric tests (126 total). Execution remains pending.
