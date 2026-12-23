@@ -2015,6 +2015,11 @@ The latest source inventory now contains **114 authored stage test methods** acr
 
 ### 2026-12-23 — latest regression inventory and routing fix
 
-The current 0.67–0.77 source inventory is **116 authored stage test methods plus 2 shared numeric-validation tests** (118 total): 0.67=20, 0.68=17, 0.69=6, 0.70=15, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
+The current 0.67–0.77 source inventory is **117 authored stage test methods plus 2 shared numeric-validation tests** (119 total): 0.67=20, 0.68=17, 0.69=6, 0.70=16, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
 
 0.67 now tests identical and conflicting concurrent writes across two SQLite instances; 0.69 deterministically chooses among alternative providers and reports exploration only when an alternative exists. These tests are authored but not executed PASS. The latest known Rust CI runner still exits before steps are exposed; all related stages remain technically open.
+
+
+### 2026-12-23 — bounded request-ledger hot path
+
+0.70 now uses a bounded private seen-ID history, O(1) membership checks, and a `deque` for O(1) FIFO queue promotion. Completion must correspond to both an active request and a seen request ID. Added a negative regression for a forged active ID. Current 0.70 authored test count: 16. Current 0.67–0.77 test inventory: 117 stage methods plus 2 shared numeric tests; all remain execution-pending.
