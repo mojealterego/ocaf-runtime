@@ -62,12 +62,16 @@ async fn omni_phys_publishes_only_valid_simulation_envelopes_over_zenoh() -> any
 
     let directory = tempfile::tempdir()?;
     let replay_path = directory.path().join("omni-phys-zenoh-replay.sqlite");
-    let signing_key = b"omni-phys-zenoh-integration-key-32!!".to_vec();
-    let gate = OmniPhysGate::with_replay_db(signing_key, &replay_path)
-        .map_err(|reason| anyhow::anyhow!("open durable replay gate: {reason:?}"))?;
+    let capability_signing_key = b"omni-phys-zenoh-capability-key-32!!".to_vec();
+    let identity_verification_key = b"omni-phys-zenoh-identity-key-material-32!".to_vec();
+    let gate = OmniPhysGate::with_replay_db(
+        capability_signing_key,
+        identity_verification_key.clone(),
+        &replay_path,
+    ).map_err(|reason| anyhow::anyhow!("open durable replay gate: {reason:?}"))?;
 
     let identity = signed_identity(
-        b"omni-phys-zenoh-integration-key-32!!",
+        &identity_verification_key,
         "robot_zenoh_1",
         "tenant_zenoh_a",
     );
