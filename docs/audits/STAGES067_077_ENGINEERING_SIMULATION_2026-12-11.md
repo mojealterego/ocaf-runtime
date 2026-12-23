@@ -180,7 +180,18 @@ No hosted CI result is inferred. No hardware, production service, external provi
 
 - **0.67 cross-instance SQLite:** added a regression with two independent `BitemporalGraph` connections targeting the same WAL database. Concurrent identical writes must both return the same digest and persist one visible record; concurrent conflicting contents sharing a tenant/memory/transaction identity must yield exactly one accepted and one denied write. Stage 0.67 now has 20 authored tests.
 - **0.69 deterministic epsilon exploration:** exploration now selects a seed-derived alternative index across all eligible non-primary providers, rather than always selecting the second-ranked offer. The `exploration` result is false when only one provider is eligible. Added a regression proving selection of a lower-ranked third provider with a fixed seed and correct single-provider behavior. Stage 0.69 now has 6 authored tests.
-- **Current 0.67–0.77 source inventory:** 116 stage test methods plus 2 shared numeric-validation tests (118 total). Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=15, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
-- Current source pins: `scripts/omni_ecosystem_sim.py` `fe3e9601477c4b5a1bc7fed0e09178327f4116e6`; `scripts/tests/test_omni_ecosystem_sim.py` `b4a358a26f0fee1db1f2496642bb56f0829d39da`.
+- **Current 0.67–0.77 source inventory:** 117 stage test methods plus 2 shared numeric-validation tests (119 total). Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=16, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
+- Current source pins: `scripts/omni_ecosystem_sim.py` `6f976fb94d38bcee83463966672ba6173b9d742e`; `scripts/tests/test_omni_ecosystem_sim.py` `2f1125675ed6d06fc53aae12fd63e4f04c774956`.
 - **Execution status:** no exact-source Python or Cargo test has been executed in this session. The last Rust CI run at `cd93b7737eb44d38ef2249edd7cbc8aa475928b3` failed in approximately six seconds with `runner_id=0`, empty steps and unavailable logs; a remote CPU test job was unavailable due HTTP 402. No PASS is inferred from authored tests.
 - These local models still do not provide cross-host consensus, durable distributed request-ID tombstones, statistically validated online routing or hardware integration. All remain explicit open acceptance items; `production_approved=false`.
+
+
+## 2026-12-23 — bounded request-ledger hot path (SOURCE_COMMITTED / EXECUTION_PENDING)
+
+- **0.70 CircuitBreaker:** the seen-ID history is now private and bounded to 1,000,000 IDs. State validation checks collection types/capacities without scanning the full history on every request. Completion also requires membership in both the active set and seen history.
+- **0.70 LoadShedder:** the FIFO queue now uses `collections.deque` (`popleft` promotion) rather than list `pop(0)`. State validation checks bounded collection sizes and counter/collection agreement without a linear scan on every admission. Each completion must match an active ID also present in the seen ledger; promoted IDs are validated before mutation.
+- Added a regression proving that active IDs not present in the seen ledger cannot be completed. Stage 0.70 now has **16** authored test methods.
+- Current 0.67–0.77 source inventory: **117 stage test methods plus 2 shared numeric-validation tests (119 total)**. Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=16, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
+- Current source pins: `scripts/omni_ecosystem_sim.py` `6f976fb94d38bcee83463966672ba6173b9d742e`; `scripts/tests/test_omni_ecosystem_sim.py` `2f1125675ed6d06fc53aae12fd63e4f04c774956`.
+- These changes reduce per-request validation to bounded O(1) collection checks plus O(1) identifier membership; queue promotion is O(1). The retained seen-ID ledgers still cap at 1,000,000 and fail closed at capacity. They remain process-local simulation state, not distributed exactly-once delivery.
+- No exact-source Python or Cargo test has been executed. Latest GitHub Actions jobs continue to terminate with `runner_id=0`, empty steps and unavailable logs. `production_approved=false`.
