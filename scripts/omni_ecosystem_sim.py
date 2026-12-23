@@ -614,8 +614,16 @@ class SlaRouter:
             raise StageError("no eligible provider; fail closed")
         score=lambda o: o.quality - .25*(o.cost/max(max_cost,1e-9)) - .25*(o.latency_ms/max_latency_ms)
         ranked=sorted(eligible,key=lambda o:(-score(o),o.provider))
-        exploration=epsilon > 0 and self.seed % 10000 < int(epsilon*10000)
-        primary=ranked[1] if exploration and len(ranked)>1 else ranked[0]
+        exploration = (
+            len(ranked) > 1
+            and epsilon > 0
+            and self.seed % 10000 < int(epsilon * 10000)
+        )
+        if exploration:
+            alternative_index = 1 + ((self.seed // 10000) % (len(ranked) - 1))
+            primary = ranked[alternative_index]
+        else:
+            primary = ranked[0]
         fallback=next((o.provider for o in ranked if o.provider != primary.provider),None)
         return RouteDecision(primary.provider,fallback,exploration,score(primary))
 
