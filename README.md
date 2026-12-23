@@ -2068,3 +2068,8 @@ A final 0.66 negative test now proves that an identity proof signed with an unre
 ### 2026-12-23 — deterministic SQLite contention test
 
 The 0.67 shared SQLite connection test now observes the actual reader lock-acquisition attempt before asserting blocking. This removes a scheduler-startup false-positive window. Test counts do not change; the 0.67–0.77 source suite remains 124 stage tests plus 2 shared numeric-validator tests (126 total). Execution remains pending.
+
+
+### 2026-12-23 — OmniPhys HMAC trust-boundary limitation
+
+The current tenant/device/credential-bound identity proof is an HMAC simulation contract. Because the gate holds the HMAC verification secret, it can also mint a proof; this is **not** a non-forgeable device attestation. Production must replace it with a verify-only asymmetric public-key/certificate contract whose private key is held by the trusted identity authority or hardware root of trust. This limitation is explicit; no production identity claim is made.
