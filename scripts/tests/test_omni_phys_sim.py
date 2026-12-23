@@ -88,6 +88,19 @@ class OmniPhysSimulationTests(unittest.TestCase):
             DenyReason.DEVICE_UNAUTHENTICATED.value
         )
 
+    def test_identity_proof_from_untrusted_authority_key_is_denied(self):
+        foreign_issuer = OmniPhysSimulator(
+            b"omni-phys-foreign-capability-key-32!!",
+            b"omni-phys-foreign-identity-key-32!!!",
+        )
+        foreign_identity = foreign_issuer.issue_device_identity(
+            "robot_01", "tenant_a", "a" * 64
+        )
+        self.assertEqual(
+            self.evaluate(identity=foreign_identity).reason,
+            DenyReason.DEVICE_UNAUTHENTICATED.value
+        )
+
     def test_identity_proof_cannot_be_reused_as_capability_signature(self):
         forged_capability = replace(self.cap, signature=self.identity.identity_signature)
         forged_command = replace(self.command, capability=forged_capability)
