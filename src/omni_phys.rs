@@ -49,7 +49,9 @@ pub struct DeviceIdentity {
 }
 
 impl DeviceIdentity {
-    fn canonical(&self) -> Vec<u8> {
+    /// Canonical bytes the trusted identity authority must sign with the
+    /// separate identity-verification key. This method exposes no key material.
+    pub fn proof_payload(&self) -> Vec<u8> {
         format!(
             "ocaf-omni-phys-device-identity-v1\n{}\n{}\n{}",
             self.tenant_id, self.device_id, self.credential_digest
@@ -62,7 +64,7 @@ impl DeviceIdentity {
             return false;
         }
         let Ok(mut mac) = HmacSha256::new_from_slice(key) else { return false; };
-        mac.update(&self.canonical());
+        mac.update(&self.proof_payload());
         mac.verify_slice(&self.identity_proof).is_ok()
     }
 }
@@ -475,7 +477,7 @@ mod tests {
             identity_proof: Vec::new(),
         };
         let mut mac = HmacSha256::new_from_slice(&gate.identity_verification_key).unwrap();
-        mac.update(&identity.canonical());
+        mac.update(&identity.proof_payload());
         identity.identity_proof = mac.finalize().into_bytes().to_vec();
         identity
     }
