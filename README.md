@@ -2022,9 +2022,14 @@ The current 0.67–0.77 source inventory is **118 authored stage test methods pl
 
 ### 2026-12-23 — bounded request-ledger hot path
 
-0.70 now uses a bounded private seen-ID history, O(1) membership checks, and a `deque` for O(1) FIFO queue promotion. Completion must correspond to both an active request and a seen request ID. Added a negative regression for a forged active ID. Current 0.70 authored test count: 16. Current 0.67–0.77 test inventory: 117 stage methods plus 2 shared numeric tests; all remain execution-pending.
+0.70 now uses a bounded private seen-ID history, O(1) membership checks, and a `deque` for O(1) FIFO queue promotion. Completion must correspond to both an active request and a seen request ID. Added a negative regression for a forged active ID. At that checkpoint, 0.70 had 16 authored tests and the suite had 117 stage methods plus 2 shared numeric tests. The next queue-mutation regression raises the current counts to 17 and 118 stage methods plus 2 shared tests.
 
 
 ### 2026-12-23 — fail-closed queue mutation ordering
 
 0.70 now validates the queued request before mutating active state during completion. A malformed queued identity is denied without changing the active count or queue count. Current 0.70 source inventory: 17 authored tests; 0.67–0.77 total: 118 stage tests plus 2 shared numeric-validation tests (120).
+
+
+### 2026-12-23 — focused Python CI ordering
+
+The 0.66–0.70 Python regression gate now runs immediately after repository checkout, before the pinned Tree-sitter installation. This separates standard-library-only simulation tests from optional external tooling. Workflow blob: `edfd4c18c395088bab8da624a8a63861b09f5a98`. The current GitHub Actions run still exits before runner allocation, so the reordered gate has not yet produced execution evidence.
