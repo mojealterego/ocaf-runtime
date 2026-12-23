@@ -2027,7 +2027,7 @@ The current 0.67–0.77 source inventory is **118 authored stage test methods pl
 
 ### 2026-12-23 — fail-closed queue mutation ordering
 
-0.70 now validates the queued request before mutating active state during completion. A malformed queued identity is denied without changing the active count or queue count. Current 0.70 source inventory: 17 authored tests; 0.67–0.77 total: 118 stage tests plus 2 shared numeric-validation tests (120).
+0.70 now validates the queued request before mutating active state during completion. A malformed queued identity is denied without changing the active count or queue count. At that checkpoint 0.70 had 17 authored tests; the subsequent immutable CircuitBreaker view adds one more. Current 0.70 source inventory: 18 tests; 0.67–0.77 total: 119 stage tests plus 2 shared numeric-validation tests (121).
 
 
 ### 2026-12-23 — focused Python CI ordering
@@ -2038,3 +2038,8 @@ The 0.66–0.70 Python regression gate now runs immediately after repository che
 ### 2026-12-23 — deterministic lock test
 
 The 0.67 connection-lock regression now uses an `Event` to prove the reader thread has started before asserting that it blocks behind the connection lock. Test count is unchanged; current 0.67–0.77 source inventory remains 118 stage methods plus 2 shared numeric tests (120).
+
+
+### 2026-12-23 — immutable CircuitBreaker active-request view
+
+The public `CircuitBreaker.in_flight` API now returns an immutable snapshot. The mutable active-ID set is private, preventing consumer code from injecting phantom requests. Added one regression for immutable read access and ordinary completion. Current 0.70 test count: 18; current 0.67–0.77 inventory: 119 stage methods plus 2 shared numeric tests (121 total). Tests remain execution-pending.
