@@ -11,7 +11,9 @@ from scripts.omni_phys_sim import (
 class OmniPhysSimulationTests(unittest.TestCase):
     def setUp(self):
         self.sim = OmniPhysSimulator(b"omni-phys-test-key-material-32-bytes!!")
-        self.identity = DeviceIdentity("robot_01", "tenant_a", True, "credential_digest_01")
+        self.identity = self.sim.issue_device_identity(
+            "robot_01", "tenant_a", "a" * 64
+        )
         self.safety = SafetySnapshot(
             False, 100, 5, (("guard_closed", True), ("zone_clear", True)), True
         )
@@ -48,6 +50,48 @@ class OmniPhysSimulationTests(unittest.TestCase):
         self.assertEqual(
             self.evaluate(identity=replace(self.identity, device_id="robot_02")).reason,
             DenyReason.TENANT_MISMATCH.value
+        )
+
+    def test_unsigned_and_tampered_device_identity_proofs_are_denied(self):
+        unsigned = replace(self.identity, identity_signature="")
+        self.assertEqual(
+            self.evaluate(identity=unsigned).reason,
+            DenyReason.DEVICE_UNAUTHENTICATED.value
+        )
+
+        tampered = replace(self.identity, identity_signature="0" * 64)
+        self.assertEqual(
+            self.evaluate(identity=tampered).reason,
+            DenyReason.DEVICE_UNAUTHENTICATED.value
+        )
+
+        unauthenticated = replace(self.identity, authenticated=False)
+        self.assertEqual(
+            self.evaluate(identity=unauthenticated).reason,
+            DenyReason.DEVICE_UNAUTHENTICATED.value
+        )
+
+    def test_signed_device_identity_proof_cannot_be_transplanted(self):
+        transplanted_identity = replace(self.identity, device_id="robot_02")
+        capability = self.sim.issue_capability(
+            "tenant_a", "operator_01", "robot_02",
+            frozenset({"arm.move"}), 100, 120, "nonce_robot_02"
+        )
+        transplanted_command = replace(
+            self.command, device_id="robot_02", capability=capability
+        )
+        self.assertEqual(
+            self.evaluate(command=transplanted_command, identity=transplanted_identity).reason,
+            DenyReason.DEVICE_UNAUTHENTICATED.value
+        )
+
+    def test_device_identity_credential_digest_is_validated(self):
+        with self.assertRaises(ValueError):
+            self.sim.issue_device_identity("robot_01", "tenant_a", "not-a-sha256")
+        changed_digest = replace(self.identity, credential_digest="b" * 64)
+        self.assertEqual(
+            self.evaluate(identity=changed_digest).reason,
+            DenyReason.DEVICE_UNAUTHENTICATED.value
         )
 
     def test_missing_physical_permission_denied(self):
