@@ -2033,3 +2033,8 @@ The current 0.67–0.77 source inventory is **118 authored stage test methods pl
 ### 2026-12-23 — focused Python CI ordering
 
 The 0.66–0.70 Python regression gate now runs immediately after repository checkout, before the pinned Tree-sitter installation. This separates standard-library-only simulation tests from optional external tooling. Workflow blob: `edfd4c18c395088bab8da624a8a63861b09f5a98`. The current GitHub Actions run still exits before runner allocation, so the reordered gate has not yet produced execution evidence.
+
+
+### 2026-12-23 — deterministic lock test
+
+The 0.67 connection-lock regression now uses an `Event` to prove the reader thread has started before asserting that it blocks behind the connection lock. Test count is unchanged; current 0.67–0.77 source inventory remains 118 stage methods plus 2 shared numeric tests (120).
