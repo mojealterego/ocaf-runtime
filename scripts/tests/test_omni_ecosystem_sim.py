@@ -761,6 +761,17 @@ class Stage070ContractChaosTests(unittest.TestCase):
             shedder.complete("request_b")
         self.assertEqual(shedder.shed_count, 1)
 
+    def test_corrupt_queued_identity_denies_completion_without_mutation(self):
+        shedder = LoadShedder(max_in_flight=1, max_queued=1)
+        self.assertEqual(shedder.submit("active_request"), "ADMIT")
+        self.assertEqual(shedder.submit("queued_request"), "QUEUE")
+        shedder._queued_ids[0] = "invalid queued identity"
+        with self.assertRaises(StageError):
+            shedder.complete("active_request")
+        self.assertEqual(shedder.in_flight, 1)
+        self.assertEqual(shedder.queued, 1)
+        self.assertEqual(shedder._in_flight_ids, {"active_request"})
+
     def test_load_shedder_duplicate_request_does_not_consume_capacity_twice(self):
         shedder = LoadShedder(max_in_flight=1, max_queued=1)
         self.assertEqual(shedder.submit("request_a"), "ADMIT")
