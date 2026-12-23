@@ -681,6 +681,19 @@ class Stage070ContractChaosTests(unittest.TestCase):
         with self.assertRaises(StageError):
             breaker.result(False, 2, "request_1")
 
+    def test_breaker_exposes_only_immutable_in_flight_snapshot(self):
+        breaker = CircuitBreaker()
+        self.assertTrue(breaker.allow(1, "active_request"))
+        view = breaker.in_flight
+        self.assertEqual(view, frozenset({"active_request"}))
+        with self.assertRaises(AttributeError):
+            view.add("forged_request")
+        with self.assertRaises(AttributeError):
+            breaker.in_flight = {"forged_request"}
+        self.assertEqual(breaker.in_flight, frozenset({"active_request"}))
+        breaker.result(True, 1, "active_request")
+        self.assertEqual(breaker.in_flight, frozenset())
+
     def test_breaker_rejects_request_id_replay_after_completed_result(self):
         breaker = CircuitBreaker()
         self.assertTrue(breaker.allow(1, "once_only"))
