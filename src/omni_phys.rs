@@ -40,21 +40,27 @@ pub enum Decision {
 pub struct DeviceIdentity {
     pub device_id: String,
     pub tenant_id: String,
+    /// Lowercase SHA-256 digest of the registered device credential.
+    pub credential_digest: String,
     /// An upstream authentication assertion; it is never trusted without proof verification.
     pub authenticated: bool,
-    /// HMAC-SHA256 proof over the versioned tenant/device identity tuple.
+    /// HMAC-SHA256 proof over the versioned tenant/device/credential tuple.
     pub identity_proof: Vec<u8>,
 }
 
 impl DeviceIdentity {
     fn canonical(&self) -> Vec<u8> {
         format!(
-            "ocaf-omni-phys-device-identity-v1\n{}\n{}",
-            self.tenant_id, self.device_id
+            "ocaf-omni-phys-device-identity-v1\n{}\n{}\n{}",
+            self.tenant_id, self.device_id, self.credential_digest
         ).into_bytes()
     }
 
     fn verify(&self, key: &[u8]) -> bool {
+        if !valid_id(&self.device_id) || !valid_id(&self.tenant_id)
+            || !valid_sha256_digest(&self.credential_digest) {
+            return false;
+        }
         let Ok(mut mac) = HmacSha256::new_from_slice(key) else { return false; };
         mac.update(&self.canonical());
         mac.verify_slice(&self.identity_proof).is_ok()
@@ -319,6 +325,10 @@ fn valid_id(value: &str) -> bool {
         && value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':'))
 }
 
+fn valid_sha256_digest(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
 /// Fixed Zenoh-facing simulation key expression. This topic must never be
 /// bridged to a physical actuator by a production transport deployment.
 pub const OMNI_PHYS_SIMULATION_TOPIC: &str = "ocaf/simulation/omni-phys/command";
@@ -442,6 +452,7 @@ mod tests {
         let mut identity = DeviceIdentity {
             device_id: device_id.into(),
             tenant_id: tenant_id.into(),
+            credential_digest: "a".repeat(64),
             authenticated: true,
             identity_proof: Vec::new(),
         };
