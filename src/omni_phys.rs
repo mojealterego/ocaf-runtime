@@ -125,23 +125,31 @@ pub struct PhysicalCommand {
 }
 
 pub struct OmniPhysGate {
+    /// Server-only key used to issue and verify physical-action capabilities.
     signing_key: Vec<u8>,
+    /// Separate verifier key for proofs issued by the trusted device-identity authority.
+    identity_verification_key: Vec<u8>,
     replay_db: Mutex<Connection>,
 }
 
 impl OmniPhysGate {
     /// Creates an isolated in-memory replay ledger for deterministic tests.
-    /// Use with_replay_db for cross-instance and cross-process replay fencing.
-    pub fn new(signing_key: Vec<u8>) -> Result<Self, DenyReason> {
+    /// Capability signing and identity-proof verification require separate keys.
+    pub fn new(
+        signing_key: Vec<u8>,
+        identity_verification_key: Vec<u8>,
+    ) -> Result<Self, DenyReason> {
         let connection = Connection::open_in_memory()
             .map_err(|_| DenyReason::ReplayStoreUnavailable)?;
-        Self::from_connection(signing_key, connection)
+        Self::from_connection(signing_key, identity_verification_key, connection)
     }
 
     /// Opens a durable SQLite replay ledger. Separate gate instances/processes
     /// using the same database serialize admissions through BEGIN IMMEDIATE.
+    /// The capability key and the identity-authority verification key are distinct.
     pub fn with_replay_db(
         signing_key: Vec<u8>,
+        identity_verification_key: Vec<u8>,
         path: impl AsRef<Path>,
     ) -> Result<Self, DenyReason> {
         let path = path.as_ref();
@@ -150,14 +158,15 @@ impl OmniPhysGate {
         }
         let connection = Connection::open(path)
             .map_err(|_| DenyReason::ReplayStoreUnavailable)?;
-        Self::from_connection(signing_key, connection)
+        Self::from_connection(signing_key, identity_verification_key, connection)
     }
 
     fn from_connection(
         signing_key: Vec<u8>,
+        identity_verification_key: Vec<u8>,
         connection: Connection,
     ) -> Result<Self, DenyReason> {
-        if signing_key.len() < 32 {
+        if signing_key.len() < 32 || identity_verification_key.len() < 32 {
             return Err(DenyReason::InvalidCapability);
         }
         connection.busy_timeout(Duration::from_secs(5))
@@ -177,7 +186,11 @@ impl OmniPhysGate {
                  SELECT RAISE(ABORT, 'OmniPhys replay ledger capacity reached');
              END;"
         ).map_err(|_| DenyReason::ReplayStoreUnavailable)?;
-        Ok(Self { signing_key, replay_db: Mutex::new(connection) })
+        Ok(Self {
+            signing_key,
+            identity_verification_key,
+            replay_db: Mutex::new(connection),
+        })
     }
 
     pub fn issue_capability(
@@ -224,7 +237,7 @@ impl OmniPhysGate {
             || identity.tenant_id != command.tenant_id {
             return deny(DenyReason::TenantMismatch);
         }
-        if !identity.authenticated || !identity.verify(&self.signing_key) {
+        if !identity.authenticated || !identity.verify(&self.identity_verification_key) {
             return deny(DenyReason::DeviceUnauthenticated);
         }
         let cap = &command.capability;
@@ -456,7 +469,7 @@ mod tests {
             authenticated: true,
             identity_proof: Vec::new(),
         };
-        let mut mac = HmacSha256::new_from_slice(&gate.signing_key).unwrap();
+        let mut mac = HmacSha256::new_from_slice(&gate.identity_verification_key).unwrap();
         mac.update(&identity.canonical());
         identity.identity_proof = mac.finalize().into_bytes().to_vec();
         identity
