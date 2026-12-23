@@ -22,12 +22,9 @@ fn signed_identity(key: &[u8], device_id: &str, tenant_id: &str) -> DeviceIdenti
         authenticated: true,
         identity_proof: Vec::new(),
     };
-    let canonical = format!(
-        "ocaf-omni-phys-device-identity-v1\n{}\n{}\n{}",
-        identity.tenant_id, identity.device_id, identity.credential_digest
-    );
+    let canonical = identity.proof_payload();
     let mut mac = HmacSha256::new_from_slice(key).expect("valid HMAC key");
-    mac.update(canonical.as_bytes());
+    mac.update(&canonical);
     identity.identity_proof = mac.finalize().into_bytes().to_vec();
     identity
 }
