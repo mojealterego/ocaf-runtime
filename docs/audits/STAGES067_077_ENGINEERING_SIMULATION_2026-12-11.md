@@ -255,5 +255,12 @@ The current 0.66 inventory supersedes earlier checkpoint counts: **21 Python tes
 - 0.68 `MemoryConsolidator.plan()` now fails closed if any retained cache entry has `last_access > now`. A future timestamp previously produced a negative age, which was clamped to zero and could keep an entry artificially fresh.
 - Added a regression with `created_at=100`, `last_access=101`, and `plan(now=100)`; plan creation must raise `StageError`.
 - Stage 0.68 now has **18** authored tests. Current 0.67–0.77 source inventory: **124 stage test methods plus 2 shared numeric-validation tests (126 total)**. Counts: 0.67=20, 0.68=18, 0.69=6, 0.70=22, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
-- Current source pins: `scripts/omni_ecosystem_sim.py` `577d67252ece92e5c16536ac23b9016dd213ed73`; `scripts/tests/test_omni_ecosystem_sim.py` `4e6bb081c37913d61543dd344501a8c837dfaffe`.
+- Current source pins: `scripts/omni_ecosystem_sim.py` `577d67252ece92e5c16536ac23b9016dd213ed73`; `scripts/tests/test_omni_ecosystem_sim.py` `3366900a9f9977106b087ec389bbd33c2f5136b0`.
 - Test is source-authored and not yet executed. Stage 0.68 remains `ACTIVE_TECHNICAL_OPEN`; no PASS or production approval is claimed.
+
+
+## 2026-12-23 — SQLite read-lock contention test made deterministic
+
+- The stage 0.67 shared-connection regression now uses an observed re-entrant test lock. The test waits for the reader thread to attempt acquisition while the writer/test thread holds the lock, then confirms the query remains blocked until release. This replaces a startup-only event which could signal before the reader reached the lock.
+- Updated source pin: `scripts/tests/test_omni_ecosystem_sim.py` `3366900a9f9977106b087ec389bbd33c2f5136b0`.
+- Test inventory unchanged: 0.67=20; 0.68=18; 0.69=6; 0.70=22; 0.71=12; 0.72=9; 0.73=8; 0.74=11; 0.75=10; 0.76=5; 0.77=3, plus 2 shared numeric-validation tests. The suite remains execution-pending.
