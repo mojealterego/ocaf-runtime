@@ -809,10 +809,12 @@ def execute_bounded(policy: ContractPolicy, payload: bytes,
         if attempt_started_ns >= deadline_ns:
             return "DEPENDENCY_TIMEOUT",n-1
 
+        dependency_failed = False
         try:
             succeeded=dependency(n)
         except (TimeoutError,ConnectionError):
-            succeeded = None
+            dependency_failed = True
+            succeeded = False
         except Exception:
             return "DEPENDENCY_ERROR",n
 
@@ -827,7 +829,7 @@ def execute_bounded(policy: ContractPolicy, payload: bytes,
         if completed_ns >= deadline_ns:
             return "DEPENDENCY_TIMEOUT",n
 
-        if succeeded is None:
+        if dependency_failed:
             continue
         if type(succeeded) is not bool:
             return "INVALID_DEPENDENCY_RESULT",n
