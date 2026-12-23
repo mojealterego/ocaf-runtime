@@ -2,7 +2,7 @@ import hashlib
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from threading import Barrier, Event
 from dataclasses import replace
 from pathlib import Path
 
@@ -345,9 +345,16 @@ class Stage067CogTests(unittest.TestCase):
     def test_as_of_read_waits_for_shared_sqlite_connection_lock(self):
         with tempfile.TemporaryDirectory() as d:
             graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            started = Event()
+
+            def read_snapshot():
+                started.set()
+                return graph.as_of("tenant_a", 1, 1)
+
             with ThreadPoolExecutor(max_workers=1) as pool:
                 with graph._lock:
-                    pending = pool.submit(graph.as_of, "tenant_a", 1, 1)
+                    pending = pool.submit(read_snapshot)
+                    self.assertTrue(started.wait(timeout=2))
                     with self.assertRaises(TimeoutError):
                         pending.result(timeout=0.05)
                 self.assertEqual(pending.result(timeout=2), [])
