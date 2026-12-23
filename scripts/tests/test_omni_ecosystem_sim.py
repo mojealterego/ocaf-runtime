@@ -609,7 +609,7 @@ class Stage070ContractChaosTests(unittest.TestCase):
         with self.assertRaises(StageError):
             CircuitBreaker(state="OPEN")
         with self.assertRaises(StageError):
-            CircuitBreaker(in_flight=True)
+            CircuitBreaker(_in_flight_ids=True)
         breaker = CircuitBreaker()
         breaker.failures = True
         self.assertFalse(breaker.allow(1, "request_1"))
@@ -718,12 +718,12 @@ class Stage070ContractChaosTests(unittest.TestCase):
         self.assertFalse(breaker.allow(2, "request_1"))
         with self.assertRaises(StageError):
             breaker.result(True, 1, "request_1")
-        breaker.in_flight = 1
+        breaker._in_flight_ids = 1
         self.assertFalse(breaker.allow(2, "request_2"))
 
     def test_active_request_ledgers_reject_ids_missing_from_seen_history(self):
         breaker = CircuitBreaker()
-        breaker.in_flight.add("rogue_breaker_request")
+        breaker._in_flight_ids.add("rogue_breaker_request")
         with self.assertRaises(StageError):
             breaker.result(True, 1, "rogue_breaker_request")
 
