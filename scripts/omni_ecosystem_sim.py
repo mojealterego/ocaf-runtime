@@ -104,7 +104,8 @@ class BitemporalGraph:
         self._lock = threading.RLock()
 
     def close(self) -> None:
-        self.db.close()
+        with self._lock:
+            self.db.close()
 
     def put(self, record: MemoryRecord) -> str:
         if (not isinstance(record, MemoryRecord)
@@ -187,7 +188,10 @@ class BitemporalGraph:
             sql += " AND layer=?"
             args.append(layer.value)
         sql += " ORDER BY memory_id,transaction_time DESC"
-        rows = self.db.execute(sql,args).fetchall()
+        # This connection is shared across threads. Serialize the entire
+        # fetch so a writer cannot interleave another transaction on it.
+        with self._lock:
+            rows = self.db.execute(sql,args).fetchall()
         latest: dict[str,tuple] = {}
         for row in rows:
             latest.setdefault(row[0],row)
@@ -263,7 +267,7 @@ class BitemporalGraph:
                   transaction_at: int | None = None) -> list[tuple[str,str]]:
         if (not _identifier(tenant) or not _identifier(source_id)
             or transaction_at is not None and (
-                type(transaction_at) is not int or transaction_at <= 0
+                type(transaction_at) is not int or not 0 < transaction_at < 2**63
             )):
             raise StageError("invalid graph query")
         with self._lock:
@@ -622,6 +626,8 @@ class BreakerState(str,Enum):
 
 
 MAX_BREAKER_IN_FLIGHT = 100_000
+MAX_BREAKER_SEEN_REQUESTS = 1_000_000
+MAX_LOAD_SHED_SEEN_REQUESTS = 1_000_000
 
 
 @dataclass
@@ -634,6 +640,7 @@ class CircuitBreaker:
     probe_in_flight: bool = False
     in_flight: set[str] = field(default_factory=set)
     probe_request_id: str | None = None
+    seen_request_ids: set[str] = field(default_factory=set)
     _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
 
     def __post_init__(self) -> None:
@@ -650,7 +657,12 @@ class CircuitBreaker:
             and type(self.probe_in_flight) is bool
             and isinstance(self.in_flight,set) and len(self.in_flight)<=MAX_BREAKER_IN_FLIGHT
             and all(_identifier(request_id) for request_id in self.in_flight)
-            and (self.probe_request_id is None or _identifier(self.probe_request_id))
+            and isinstance(self.seen_request_ids,set)
+            and len(self.seen_request_ids)<=MAX_BREAKER_SEEN_REQUESTS
+            and all(_identifier(request_id) for request_id in self.seen_request_ids)
+            and self.in_flight.issubset(self.seen_request_ids)
+            and (self.probe_request_id is None or
+                 _identifier(self.probe_request_id) and self.probe_request_id in self.seen_request_ids)
             and self.probe_in_flight == (self.probe_request_id is not None)
             and not (self.state is BreakerState.CLOSED and
                      (self.opened_at is not None or self.probe_in_flight))
@@ -665,7 +677,8 @@ class CircuitBreaker:
             or not _identifier(request_id)):
             return False
         with self._lock:
-            if not self._valid_state() or request_id in self.in_flight:
+            if (not self._valid_state() or request_id in self.seen_request_ids
+                or len(self.seen_request_ids)>=MAX_BREAKER_SEEN_REQUESTS):
                 return False
             if self.state is BreakerState.OPEN:
                 if (self.opened_at is None or now < self.opened_at
@@ -675,11 +688,13 @@ class CircuitBreaker:
             if self.state is BreakerState.HALF_OPEN:
                 if self.probe_in_flight:
                     return False
+                self.seen_request_ids.add(request_id)
                 self.probe_in_flight=True
                 self.probe_request_id=request_id
                 return True
             if len(self.in_flight) >= MAX_BREAKER_IN_FLIGHT:
                 return False
+            self.seen_request_ids.add(request_id)
             self.in_flight.add(request_id)
             return True
 
@@ -726,7 +741,6 @@ class CircuitBreaker:
                 raise StageError("invalid circuit breaker state")
 
 
-
 @dataclass(frozen=True)
 class ContractPolicy:
     timeout_ms: int
@@ -763,10 +777,13 @@ def execute_bounded(policy: ContractPolicy, payload: bytes,
             continue
         except Exception:
             return "DEPENDENCY_ERROR",n
+
         if type(succeeded) is not bool:
             return "INVALID_DEPENDENCY_RESULT",n
+
         if succeeded:
             return "SUCCESS",n
+
     return "DEPENDENCY_EXHAUSTED",attempts
 
 
@@ -777,14 +794,13 @@ class LoadShedder:
     in_flight: int = 0
     queued: int = 0
     shed_count: int = 0
+    _in_flight_ids: set[str] = field(default_factory=set,repr=False)
+    _queued_ids: list[str] = field(default_factory=list,repr=False)
+    _seen_request_ids: set[str] = field(default_factory=set,repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
 
     def __post_init__(self) -> None:
-        if (type(self.max_in_flight) is not int or not 1<=self.max_in_flight<=100000
-            or type(self.max_queued) is not int or not 0<=self.max_queued<=1000000
-            or type(self.in_flight) is not int or not 0<=self.in_flight<=self.max_in_flight
-            or type(self.queued) is not int or not 0<=self.queued<=self.max_queued
-            or type(self.shed_count) is not int or not 0<=self.shed_count<2**63):
+        if not self._valid_state():
             raise StageError("invalid load shedder configuration")
 
     def _valid_state(self) -> bool:
@@ -794,16 +810,38 @@ class LoadShedder:
             and type(self.in_flight) is int and 0<=self.in_flight<=self.max_in_flight
             and type(self.queued) is int and 0<=self.queued<=self.max_queued
             and type(self.shed_count) is int and 0<=self.shed_count<2**63
+            and isinstance(self._in_flight_ids,set)
+            and isinstance(self._queued_ids,list)
+            and isinstance(self._seen_request_ids,set)
+            and self.in_flight==len(self._in_flight_ids)
+            and self.queued==len(self._queued_ids)
+            and len(self._seen_request_ids)<=MAX_LOAD_SHED_SEEN_REQUESTS
+            and all(_identifier(value) for value in self._in_flight_ids)
+            and all(_identifier(value) for value in self._queued_ids)
+            and len(self._queued_ids)==len(set(self._queued_ids))
+            and self._in_flight_ids.isdisjoint(self._queued_ids)
+            and self._in_flight_ids.issubset(self._seen_request_ids)
+            and set(self._queued_ids).issubset(self._seen_request_ids)
+            and all(_identifier(value) for value in self._seen_request_ids)
         )
 
-    def submit(self) -> str:
+    def submit(self, request_id: str) -> str:
+        if not _identifier(request_id):
+            return "DENY_INVALID_REQUEST"
         with self._lock:
             if not self._valid_state():
                 return "DENY_CONFIGURATION"
+            if request_id in self._seen_request_ids:
+                return "DENY_DUPLICATE"
+            if len(self._seen_request_ids)>=MAX_LOAD_SHED_SEEN_REQUESTS:
+                return "DENY_REQUEST_LEDGER_CAPACITY"
+            self._seen_request_ids.add(request_id)
             if self.in_flight < self.max_in_flight:
+                self._in_flight_ids.add(request_id)
                 self.in_flight += 1
                 return "ADMIT"
             if self.queued < self.max_queued:
+                self._queued_ids.append(request_id)
                 self.queued += 1
                 return "QUEUE"
             if self.shed_count >= 2**63-1:
@@ -811,15 +849,21 @@ class LoadShedder:
             self.shed_count += 1
             return "SHED"
 
-    def complete(self) -> None:
+    def complete(self, request_id: str) -> str | None:
+        if not _identifier(request_id):
+            raise StageError("invalid load shedder completion ID")
         with self._lock:
-            if not self._valid_state() or self.in_flight <= 0:
-                raise StageError("invalid load shedder completion")
+            if not self._valid_state() or request_id not in self._in_flight_ids:
+                raise StageError("completion does not match an active request")
+            self._in_flight_ids.remove(request_id)
             self.in_flight -= 1
-            if self.queued:
+            promoted: str | None = None
+            if self._queued_ids:
+                promoted = self._queued_ids.pop(0)
                 self.queued -= 1
+                self._in_flight_ids.add(promoted)
                 self.in_flight += 1
-
+            return promoted
 
 
 # 0.71 — OmniStrategy
