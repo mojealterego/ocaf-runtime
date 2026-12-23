@@ -243,3 +243,8 @@ No hosted CI result is inferred. No hardware, production service, external provi
 ## 2026-12-23 — OmniPhys signed identity/key-separation follow-up
 
 The current 0.66 inventory supersedes earlier checkpoint counts: **21 Python test methods, 19 Rust unit-test functions and 1 Rust TCP/Zenoh integration test**. The Rust and Python contracts now bind identity proofs to a credential digest and use a distinct identity-verification key, separate from the capability-signing key. The Rust constructors and Python simulator reject key reuse. Exact source pins and open provisioning risks are documented in the [OmniPhys audit](STAGE066_OMNIPHYS_SIMULATION_2026-12-10.md). No execution PASS is claimed.
+
+
+## 2026-12-23 — OmniPhys foreign-issuer key rejection
+
+0.66 now has 22 authored Python test methods, 20 Rust unit-test functions and 1 Rust TCP/Zenoh integration test. New negative cases reject an identity proof signed with a different issuer key in both language models. All are source inventory, not executed results.
