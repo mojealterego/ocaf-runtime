@@ -204,3 +204,10 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Current 0.67–0.77 source inventory: **118 stage test methods plus 2 shared numeric-validation tests (120 total)**. Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=17, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
 - Current source pins: `scripts/omni_ecosystem_sim.py` `7df2697d03bd20271eece0910b238a0d2bcc750a`; `scripts/tests/test_omni_ecosystem_sim.py` `e42f56852b8ac23e88a3863f8cdde5ca3c855bec`.
 - Execution remains pending: GitHub Actions has no runner/step logs in this repository at the current head; local Cargo/Rust are unavailable and the remote CPU job was denied. No PASS is inferred.
+
+
+## 2026-12-23 — focused test gate ordering
+
+- Moved the 0.66–0.70 Python regression commands to immediately after checkout in `.github/workflows/rust.yml`, before the external Tree-sitter installation. The tests themselves depend only on the Python standard library.
+- Workflow source blob: `edfd4c18c395088bab8da624a8a63861b09f5a98`.
+- The push run for current head `bac4aab91253ccacff506307b7789db7aa23a057` still failed before runner allocation (`runner_id=0`, `steps=[]`); logs are unavailable. This is infrastructure failure, not evidence that the source tests passed or failed.
