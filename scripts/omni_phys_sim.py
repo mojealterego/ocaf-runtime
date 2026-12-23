@@ -126,8 +126,8 @@ class OmniPhysSimulator:
     @staticmethod
     def _identity_payload(tenant_id: str, device_id: str, credential_digest: str) -> bytes:
         return (
-            "ocaf-omni-phys-device-identity-v1\\n"
-            f"{tenant_id}\\n{device_id}\\n{credential_digest}"
+            "ocaf-omni-phys-device-identity-v1\n"
+            f"{tenant_id}\n{device_id}\n{credential_digest}"
         ).encode("ascii")
 
     def issue_device_identity(
