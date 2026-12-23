@@ -180,7 +180,7 @@ No hosted CI result is inferred. No hardware, production service, external provi
 
 - **0.67 cross-instance SQLite:** added a regression with two independent `BitemporalGraph` connections targeting the same WAL database. Concurrent identical writes must both return the same digest and persist one visible record; concurrent conflicting contents sharing a tenant/memory/transaction identity must yield exactly one accepted and one denied write. Stage 0.67 now has 20 authored tests.
 - **0.69 deterministic epsilon exploration:** exploration now selects a seed-derived alternative index across all eligible non-primary providers, rather than always selecting the second-ranked offer. The `exploration` result is false when only one provider is eligible. Added a regression proving selection of a lower-ranked third provider with a fixed seed and correct single-provider behavior. Stage 0.69 now has 6 authored tests.
-- **Current 0.67–0.77 source inventory:** 123 stage test methods plus 2 shared numeric-validation tests (125 total). Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=22, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
+- **Current 0.67–0.77 source inventory:** 124 stage test methods plus 2 shared numeric-validation tests (126 total). Counts: 0.67=20, 0.68=18, 0.69=6, 0.70=22, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
 - Current source pins: `scripts/omni_ecosystem_sim.py` `7df2697d03bd20271eece0910b238a0d2bcc750a`; `scripts/tests/test_omni_ecosystem_sim.py` `ba862edc600215e1c5372c4847377bfcd0bac8fe`.
 - **Execution status:** no exact-source Python or Cargo test has been executed in this session. The last Rust CI run at `cd93b7737eb44d38ef2249edd7cbc8aa475928b3` failed in approximately six seconds with `runner_id=0`, empty steps and unavailable logs; a remote CPU test job was unavailable due HTTP 402. No PASS is inferred from authored tests.
 - These local models still do not provide cross-host consensus, durable distributed request-ID tombstones, statistically validated online routing or hardware integration. All remain explicit open acceptance items; `production_approved=false`.
@@ -248,3 +248,12 @@ The current 0.66 inventory supersedes earlier checkpoint counts: **21 Python tes
 ## 2026-12-23 — OmniPhys foreign-issuer key rejection
 
 0.66 now has 22 authored Python test methods, 20 Rust unit-test functions and 1 Rust TCP/Zenoh integration test. New negative cases reject an identity proof signed with a different issuer key in both language models. All are source inventory, not executed results.
+
+
+## 2026-12-23 — future cache access timestamps denied in OmniSleep
+
+- 0.68 `MemoryConsolidator.plan()` now fails closed if any retained cache entry has `last_access > now`. A future timestamp previously produced a negative age, which was clamped to zero and could keep an entry artificially fresh.
+- Added a regression with `created_at=100`, `last_access=101`, and `plan(now=100)`; plan creation must raise `StageError`.
+- Stage 0.68 now has **18** authored tests. Current 0.67–0.77 source inventory: **124 stage test methods plus 2 shared numeric-validation tests (126 total)**. Counts: 0.67=20, 0.68=18, 0.69=6, 0.70=22, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
+- Current source pins: `scripts/omni_ecosystem_sim.py` `577d67252ece92e5c16536ac23b9016dd213ed73`; `scripts/tests/test_omni_ecosystem_sim.py` `4e6bb081c37913d61543dd344501a8c837dfaffe`.
+- Test is source-authored and not yet executed. Stage 0.68 remains `ACTIVE_TECHNICAL_OPEN`; no PASS or production approval is claimed.
