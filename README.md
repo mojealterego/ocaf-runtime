@@ -2063,3 +2063,8 @@ A final 0.66 negative test now proves that an identity proof signed with an unre
 ### 2026-12-23 — future-dated cache records rejected
 
 0.68 `MemoryConsolidator.plan()` now rejects cache entries whose `last_access` is later than the plan clock. The previous clamp-to-zero age could leave future-dated records artificially fresh. Added one negative regression. Current 0.68 authored tests: 18; current 0.67–0.77 inventory: 124 stage tests plus 2 shared numeric tests (126 total). Execution remains pending.
+
+
+### 2026-12-23 — deterministic SQLite contention test
+
+The 0.67 shared SQLite connection test now observes the actual reader lock-acquisition attempt before asserting blocking. This removes a scheduler-startup false-positive window. Test counts do not change; the 0.67–0.77 source suite remains 124 stage tests plus 2 shared numeric-validator tests (126 total). Execution remains pending.
