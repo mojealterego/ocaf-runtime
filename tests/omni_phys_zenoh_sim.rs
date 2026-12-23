@@ -3,11 +3,33 @@
 use std::net::TcpListener;
 use std::time::Duration;
 
+use hmac::{Hmac, Mac};
+use sha2::Sha256;
+
 use ocaf_runtime::omni_phys::{
     Decision, DenyReason, DeviceIdentity, OmniPhysGate, PhysicalCommand, SafetySnapshot,
     OMNI_PHYS_SIMULATION_TOPIC,
 };
 use ocaf_runtime::transport::{ZenohOmniPhysSimulationAdapter, ZenohTransport};
+
+type HmacSha256 = Hmac<Sha256>;
+
+fn signed_identity(key: &[u8], device_id: &str, tenant_id: &str) -> DeviceIdentity {
+    let mut identity = DeviceIdentity {
+        device_id: device_id.into(),
+        tenant_id: tenant_id.into(),
+        authenticated: true,
+        identity_proof: Vec::new(),
+    };
+    let canonical = format!(
+        "ocaf-omni-phys-device-identity-v1\n{}\n{}",
+        identity.tenant_id, identity.device_id
+    );
+    let mut mac = HmacSha256::new_from_slice(key).expect("valid HMAC key");
+    mac.update(canonical.as_bytes());
+    identity.identity_proof = mac.finalize().into_bytes().to_vec();
+    identity
+}
 
 /// Verifies a real local two-session Zenoh publish while keeping OmniPhys
 /// strictly simulation-only. DENY and replay decisions must not publish.
@@ -43,11 +65,11 @@ async fn omni_phys_publishes_only_valid_simulation_envelopes_over_zenoh() -> any
     let gate = OmniPhysGate::with_replay_db(signing_key, &replay_path)
         .map_err(|reason| anyhow::anyhow!("open durable replay gate: {reason:?}"))?;
 
-    let identity = DeviceIdentity {
-        device_id: "robot_zenoh_1".into(),
-        tenant_id: "tenant_zenoh_a".into(),
-        authenticated: true,
-    };
+    let identity = signed_identity(
+        b"omni-phys-zenoh-integration-key-32!!",
+        "robot_zenoh_1",
+        "tenant_zenoh_a",
+    );
     let unauthenticated = DeviceIdentity {
         authenticated: false,
         ..identity.clone()
