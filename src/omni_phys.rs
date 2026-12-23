@@ -597,11 +597,7 @@ mod tests {
                 b"omni-phys-process-test-key-material-32!".to_vec(),
                 &db_path,
             ).unwrap();
-            let identity = DeviceIdentity {
-                device_id: "robot_process".into(),
-                tenant_id: "tenant_process".into(),
-                authenticated: true,
-            };
+            let identity = signed_identity(&gate, "robot_process", "tenant_process");
             let safety = SafetySnapshot {
                 emergency_stop_latched: false,
                 watchdog_heartbeat_at: 100,
