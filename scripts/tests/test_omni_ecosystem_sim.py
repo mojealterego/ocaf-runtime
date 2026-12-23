@@ -2,7 +2,7 @@ import hashlib
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier, Event
+from threading import Barrier, Event, RLock, get_ident
 from dataclasses import replace
 from pathlib import Path
 
@@ -343,18 +343,41 @@ class Stage067CogTests(unittest.TestCase):
             graph_b.close()
 
     def test_as_of_read_waits_for_shared_sqlite_connection_lock(self):
+        class ObservedRLock:
+            def __init__(self):
+                self._lock = RLock()
+                self._owner = None
+                self._depth = 0
+                self.contended = Event()
+
+            def __enter__(self):
+                caller = get_ident()
+                if self._owner is not None and self._owner != caller:
+                    self.contended.set()
+                self._lock.acquire()
+                if self._owner == caller:
+                    self._depth += 1
+                else:
+                    self._owner = caller
+                    self._depth = 1
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                self._depth -= 1
+                if self._depth == 0:
+                    self._owner = None
+                self._lock.release()
+                return False
+
         with tempfile.TemporaryDirectory() as d:
             graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
-            started = Event()
-
-            def read_snapshot():
-                started.set()
-                return graph.as_of("tenant_a", 1, 1)
+            observed_lock = ObservedRLock()
+            graph._lock = observed_lock
 
             with ThreadPoolExecutor(max_workers=1) as pool:
                 with graph._lock:
-                    pending = pool.submit(read_snapshot)
-                    self.assertTrue(started.wait(timeout=2))
+                    pending = pool.submit(graph.as_of, "tenant_a", 1, 1)
+                    self.assertTrue(observed_lock.contended.wait(timeout=2))
                     with self.assertRaises(TimeoutError):
                         pending.result(timeout=0.05)
                 self.assertEqual(pending.result(timeout=2), [])
