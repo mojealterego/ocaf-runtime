@@ -563,6 +563,26 @@ class Stage069ArbitrageTests(unittest.TestCase):
         decision=router.choose(epsilon=0,max_cost=.5,max_latency_ms=100)
         self.assertEqual(decision.primary,"b"); self.assertEqual(decision.fallback,"a")
 
+    def test_exploration_selects_seeded_alternative_and_is_false_without_one(self):
+        offers = [
+            ProviderOffer("provider_a", .9, .1, 10, True, 20),
+            ProviderOffer("provider_b", .8, .1, 10, True, 20),
+            ProviderOffer("provider_c", .7, .1, 10, True, 20),
+        ]
+        exploratory = SlaRouter(offers, seed=10_001).choose(
+            epsilon=1, max_cost=1, max_latency_ms=20
+        )
+        self.assertTrue(exploratory.exploration)
+        self.assertEqual(exploratory.primary, "provider_c")
+        self.assertEqual(exploratory.fallback, "provider_a")
+
+        single = SlaRouter([offers[0]], seed=10_001).choose(
+            epsilon=1, max_cost=1, max_latency_ms=20
+        )
+        self.assertFalse(single.exploration)
+        self.assertEqual(single.primary, "provider_a")
+        self.assertIsNone(single.fallback)
+
     def test_all_providers_unavailable_fails_closed(self):
         with self.assertRaises(StageError):
             SlaRouter([ProviderOffer("down",.9,.1,10,False,20)]).choose(
