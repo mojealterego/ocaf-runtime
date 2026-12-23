@@ -775,6 +775,50 @@ mod tests {
     }
 
     #[test]
+    fn unsigned_and_tampered_device_identity_proofs_are_denied() {
+        let (gate, identity, safety, command) = setup();
+
+        let mut unsigned = identity.clone();
+        unsigned.identity_proof.clear();
+        assert_eq!(
+            gate.evaluate(&command, &unsigned, &safety, 101),
+            Decision::Deny(DenyReason::DeviceUnauthenticated)
+        );
+
+        let mut tampered = identity.clone();
+        tampered.identity_proof[0] ^= 0x80;
+        assert_eq!(
+            gate.evaluate(&command, &tampered, &safety, 101),
+            Decision::Deny(DenyReason::DeviceUnauthenticated)
+        );
+    }
+
+    #[test]
+    fn signed_device_identity_proof_cannot_be_transplanted_to_another_device() {
+        let (gate, identity, safety, command) = setup();
+        let mut transplanted_identity = identity.clone();
+        transplanted_identity.device_id = "robot_2".into();
+
+        let capability = gate.issue_capability(
+            "tenant_a".into(),
+            "operator_1".into(),
+            "robot_2".into(),
+            ["arm.move".to_string()].into_iter().collect(),
+            100,
+            120,
+            "nonce_robot_2".into(),
+        ).unwrap();
+        let mut transplanted_command = command.clone();
+        transplanted_command.device_id = "robot_2".into();
+        transplanted_command.capability = capability;
+
+        assert_eq!(
+            gate.evaluate(&transplanted_command, &transplanted_identity, &safety, 101),
+            Decision::Deny(DenyReason::DeviceUnauthenticated)
+        );
+    }
+
+    #[test]
     fn capability_tampering_and_watchdog_expiry_are_denied() {
         let (gate,identity,mut safety,mut command)=setup();
         command.capability.actions.insert("arm.calibrate".into());
