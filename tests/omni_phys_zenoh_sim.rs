@@ -85,7 +85,27 @@ async fn omni_phys_publishes_only_valid_simulation_envelopes_over_zenoh() -> any
     assert_eq!(denied, Decision::Deny(DenyReason::DeviceUnauthenticated));
     match tokio::time::timeout(Duration::from_millis(150), subscriber.recv_async()).await {
         Err(_) => {}
-        Ok(Ok(_)) => anyhow::bail!("a denied OmniPhys request published a simulation message"),
+        Ok(Ok(_)) => anyhow::bail!("an unauthenticated OmniPhys request published a simulation message"),
+        Ok(Err(error)) => anyhow::bail!("Zenoh subscriber failed: {error}"),
+    }
+
+    let mut emergency_stopped = safety.clone();
+    emergency_stopped.emergency_stop_latched = true;
+    let estopped = adapter.dispatch(&command, &identity, &emergency_stopped, 101).await?;
+    assert_eq!(estopped, Decision::Deny(DenyReason::EmergencyStop));
+    match tokio::time::timeout(Duration::from_millis(150), subscriber.recv_async()).await {
+        Err(_) => {}
+        Ok(Ok(_)) => anyhow::bail!("an E-STOP-latched request published a simulation message"),
+        Ok(Err(error)) => anyhow::bail!("Zenoh subscriber failed: {error}"),
+    }
+
+    let mut open_interlock = safety.clone();
+    open_interlock.interlocks_closed = vec![false];
+    let interlocked = adapter.dispatch(&command, &identity, &open_interlock, 101).await?;
+    assert_eq!(interlocked, Decision::Deny(DenyReason::InterlockOpen));
+    match tokio::time::timeout(Duration::from_millis(150), subscriber.recv_async()).await {
+        Err(_) => {}
+        Ok(Ok(_)) => anyhow::bail!("an open-interlock request published a simulation message"),
         Ok(Err(error)) => anyhow::bail!("Zenoh subscriber failed: {error}"),
     }
 
