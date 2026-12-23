@@ -108,9 +108,11 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 ## 2026-12-12 — local two-session Zenoh integration regression (SOURCE_COMMITTED / EXECUTION_PENDING)
 
 - Added `tests/omni_phys_zenoh_sim.rs`, compiled only with the `zenoh` feature. The test opens a peer session and a client session over a loopback TCP endpoint and subscribes only to the fixed `ocaf/simulation/omni-phys/command` expression.
-- The test covers three outcomes: unauthenticated device is DENY and publishes nothing; an authorized simulation request emits exactly the versioned `SIMULATION_ONLY` envelope containing only the command digest; replay is denied and emits no second message.
+- The test covers five outcomes: unauthenticated identity, latched E-STOP and open interlock each return DENY without publication; an authorized simulation request emits exactly the versioned `SIMULATION_ONLY` envelope containing only the command digest; replay is denied and emits no second message.
 - The assertion explicitly rejects actuator/action and device identifiers in the published payload. This is a local transport integration fixture, not device-originated identity, safety PLC, cross-host fencing or HIL.
-- Test source blob: `b88f89d3ecc04485a3f7226dd40c7ddbd88fee63`. Added Cargo CI command: `cargo test --locked --features zenoh --test omni_phys_zenoh_sim -- --test-threads=1`; workflow blob: `8f9f92373946e3f539c2b434c81fe9da265d64b0`.
+- Test source blob: `05ae03c9a94e303c05949ac995a7a07479bd5835`. Added Cargo CI command: `cargo test --locked --features zenoh --test omni_phys_zenoh_sim -- --test-threads=1`; workflow blob: `8f9f92373946e3f539c2b434c81fe9da265d64b0`.
 - Current authored inventory: 16 Python unit methods, 15 Rust unit-test functions and 1 Rust TCP/Zenoh integration test. None of the added source tests is claimed as executed PASS.
 - All available GitHub Actions attempts in this session terminate before exposing a runner/step list (`runner_id=0`, `steps=[]`); job logs are unavailable. No Cargo compile, Zenoh integration or Python exact-blob PASS is claimed.
 - Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN`, `deployment_type=simulation_only`, `production_approved=false`.
+
+- Additional safety regression coverage (test blob `05ae03c9a94e303c05949ac995a7a07479bd5835`): E-STOP latch and open-interlock denials are asserted at the real loopback Zenoh adapter boundary, with an explicit no-message check after each denial. This remains an authored integration test, not executed PASS.
