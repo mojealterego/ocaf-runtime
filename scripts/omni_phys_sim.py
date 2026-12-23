@@ -45,6 +45,7 @@ class DeviceIdentity:
     tenant_id: str
     authenticated: bool
     credential_digest: str
+    identity_signature: str
 
 
 @dataclass(frozen=True)
@@ -122,6 +123,24 @@ class OmniPhysSimulator:
         }
         return json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
 
+    @staticmethod
+    def _identity_payload(tenant_id: str, device_id: str, credential_digest: str) -> bytes:
+        return (
+            "ocaf-omni-phys-device-identity-v1\\n"
+            f"{tenant_id}\\n{device_id}\\n{credential_digest}"
+        ).encode("ascii")
+
+    def issue_device_identity(
+        self, device_id: str, tenant_id: str, credential_digest: str
+    ) -> DeviceIdentity:
+        if (not self._valid_id(device_id) or not self._valid_id(tenant_id)
+            or not isinstance(credential_digest, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", credential_digest)):
+            raise ValueError("invalid device identity claim")
+        payload = self._identity_payload(tenant_id, device_id, credential_digest)
+        signature = hmac.new(self.signing_key, payload, hashlib.sha256).hexdigest()
+        return DeviceIdentity(device_id, tenant_id, True, credential_digest, signature)
+
     def issue_capability(
         self, tenant_id: str, actor_id: str, device_id: str,
         actions: FrozenSet[str], issued_at: int, expires_at: int, nonce: str
@@ -168,17 +187,25 @@ class OmniPhysSimulator:
         if not all(self._valid_id(v) for v in (
             command.command_id, command.tenant_id, command.actor_id,
             command.device_id, command.action, identity.device_id,
-            identity.tenant_id, identity.credential_digest
-        )):
+            identity.tenant_id
+        )) or not _sha256_hex(identity.credential_digest):
             return deny(DenyReason.INVALID_INPUT)
         if type(command.issued_at) is not int or command.issued_at <= 0:
             return deny(DenyReason.INVALID_INPUT)
         if command.issued_at > now + _MAX_CLOCK_SKEW_SECONDS or now - command.issued_at > _MAX_TTL_SECONDS:
             return deny(DenyReason.EXPIRED_CAPABILITY)
-        if identity.authenticated is not True:
-            return deny(DenyReason.DEVICE_UNAUTHENTICATED)
         if command.device_id != identity.device_id or command.tenant_id != identity.tenant_id:
             return deny(DenyReason.TENANT_MISMATCH)
+        if identity.authenticated is not True or not _sha256_hex(identity.identity_signature):
+            return deny(DenyReason.DEVICE_UNAUTHENTICATED)
+        identity_payload = self._identity_payload(
+            identity.tenant_id, identity.device_id, identity.credential_digest
+        )
+        expected_identity_signature = hmac.new(
+            self.signing_key, identity_payload, hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(expected_identity_signature, identity.identity_signature):
+            return deny(DenyReason.DEVICE_UNAUTHENTICATED)
         cap = command.capability
         if not isinstance(cap.actions, frozenset) or not cap.actions or len(cap.actions) > 16 or not all(self._valid_id(a) for a in cap.actions):
             return deny(DenyReason.INVALID_CAPABILITY)
