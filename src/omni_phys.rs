@@ -883,6 +883,19 @@ mod tests {
     }
 
     #[test]
+    fn identity_proof_from_untrusted_authority_key_is_denied() {
+        let (gate, mut identity, safety, command) = setup();
+        let foreign_key = b"omni-phys-foreign-identity-key-material-32!";
+        let mut mac = HmacSha256::new_from_slice(foreign_key).unwrap();
+        mac.update(&identity.proof_payload());
+        identity.identity_proof = mac.finalize().into_bytes().to_vec();
+        assert_eq!(
+            gate.evaluate(&command, &identity, &safety, 101),
+            Decision::Deny(DenyReason::DeviceUnauthenticated)
+        );
+    }
+
+    #[test]
     fn identity_proof_key_cannot_sign_physical_capabilities() {
         let (gate, identity, safety, mut command) = setup();
         command.capability.signature = identity.identity_proof.clone();
