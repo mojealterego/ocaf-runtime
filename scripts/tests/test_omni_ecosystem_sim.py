@@ -500,6 +500,12 @@ class Stage068SleepTests(unittest.TestCase):
         with self.assertRaises(StageError):
             store.plan(2, float("nan"))
 
+    def test_plan_rejects_cache_last_access_from_the_future(self):
+        future_entry = CacheEntry("future", "a" * 64, .5, 100, 101, 20)
+        store = MemoryConsolidator([future_entry])
+        with self.assertRaises(StageError):
+            store.plan(100)
+
     def test_scheduler_rejects_invalid_completion_timestamp(self):
         scheduler = ConsolidationScheduler(10, 10)
         for value in (True, 0, -1, "20", None):
