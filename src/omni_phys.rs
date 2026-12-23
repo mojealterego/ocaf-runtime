@@ -827,6 +827,20 @@ mod tests {
             gate.evaluate(&transplanted_command, &transplanted_identity, &safety, 101),
             Decision::Deny(DenyReason::DeviceUnauthenticated)
         );
+
+        let mut changed_credential = identity.clone();
+        changed_credential.credential_digest = "b".repeat(64);
+        assert_eq!(
+            gate.evaluate(&command, &changed_credential, &safety, 101),
+            Decision::Deny(DenyReason::DeviceUnauthenticated)
+        );
+
+        let mut malformed_credential = identity.clone();
+        malformed_credential.credential_digest = "not-a-sha256".into();
+        assert_eq!(
+            gate.evaluate(&command, &malformed_credential, &safety, 101),
+            Decision::Deny(DenyReason::DeviceUnauthenticated)
+        );
     }
 
     #[test]
