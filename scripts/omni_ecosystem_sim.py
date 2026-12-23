@@ -17,6 +17,7 @@ import json
 import math
 import sqlite3
 import threading
+import time
 from types import MappingProxyType
 from typing import Callable, ClassVar, Iterable, Mapping, Sequence
 
@@ -771,24 +772,63 @@ class ContractPolicy:
 
 def execute_bounded(policy: ContractPolicy, payload: bytes,
                     dependency: Callable[[int], bool], *,
-                    now: int, failure_budget: int = 2) -> tuple[str,int]:
+                    now: int, failure_budget: int = 2,
+                    clock_ns: Callable[[], int] | None = None) -> tuple[str,int]:
     if (not isinstance(policy,ContractPolicy) or not policy.validate()
         or not isinstance(payload,bytes) or len(payload)>policy.max_payload_bytes
         or type(now) is not int or now<=0
         or type(failure_budget) is not int or not 0<=failure_budget<=100
-        or not callable(dependency)):
+        or not callable(dependency)
+        or clock_ns is not None and not callable(clock_ns)):
         return "DENY_INVALID_CONTRACT",0
     if not policy.idempotent and policy.max_attempts>1:
         return "DENY_NON_IDEMPOTENT_RETRY",0
+
+    read_clock = clock_ns if clock_ns is not None else time.monotonic_ns
+    try:
+        started_ns = read_clock()
+    except Exception:
+        return "DENY_INVALID_CLOCK",0
+    if type(started_ns) is not int or not 0 <= started_ns < 2**63:
+        return "DENY_INVALID_CLOCK",0
+    deadline_ns = started_ns + policy.timeout_ms * 1_000_000
+    if deadline_ns >= 2**63:
+        return "DENY_INVALID_CLOCK",0
+
     attempts=min(policy.max_attempts,failure_budget+1)
+    last_clock_ns = started_ns
     for n in range(1,attempts+1):
+        try:
+            attempt_started_ns = read_clock()
+        except Exception:
+            return "DENY_INVALID_CLOCK",n-1
+        if (type(attempt_started_ns) is not int
+            or not last_clock_ns <= attempt_started_ns < 2**63):
+            return "DENY_INVALID_CLOCK",n-1
+        last_clock_ns = attempt_started_ns
+        if attempt_started_ns >= deadline_ns:
+            return "DEPENDENCY_TIMEOUT",n-1
+
         try:
             succeeded=dependency(n)
         except (TimeoutError,ConnectionError):
-            continue
+            succeeded = None
         except Exception:
             return "DEPENDENCY_ERROR",n
 
+        try:
+            completed_ns = read_clock()
+        except Exception:
+            return "DENY_INVALID_CLOCK",n
+        if (type(completed_ns) is not int
+            or not attempt_started_ns <= completed_ns < 2**63):
+            return "DENY_INVALID_CLOCK",n
+        last_clock_ns = completed_ns
+        if completed_ns >= deadline_ns:
+            return "DEPENDENCY_TIMEOUT",n
+
+        if succeeded is None:
+            continue
         if type(succeeded) is not bool:
             return "INVALID_DEPENDENCY_RESULT",n
 
