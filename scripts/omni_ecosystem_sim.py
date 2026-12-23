@@ -647,10 +647,15 @@ class CircuitBreaker:
     failures: int = 0
     opened_at: int | None = None
     probe_in_flight: bool = False
-    in_flight: set[str] = field(default_factory=set)
+    _in_flight_ids: set[str] = field(default_factory=set,repr=False)
     probe_request_id: str | None = None
     _seen_request_ids: set[str] = field(default_factory=set,repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
+
+    @property
+    def in_flight(self) -> frozenset[str]:
+        """Read-only view of active request IDs."""
+        return frozenset(self._in_flight_ids)
 
     def __post_init__(self) -> None:
         if not self._valid_state():
@@ -664,7 +669,7 @@ class CircuitBreaker:
             and type(self.failures) is int and 0<=self.failures<=self.failure_threshold
             and (self.opened_at is None or type(self.opened_at) is int and 0<self.opened_at<2**63)
             and type(self.probe_in_flight) is bool
-            and isinstance(self.in_flight,set) and len(self.in_flight)<=MAX_BREAKER_IN_FLIGHT
+            and isinstance(self._in_flight_ids,set) and len(self.in_flight)<=MAX_BREAKER_IN_FLIGHT
             and isinstance(self._seen_request_ids,set)
             and len(self._seen_request_ids)<=MAX_BREAKER_SEEN_REQUESTS
             and (self.probe_request_id is None or
