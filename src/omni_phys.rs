@@ -461,6 +461,9 @@ where
 mod tests {
     use super::*;
 
+    const TEST_CAPABILITY_KEY: &[u8] = b"omni-phys-native-test-key-material-32!";
+    const TEST_IDENTITY_KEY: &[u8] = b"omni-phys-identity-test-key-material-32!";
+
     fn signed_identity(gate: &OmniPhysGate, device_id: &str, tenant_id: &str) -> DeviceIdentity {
         let mut identity = DeviceIdentity {
             device_id: device_id.into(),
@@ -476,7 +479,10 @@ mod tests {
     }
 
     fn setup() -> (OmniPhysGate, DeviceIdentity, SafetySnapshot, PhysicalCommand) {
-        let gate = OmniPhysGate::new(b"omni-phys-native-test-key-material-32!".to_vec()).unwrap();
+        let gate = OmniPhysGate::new(
+            TEST_CAPABILITY_KEY.to_vec(),
+            TEST_IDENTITY_KEY.to_vec(),
+        ).unwrap();
         let identity = signed_identity(&gate, "robot_1", "tenant_a");
         let safety = SafetySnapshot {
             emergency_stop_latched:false, watchdog_heartbeat_at:100, watchdog_timeout_secs:5,
@@ -495,9 +501,14 @@ mod tests {
     fn durable_replay_store_rejects_reuse_across_gate_instances() {
         let dir = tempfile::tempdir().unwrap();
         let db_path = dir.path().join("omni-phys-replay.sqlite");
-        let key = b"omni-phys-native-test-key-material-32!".to_vec();
-        let gate_a = OmniPhysGate::with_replay_db(key.clone(), &db_path).unwrap();
-        let gate_b = OmniPhysGate::with_replay_db(key, &db_path).unwrap();
+        let capability_key = TEST_CAPABILITY_KEY.to_vec();
+        let identity_key = TEST_IDENTITY_KEY.to_vec();
+        let gate_a = OmniPhysGate::with_replay_db(
+            capability_key.clone(), identity_key.clone(), &db_path
+        ).unwrap();
+        let gate_b = OmniPhysGate::with_replay_db(
+            capability_key, identity_key, &db_path
+        ).unwrap();
         let identity = signed_identity(&gate_a, "robot_1", "tenant_a");
         let safety = SafetySnapshot {
             emergency_stop_latched: false, watchdog_heartbeat_at: 100,
@@ -526,9 +537,14 @@ mod tests {
 
         let dir = tempfile::tempdir().unwrap();
         let db_path = dir.path().join("omni-phys-race.sqlite");
-        let key = b"omni-phys-native-test-key-material-32!".to_vec();
-        let gate_a = OmniPhysGate::with_replay_db(key.clone(), &db_path).unwrap();
-        let gate_b = OmniPhysGate::with_replay_db(key, &db_path).unwrap();
+        let capability_key = TEST_CAPABILITY_KEY.to_vec();
+        let identity_key = TEST_IDENTITY_KEY.to_vec();
+        let gate_a = OmniPhysGate::with_replay_db(
+            capability_key.clone(), identity_key.clone(), &db_path
+        ).unwrap();
+        let gate_b = OmniPhysGate::with_replay_db(
+            capability_key, identity_key, &db_path
+        ).unwrap();
         let capability = gate_a.issue_capability(
             "tenant_a".into(), "operator_1".into(), "robot_1".into(),
             ["arm.move".to_string()].into_iter().collect(), 100, 120, "nonce_race".into(),
@@ -577,7 +593,8 @@ mod tests {
         const CHILD_ENV: &str = "OCAF_OMNI_PHYS_REPLAY_CHILD_DB";
         if let Some(db_path) = std::env::var_os(CHILD_ENV) {
             let gate = OmniPhysGate::with_replay_db(
-                b"omni-phys-process-test-key-material-32!".to_vec(),
+                b"omni-phys-process-capability-key-32!!".to_vec(),
+                b"omni-phys-process-identity-key-material-32!".to_vec(),
                 db_path,
             ).unwrap();
             let identity = signed_identity(&gate, "robot_process", "tenant_process");
@@ -618,7 +635,8 @@ mod tests {
         let db_path = directory.path().join("omni-phys-process-restart.sqlite");
         {
             let gate = OmniPhysGate::with_replay_db(
-                b"omni-phys-process-test-key-material-32!".to_vec(),
+                b"omni-phys-process-capability-key-32!!".to_vec(),
+                b"omni-phys-process-identity-key-material-32!".to_vec(),
                 &db_path,
             ).unwrap();
             let identity = signed_identity(&gate, "robot_process", "tenant_process");
@@ -671,7 +689,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let db_path = dir.path().join("omni-phys-replay-scope.sqlite");
         let gate = OmniPhysGate::with_replay_db(
-            b"omni-phys-native-test-key-material-32!".to_vec(),
+            TEST_CAPABILITY_KEY.to_vec(),
+            TEST_IDENTITY_KEY.to_vec(),
             &db_path,
         ).unwrap();
         let safety = SafetySnapshot {
@@ -730,7 +749,8 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let db_path = directory.path().join("legacy-replay.sqlite");
         let gate = OmniPhysGate::with_replay_db(
-            b"omni-phys-native-test-key-material-32!".to_vec(),
+            TEST_CAPABILITY_KEY.to_vec(),
+            TEST_IDENTITY_KEY.to_vec(),
             &db_path,
         ).unwrap();
         {
@@ -765,7 +785,9 @@ mod tests {
         let invalid_path = dir.path().join("missing-parent").join("store.sqlite");
         assert_eq!(
             OmniPhysGate::with_replay_db(
-                b"omni-phys-native-test-key-material-32!".to_vec(), invalid_path
+                TEST_CAPABILITY_KEY.to_vec(),
+                TEST_IDENTITY_KEY.to_vec(),
+                invalid_path
             ).err(),
             Some(DenyReason::ReplayStoreUnavailable)
         );
@@ -906,7 +928,8 @@ mod tests {
     #[test]
     fn simulation_adapter_dispatches_only_gate_admitted_commands() {
         let gate = OmniPhysGate::new(
-            b"omni-phys-adapter-test-key-material-32!".to_vec()
+            b"omni-phys-adapter-capability-key-32!!".to_vec(),
+            b"omni-phys-adapter-identity-key-material-32!".to_vec(),
         ).unwrap();
         let identity = signed_identity(&gate, "robot_adapter", "tenant_adapter");
         let safety = SafetySnapshot {
