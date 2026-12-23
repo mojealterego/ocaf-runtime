@@ -40,7 +40,25 @@ pub enum Decision {
 pub struct DeviceIdentity {
     pub device_id: String,
     pub tenant_id: String,
+    /// An upstream authentication assertion; it is never trusted without proof verification.
     pub authenticated: bool,
+    /// HMAC-SHA256 proof over the versioned tenant/device identity tuple.
+    pub identity_proof: Vec<u8>,
+}
+
+impl DeviceIdentity {
+    fn canonical(&self) -> Vec<u8> {
+        format!(
+            "ocaf-omni-phys-device-identity-v1\n{}\n{}",
+            self.tenant_id, self.device_id
+        ).into_bytes()
+    }
+
+    fn verify(&self, key: &[u8]) -> bool {
+        let Ok(mut mac) = HmacSha256::new_from_slice(key) else { return false; };
+        mac.update(&self.canonical());
+        mac.verify_slice(&self.identity_proof).is_ok()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -195,13 +213,13 @@ impl OmniPhysGate {
             || !valid_id(&command.action) || command.issued_at == 0 {
             return deny(DenyReason::InvalidInput);
         }
-        if !identity.authenticated {
-            return deny(DenyReason::DeviceUnauthenticated);
-        }
         if !valid_id(&identity.device_id) || !valid_id(&identity.tenant_id)
             || identity.device_id != command.device_id
             || identity.tenant_id != command.tenant_id {
             return deny(DenyReason::TenantMismatch);
+        }
+        if !identity.authenticated || !identity.verify(&self.signing_key) {
+            return deny(DenyReason::DeviceUnauthenticated);
         }
         let cap = &command.capability;
         if cap.tenant_id != command.tenant_id || cap.actor_id != command.actor_id
@@ -420,9 +438,22 @@ where
 mod tests {
     use super::*;
 
+    fn signed_identity(gate: &OmniPhysGate, device_id: &str, tenant_id: &str) -> DeviceIdentity {
+        let mut identity = DeviceIdentity {
+            device_id: device_id.into(),
+            tenant_id: tenant_id.into(),
+            authenticated: true,
+            identity_proof: Vec::new(),
+        };
+        let mut mac = HmacSha256::new_from_slice(&gate.signing_key).unwrap();
+        mac.update(&identity.canonical());
+        identity.identity_proof = mac.finalize().into_bytes().to_vec();
+        identity
+    }
+
     fn setup() -> (OmniPhysGate, DeviceIdentity, SafetySnapshot, PhysicalCommand) {
         let gate = OmniPhysGate::new(b"omni-phys-native-test-key-material-32!".to_vec()).unwrap();
-        let identity = DeviceIdentity { device_id:"robot_1".into(), tenant_id:"tenant_a".into(), authenticated:true };
+        let identity = signed_identity(&gate, "robot_1", "tenant_a");
         let safety = SafetySnapshot {
             emergency_stop_latched:false, watchdog_heartbeat_at:100, watchdog_timeout_secs:5,
             interlocks_closed:vec![true,true], online:true, device_fault:false,
@@ -443,9 +474,7 @@ mod tests {
         let key = b"omni-phys-native-test-key-material-32!".to_vec();
         let gate_a = OmniPhysGate::with_replay_db(key.clone(), &db_path).unwrap();
         let gate_b = OmniPhysGate::with_replay_db(key, &db_path).unwrap();
-        let identity = DeviceIdentity {
-            device_id: "robot_1".into(), tenant_id: "tenant_a".into(), authenticated: true,
-        };
+        let identity = signed_identity(&gate_a, "robot_1", "tenant_a");
         let safety = SafetySnapshot {
             emergency_stop_latched: false, watchdog_heartbeat_at: 100,
             watchdog_timeout_secs: 5, interlocks_closed: vec![true, true],
@@ -485,9 +514,7 @@ mod tests {
             actor_id: "operator_1".into(), device_id: "robot_1".into(),
             action: "arm.move".into(), issued_at: 100, capability,
         };
-        let identity = DeviceIdentity {
-            device_id: "robot_1".into(), tenant_id: "tenant_a".into(), authenticated: true,
-        };
+        let identity = signed_identity(&gate_b, "robot_1", "tenant_a");
         let safety = SafetySnapshot {
             emergency_stop_latched: false, watchdog_heartbeat_at: 100,
             watchdog_timeout_secs: 5, interlocks_closed: vec![true, true],
@@ -529,11 +556,7 @@ mod tests {
                 b"omni-phys-process-test-key-material-32!".to_vec(),
                 db_path,
             ).unwrap();
-            let identity = DeviceIdentity {
-                device_id: "robot_process".into(),
-                tenant_id: "tenant_process".into(),
-                authenticated: true,
-            };
+            let identity = signed_identity(&gate, "robot_process", "tenant_process");
             let safety = SafetySnapshot {
                 emergency_stop_latched: false,
                 watchdog_heartbeat_at: 100,
@@ -658,11 +681,7 @@ mod tests {
                 issued_at: 100,
                 capability,
             };
-            let identity = DeviceIdentity {
-                device_id: device.into(),
-                tenant_id: tenant.into(),
-                authenticated: true,
-            };
+            let identity = signed_identity(&gate, device, tenant);
             (command, identity)
         };
         let (command_a, identity_a) = make_command("tenant_a", "robot_1");
@@ -701,9 +720,7 @@ mod tests {
                 ("nonce:legacy_nonce", 100_i64),
             ).unwrap();
         }
-        let identity = DeviceIdentity {
-            device_id: "robot_1".into(), tenant_id: "tenant_a".into(), authenticated: true,
-        };
+        let identity = signed_identity(&gate, "robot_1", "tenant_a");
         let safety = SafetySnapshot {
             emergency_stop_latched: false, watchdog_heartbeat_at: 100, watchdog_timeout_secs: 5,
             interlocks_closed: vec![true], online: true, device_fault: false,
@@ -813,11 +830,7 @@ mod tests {
         let gate = OmniPhysGate::new(
             b"omni-phys-adapter-test-key-material-32!".to_vec()
         ).unwrap();
-        let identity = DeviceIdentity {
-            device_id: "robot_adapter".into(),
-            tenant_id: "tenant_adapter".into(),
-            authenticated: true,
-        };
+        let identity = signed_identity(&gate, "robot_adapter", "tenant_adapter");
         let safety = SafetySnapshot {
             emergency_stop_latched: false,
             watchdog_heartbeat_at: 100,
