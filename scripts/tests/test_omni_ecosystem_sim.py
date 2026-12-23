@@ -2,6 +2,7 @@ import hashlib
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from dataclasses import replace
 from pathlib import Path
 
@@ -293,6 +294,53 @@ class Stage067CogTests(unittest.TestCase):
             self.assertEqual(graph.neighbors("tenant_a","a"),[])
             graph.close()
 
+
+    def test_sqlite_serializes_idempotent_and_conflicting_writes_across_instances(self):
+        with tempfile.TemporaryDirectory() as d:
+            database = str(Path(d) / "shared-memory.sqlite")
+            graph_a = BitemporalGraph(database)
+            graph_b = BitemporalGraph(database)
+            content = "same transaction payload"
+            record = MemoryRecord(
+                "tenant_a", "shared_record", MemoryLayer.SEMANTIC, content, 10, 20,
+                "source_1", hashlib.sha256(content.encode()).hexdigest(), 90
+            )
+            barrier = Barrier(2)
+
+            def write_same(graph):
+                barrier.wait(timeout=2)
+                return graph.put(record)
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(write_same, (graph_a, graph_b)))
+            self.assertEqual(results, [record.source_digest, record.source_digest])
+            self.assertEqual(len(graph_a.as_of("tenant_a", 11, 20)), 1)
+
+            conflict_a = replace(record, memory_id="conflicted_record", content="candidate A",
+                source_digest=hashlib.sha256(b"candidate A").hexdigest())
+            conflict_b = replace(record, memory_id="conflicted_record", content="candidate B",
+                source_digest=hashlib.sha256(b"candidate B").hexdigest())
+            conflict_barrier = Barrier(2)
+
+            def write_conflict(graph, candidate):
+                conflict_barrier.wait(timeout=2)
+                try:
+                    graph.put(candidate)
+                    return "ACCEPTED"
+                except StageError:
+                    return "DENIED"
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                outcomes = list(pool.map(
+                    lambda args: write_conflict(*args),
+                    ((graph_a, conflict_a), (graph_b, conflict_b))
+                ))
+            self.assertCountEqual(outcomes, ["ACCEPTED", "DENIED"])
+            self.assertEqual(
+                len(graph_a.as_of("tenant_a", 11, 20)), 2
+            )
+            graph_a.close()
+            graph_b.close()
 
     def test_as_of_read_waits_for_shared_sqlite_connection_lock(self):
         with tempfile.TemporaryDirectory() as d:
