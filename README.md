@@ -2011,3 +2011,10 @@ OmniPhys 0.66 now also contains one authored Rust TCP/Zenoh integration test, `t
 The latest source inventory now contains **114 authored stage test methods** across 0.67–0.77 plus 2 shared numeric validator tests (116 total). Updated stage counts: 0.67=19, 0.68=17, 0.69=5, 0.70=15, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
 
 0.67 serializes bitemporal reads against writes/close on a shared SQLite connection and bounds graph query timestamps. 0.70 uses process-lifetime request-ID ledgers in the CircuitBreaker and LoadShedder, and requires completion to match an active request; queue promotion is FIFO. These source and test changes have not yet received an executed Python/Cargo PASS. Request ledgers are simulation-local, not distributed exactly-once infrastructure. All affected stages remain technically open and `production_approved=false`.
+
+
+### 2026-12-23 — latest regression inventory and routing fix
+
+The current 0.67–0.77 source inventory is **116 authored stage test methods plus 2 shared numeric-validation tests** (118 total): 0.67=20, 0.68=17, 0.69=6, 0.70=15, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
+
+0.67 now tests identical and conflicting concurrent writes across two SQLite instances; 0.69 deterministically chooses among alternative providers and reports exploration only when an alternative exists. These tests are authored but not executed PASS. The latest known Rust CI runner still exits before steps are exposed; all related stages remain technically open.
