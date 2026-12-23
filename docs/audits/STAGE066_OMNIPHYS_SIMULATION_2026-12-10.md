@@ -20,13 +20,13 @@ Added `scripts/omni_phys_sim.py`, an isolated deterministic reference model, and
 - canonical command digest and explicit `SIMULATION_ONLY` / `SAFE_SIMULATED_HOLD` result;
 - no hardware access, Zenoh publication, process launch, motor actuation or external side effect.
 
-Added `scripts/tests/test_omni_phys_sim.py`: 21 deterministic tests covering allowed simulation path, identity/tenant/device mismatch, permission scope, expiry, capability tampering, nonce and command replay, concurrency, e-stop, watchdog, interlocks, offline, device fault, stale command timestamps and invalid clock/lifetime.
+Added `scripts/tests/test_omni_phys_sim.py`: 22 deterministic tests covering allowed simulation path, identity/tenant/device mismatch, permission scope, expiry, capability tampering, nonce and command replay, concurrency, e-stop, watchdog, interlocks, offline, device fault, stale command timestamps and invalid clock/lifetime.
 
 ## Local test evidence
 
 Command: `python3 -m unittest scripts.tests.test_omni_phys_sim -v`
 
-The current source contains 21 deterministic test methods. A prior conversation reported **16/16 PASS** on a local Python runner, but this session has not independently reproduced that execution against the exact current blob. This session has not independently reproduced that execution against the exact committed blobs; treat it as a prior-session report, not fresh verified evidence.
+The current source contains 22 deterministic test methods. A prior conversation reported **16/16 PASS** on a local Python runner, but this session has not independently reproduced that execution against the exact current blob. This session has not independently reproduced that execution against the exact committed blobs; treat it as a prior-session report, not fresh verified evidence.
 
 The committed GitHub blob IDs are:
 - `scripts/omni_phys_sim.py`: `d4ce6d78b723214403b0ca4f80959b09412663e8`
@@ -100,7 +100,7 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 
 - The native Zenoh adapter's `.context(...)` call is now supported by an explicit `use anyhow::Context;` import in `src/transport/mod.rs`. This was a source correction only; no compile success is inferred.
 - The Rust CI workflow now has focused gates for the 16 OmniPhys Python tests, stage 0.67–0.70 Python regression classes, Zenoh-feature library compilation and the 15 native OmniPhys Rust test functions.
-- Current native source inventory: 21 Python test methods, 19 Rust `#[test]` functions and 1 Rust TCP/Zenoh integration test. The Zenoh adapter only publishes the fixed simulation topic and has no physical actuator method; actual session publication, device-originated authenticated signals, safety PLC inputs and HIL remain unverified.
+- Current native source inventory: 22 Python test methods, 20 Rust `#[test]` functions and 1 Rust TCP/Zenoh integration test. The Zenoh adapter only publishes the fixed simulation topic and has no physical actuator method; actual session publication, device-originated authenticated signals, safety PLC inputs and HIL remain unverified.
 - GitHub Actions for the latest source commit returned immediate failure with `runner_id=0`, no step records and unavailable job logs. This does not establish a test failure or a PASS. The local execution environment has no Cargo/Rust toolchain.
 - Stage remains `ACTIVE_TECHNICAL_OPEN`, `deployment_type=simulation_only`, `production_approved=false`.
 
@@ -111,7 +111,7 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 - The test covers five outcomes: unauthenticated identity, latched E-STOP and open interlock each return DENY without publication; an authorized simulation request emits exactly the versioned `SIMULATION_ONLY` envelope containing only the command digest; replay is denied and emits no second message.
 - The assertion explicitly rejects actuator/action and device identifiers in the published payload. This is a local transport integration fixture, not device-originated identity, safety PLC, cross-host fencing or HIL.
 - Test source blob: `05ae03c9a94e303c05949ac995a7a07479bd5835`. Added Cargo CI command: `cargo test --locked --features zenoh --test omni_phys_zenoh_sim -- --test-threads=1`; workflow blob: `edfd4c18c395088bab8da624a8a63861b09f5a98`.
-- Current authored inventory: 21 Python unit methods, 19 Rust unit-test functions and 1 Rust TCP/Zenoh integration test. None of the added source tests is claimed as executed PASS.
+- Current authored inventory: 22 Python unit methods, 20 Rust unit-test functions and 1 Rust TCP/Zenoh integration test. None of the added source tests is claimed as executed PASS.
 - All available GitHub Actions attempts in this session terminate before exposing a runner/step list (`runner_id=0`, `steps=[]`); job logs are unavailable. No Cargo compile, Zenoh integration or Python exact-blob PASS is claimed.
 - Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN`, `deployment_type=simulation_only`, `production_approved=false`.
 
@@ -133,7 +133,7 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 - The Python simulator uses the same canonical payload and independent private keys; `issue_device_identity` is a fixture convenience for trusted-issuer simulation. It rejects identical or undersized keys.
 - Added Rust regressions for missing/tampered proof, proof transplant to another device, altered/malformed credential digest, identity-key/capability-key separation and rejection of key reuse. Added Python regressions for proof tampering/transplant, digest validation, identity proof not reusable as a capability signature and same-key configuration denial.
 - Current 0.66 source inventory: **21 Python test methods, 19 Rust unit-test functions and 1 Rust TCP/Zenoh integration test**. Test sources are authored only; no Python/Cargo/Zenoh runtime PASS is claimed.
-- Current source pins: `src/omni_phys.rs` `3cb295143fab215d41497f0961fa4ce87ba5b9c1`; `scripts/omni_phys_sim.py` `053596c39a9cb4ad038522024121421ec75f8fe6`; `scripts/tests/test_omni_phys_sim.py` `8ce8eaccd52b5110779d8993b91a5593a93f4fe4`; `tests/omni_phys_zenoh_sim.rs` `acfc1a1c5459c17c9937d9f8924e5067bd2ee292`.
+- Current source pins: `src/omni_phys.rs` `475982524418f642e51e8761ceb93d389ee2a28b`; `scripts/omni_phys_sim.py` `053596c39a9cb4ad038522024121421ec75f8fe6`; `scripts/tests/test_omni_phys_sim.py` `ca96e6941cf8e5109247b437be8a6e5a1df496d0`; `tests/omni_phys_zenoh_sim.rs` `acfc1a1c5459c17c9937d9f8924e5067bd2ee292`.
 - **Operational boundary:** HMAC identity proofs are a simulation contract. A production deployment must provision and protect the distinct identity-authority key, rotate it independently, and ensure the key is never delivered to an untrusted device. Certificate/secure-element attestation, device-originated live telemetry, cross-host replay consensus and HIL remain open.
 - Stage 0.66 remains `ACTIVE_TECHNICAL_OPEN`, `deployment_type=simulation_only`, `production_approved=false`.
 
@@ -144,3 +144,11 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 - Current native source blob: `src/omni_phys.rs` `3cb295143fab215d41497f0961fa4ce87ba5b9c1`; Zenoh integration blob: `tests/omni_phys_zenoh_sim.rs` `acfc1a1c5459c17c9937d9f8924e5067bd2ee292`; Python simulator blob: `scripts/omni_phys_sim.py` `053596c39a9cb4ad038522024121421ec75f8fe6`; Python tests blob: `scripts/tests/test_omni_phys_sim.py` `8ce8eaccd52b5110779d8993b91a5593a93f4fe4`.
 - Key role: the device-identity authority is the HMAC issuer; an untrusted device is not given the identity-verification key. The capability signing key remains a separate server-only secret. A production deployment still needs managed provisioning, rotation, revocation and secure storage for both authorities.
 - Current authored 0.66 inventory remains 21 Python test methods, 19 Rust unit tests and 1 Rust TCP/Zenoh integration test. Execution has not been verified; no PASS or production approval is claimed.
+
+
+## 2026-12-23 — identity authority key isolation regression (SOURCE_COMMITTED / EXECUTION_PENDING)
+
+- Added negative tests in Rust and Python proving that an otherwise well-formed identity proof signed under a different identity-authority key is denied.
+- Current 0.66 inventory: **22 Python test methods, 20 Rust unit-test functions and 1 Rust TCP/Zenoh integration test**.
+- Updated source pins: `src/omni_phys.rs` `475982524418f642e51e8761ceb93d389ee2a28b`; `scripts/tests/test_omni_phys_sim.py` `ca96e6941cf8e5109247b437be8a6e5a1df496d0`.
+- Tests remain authored and not executed; no PASS or production approval is claimed.
