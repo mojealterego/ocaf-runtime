@@ -760,6 +760,74 @@ class Stage070ContractChaosTests(unittest.TestCase):
         self.assertFalse(breaker.allow(2, "too_soon"))
         self.assertTrue(breaker.allow(6, "half_open_probe"))
 
+    def test_execute_bounded_accepts_success_before_monotonic_deadline(self):
+        ticks = iter((10, 10, 20))
+        calls = []
+        result = execute_bounded(
+            ContractPolicy(10, 1, 16, True),
+            b"payload",
+            lambda attempt: calls.append(attempt) or True,
+            now=1,
+            clock_ns=lambda: next(ticks),
+        )
+        self.assertEqual(result, ("SUCCESS", 1))
+        self.assertEqual(calls, [1])
+
+    def test_execute_bounded_detects_overrun_after_dependency_returns(self):
+        ticks = iter((10, 10, 10_000_010))
+        calls = []
+        result = execute_bounded(
+            ContractPolicy(10, 3, 16, True),
+            b"payload",
+            lambda attempt: calls.append(attempt) or True,
+            now=1,
+            clock_ns=lambda: next(ticks),
+        )
+        self.assertEqual(result, ("DEPENDENCY_TIMEOUT", 1))
+        self.assertEqual(calls, [1])
+
+    def test_execute_bounded_rejects_none_result_and_monotonic_clock_regression(self):
+        none_ticks = iter((10, 10, 11))
+        result = execute_bounded(
+            ContractPolicy(10, 1, 16, True),
+            b"payload",
+            lambda _: None,
+            now=1,
+            clock_ns=lambda: next(none_ticks),
+        )
+        self.assertEqual(result, ("INVALID_DEPENDENCY_RESULT", 1))
+
+        regressing_ticks = iter((10, 9))
+        result = execute_bounded(
+            ContractPolicy(10, 1, 16, True),
+            b"payload",
+            lambda _: True,
+            now=1,
+            clock_ns=lambda: next(regressing_ticks),
+        )
+        self.assertEqual(result, ("DENY_INVALID_CLOCK", 0))
+
+    def test_execute_bounded_retries_connection_error_within_shared_deadline(self):
+        ticks = iter((0, 0, 1, 1, 2))
+        calls = []
+
+        def dependency(attempt):
+            calls.append(attempt)
+            if attempt == 1:
+                raise ConnectionError("simulated offline")
+            return True
+
+        result = execute_bounded(
+            ContractPolicy(10, 2, 16, True),
+            b"payload",
+            dependency,
+            now=1,
+            failure_budget=1,
+            clock_ns=lambda: next(ticks),
+        )
+        self.assertEqual(result, ("SUCCESS", 2))
+        self.assertEqual(calls, [1, 2])
+
     def test_non_idempotent_retry_and_oversize_denied(self):
         self.assertEqual(execute_bounded(ContractPolicy(10, 2, 1, False), b"x",
             lambda _: True, now=1)[0], "DENY_NON_IDEMPOTENT_RETRY")
