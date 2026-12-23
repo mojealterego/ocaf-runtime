@@ -7,6 +7,7 @@ only through explicit interfaces or bounded fixtures. No eval/exec is used.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from collections import deque
 from enum import Enum
 from hashlib import sha256
 import hmac
@@ -648,7 +649,7 @@ class CircuitBreaker:
     probe_in_flight: bool = False
     in_flight: set[str] = field(default_factory=set)
     probe_request_id: str | None = None
-    seen_request_ids: set[str] = field(default_factory=set)
+    _seen_request_ids: set[str] = field(default_factory=set,repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
 
     def __post_init__(self) -> None:
@@ -664,13 +665,10 @@ class CircuitBreaker:
             and (self.opened_at is None or type(self.opened_at) is int and 0<self.opened_at<2**63)
             and type(self.probe_in_flight) is bool
             and isinstance(self.in_flight,set) and len(self.in_flight)<=MAX_BREAKER_IN_FLIGHT
-            and all(_identifier(request_id) for request_id in self.in_flight)
-            and isinstance(self.seen_request_ids,set)
-            and len(self.seen_request_ids)<=MAX_BREAKER_SEEN_REQUESTS
-            and all(_identifier(request_id) for request_id in self.seen_request_ids)
-            and self.in_flight.issubset(self.seen_request_ids)
+            and isinstance(self._seen_request_ids,set)
+            and len(self._seen_request_ids)<=MAX_BREAKER_SEEN_REQUESTS
             and (self.probe_request_id is None or
-                 _identifier(self.probe_request_id) and self.probe_request_id in self.seen_request_ids)
+                 _identifier(self.probe_request_id) and self.probe_request_id in self._seen_request_ids)
             and self.probe_in_flight == (self.probe_request_id is not None)
             and not (self.state is BreakerState.CLOSED and
                      (self.opened_at is not None or self.probe_in_flight))
@@ -685,8 +683,8 @@ class CircuitBreaker:
             or not _identifier(request_id)):
             return False
         with self._lock:
-            if (not self._valid_state() or request_id in self.seen_request_ids
-                or len(self.seen_request_ids)>=MAX_BREAKER_SEEN_REQUESTS):
+            if (not self._valid_state() or request_id in self._seen_request_ids
+                or len(self._seen_request_ids)>=MAX_BREAKER_SEEN_REQUESTS):
                 return False
             if self.state is BreakerState.OPEN:
                 if (self.opened_at is None or now < self.opened_at
@@ -696,13 +694,13 @@ class CircuitBreaker:
             if self.state is BreakerState.HALF_OPEN:
                 if self.probe_in_flight:
                     return False
-                self.seen_request_ids.add(request_id)
+                self._seen_request_ids.add(request_id)
                 self.probe_in_flight=True
                 self.probe_request_id=request_id
                 return True
             if len(self.in_flight) >= MAX_BREAKER_IN_FLIGHT:
                 return False
-            self.seen_request_ids.add(request_id)
+            self._seen_request_ids.add(request_id)
             self.in_flight.add(request_id)
             return True
 
@@ -803,7 +801,7 @@ class LoadShedder:
     queued: int = 0
     shed_count: int = 0
     _in_flight_ids: set[str] = field(default_factory=set,repr=False)
-    _queued_ids: list[str] = field(default_factory=list,repr=False)
+    _queued_ids: deque[str] = field(default_factory=deque,repr=False)
     _seen_request_ids: set[str] = field(default_factory=set,repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock,repr=False)
 
@@ -819,18 +817,13 @@ class LoadShedder:
             and type(self.queued) is int and 0<=self.queued<=self.max_queued
             and type(self.shed_count) is int and 0<=self.shed_count<2**63
             and isinstance(self._in_flight_ids,set)
-            and isinstance(self._queued_ids,list)
+            and isinstance(self._queued_ids,deque)
             and isinstance(self._seen_request_ids,set)
             and self.in_flight==len(self._in_flight_ids)
             and self.queued==len(self._queued_ids)
+            and len(self._in_flight_ids)<=self.max_in_flight
+            and len(self._queued_ids)<=self.max_queued
             and len(self._seen_request_ids)<=MAX_LOAD_SHED_SEEN_REQUESTS
-            and all(_identifier(value) for value in self._in_flight_ids)
-            and all(_identifier(value) for value in self._queued_ids)
-            and len(self._queued_ids)==len(set(self._queued_ids))
-            and self._in_flight_ids.isdisjoint(self._queued_ids)
-            and self._in_flight_ids.issubset(self._seen_request_ids)
-            and set(self._queued_ids).issubset(self._seen_request_ids)
-            and all(_identifier(value) for value in self._seen_request_ids)
         )
 
     def submit(self, request_id: str) -> str:
@@ -867,7 +860,10 @@ class LoadShedder:
             self.in_flight -= 1
             promoted: str | None = None
             if self._queued_ids:
-                promoted = self._queued_ids.pop(0)
+                candidate = self._queued_ids[0]
+                if not _identifier(candidate) or candidate in self._in_flight_ids:
+                    raise StageError("queued request identity corrupted")
+                promoted = self._queued_ids.popleft()
                 self.queued -= 1
                 self._in_flight_ids.add(promoted)
                 self.in_flight += 1
