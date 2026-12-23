@@ -180,7 +180,7 @@ No hosted CI result is inferred. No hardware, production service, external provi
 
 - **0.67 cross-instance SQLite:** added a regression with two independent `BitemporalGraph` connections targeting the same WAL database. Concurrent identical writes must both return the same digest and persist one visible record; concurrent conflicting contents sharing a tenant/memory/transaction identity must yield exactly one accepted and one denied write. Stage 0.67 now has 20 authored tests.
 - **0.69 deterministic epsilon exploration:** exploration now selects a seed-derived alternative index across all eligible non-primary providers, rather than always selecting the second-ranked offer. The `exploration` result is false when only one provider is eligible. Added a regression proving selection of a lower-ranked third provider with a fixed seed and correct single-provider behavior. Stage 0.69 now has 6 authored tests.
-- **Current 0.67–0.77 source inventory:** 119 stage test methods plus 2 shared numeric-validation tests (121 total). Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=18, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
+- **Current 0.67–0.77 source inventory:** 123 stage test methods plus 2 shared numeric-validation tests (125 total). Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=22, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
 - Current source pins: `scripts/omni_ecosystem_sim.py` `7df2697d03bd20271eece0910b238a0d2bcc750a`; `scripts/tests/test_omni_ecosystem_sim.py` `ba862edc600215e1c5372c4847377bfcd0bac8fe`.
 - **Execution status:** no exact-source Python or Cargo test has been executed in this session. The last Rust CI run at `cd93b7737eb44d38ef2249edd7cbc8aa475928b3` failed in approximately six seconds with `runner_id=0`, empty steps and unavailable logs; a remote CPU test job was unavailable due HTTP 402. No PASS is inferred from authored tests.
 - These local models still do not provide cross-host consensus, durable distributed request-ID tombstones, statistically validated online routing or hardware integration. All remain explicit open acceptance items; `production_approved=false`.
@@ -202,7 +202,7 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - 0.70 `LoadShedder.complete()` validates the next FIFO queue identity and its seen-ledger membership **before** removing the completed active request or changing counters. A malformed queue entry therefore cannot partially release capacity.
 - Added a regression which corrupts the queued ID, attempts completion and asserts the active request/counters remain unchanged. Stage 0.70 now has **17** authored tests.
 - Current 0.67–0.77 source inventory: **118 stage test methods plus 2 shared numeric-validation tests (120 total)**. Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=17, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
-- Current source pins: `scripts/omni_ecosystem_sim.py` `035be95209e54ff51af22ea33f30ec5f047ee9d9`; `scripts/tests/test_omni_ecosystem_sim.py` `974de2360085da4b99df246e1a036979a9ad57e6`.
+- Current source pins: `scripts/omni_ecosystem_sim.py` `42984bfc016aa6271eabbf125c7118b5acddda7b`; `scripts/tests/test_omni_ecosystem_sim.py` `7e341e63ad172468cdce830da79042effe76fd0f`.
 - Execution remains pending: GitHub Actions has no runner/step logs in this repository at the current head; local Cargo/Rust are unavailable and the remote CPU job was denied. No PASS is inferred.
 
 
@@ -228,3 +228,13 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Current 0.67–0.77 source inventory: **119 stage test methods plus 2 shared numeric-validation tests (121 total)**. Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=18, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
 - Current source pins: `scripts/omni_ecosystem_sim.py` `035be95209e54ff51af22ea33f30ec5f047ee9d9`; `scripts/tests/test_omni_ecosystem_sim.py` `974de2360085da4b99df246e1a036979a9ad57e6`.
 - Tests remain authored/execution-pending. GitHub Actions has no runner/step logs; no Python/Cargo PASS or production approval is claimed.
+
+
+## 2026-12-23 — monotonic deadline enforcement in OmniContract (SOURCE_COMMITTED / EXECUTION_PENDING)
+
+- 0.70 `execute_bounded()` now uses an injectable monotonic nanosecond clock (default: `time.monotonic_ns`) and a single absolute deadline derived from `timeout_ms`. All attempts and retries share the same deadline; an attempt cannot reset the budget.
+- The simulator checks the clock before and after each dependency call. It returns `DEPENDENCY_TIMEOUT` when the dependency returns after the budget, rejects clock regression/non-integer clocks with `DENY_INVALID_CLOCK`, and distinguishes transient `TimeoutError`/`ConnectionError` from an invalid callback result such as `None`.
+- Four deterministic tests cover in-budget success, dependency overrun, monotonic clock regression, invalid `None` result and transient connection retry within a shared deadline (the tests are grouped into four test methods).
+- Stage 0.70 now has **22** authored tests. Current 0.67–0.77 source inventory: **123 stage test methods plus 2 shared numeric-validation tests (125 total)**. Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=22, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
+- Current source pins: `scripts/omni_ecosystem_sim.py` `42984bfc016aa6271eabbf125c7118b5acddda7b`; `scripts/tests/test_omni_ecosystem_sim.py` `7e341e63ad172468cdce830da79042effe76fd0f`.
+- **Limit:** the callback is synchronous and cannot be forcibly interrupted. This simulator detects an overrun only after the callback returns; actual production cancellation/deadlines must be enforced by the host transport/runtime. No deadline PASS or production approval is claimed.
