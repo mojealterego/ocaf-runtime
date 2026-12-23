@@ -152,3 +152,11 @@ The GitHub Actions runs triggered by the documentation and implementation commit
 - Current 0.66 inventory: **22 Python test methods, 20 Rust unit-test functions and 1 Rust TCP/Zenoh integration test**.
 - Updated source pins: `src/omni_phys.rs` `475982524418f642e51e8761ceb93d389ee2a28b`; `scripts/tests/test_omni_phys_sim.py` `ca96e6941cf8e5109247b437be8a6e5a1df496d0`.
 - Tests remain authored and not executed; no PASS or production approval is claimed.
+
+
+## 2026-12-23 — HMAC identity-proof trust boundary clarification
+
+- The distinct `identity_verification_key` is still an HMAC shared secret held by both the trusted identity issuer and the verifying runtime. **This provides domain separation from the capability-signing key, but it does not create a non-forgeable issuer/runtime boundary:** any process holding the HMAC verification key can also mint a valid identity proof.
+- This is acceptable only for the current deterministic engineering simulation contract. It must not be described as hardware attestation, device PKI, or an identity authority that is cryptographically unable to be impersonated by the gate.
+- Production acceptance requires replacing the HMAC proof verifier with an asymmetric verify-only public-key contract (e.g. Ed25519 or an X.509/secure-element-backed certificate chain), with the private signing key held only by the identity authority/device and with rotation, revocation and key provenance policy.
+- Until that verifier replacement and real device-originated evidence exist, `DeviceIdentity` proof remains simulation-only and `production_approved=false`.
