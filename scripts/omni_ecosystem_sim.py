@@ -857,14 +857,16 @@ class LoadShedder:
             if (not self._valid_state() or request_id not in self._in_flight_ids
                 or request_id not in self._seen_request_ids):
                 raise StageError("completion does not match an active request")
-            self._in_flight_ids.remove(request_id)
-            self.in_flight -= 1
-            promoted: str | None = None
+            candidate: str | None = None
             if self._queued_ids:
                 candidate = self._queued_ids[0]
                 if (not _identifier(candidate) or candidate not in self._seen_request_ids
                     or candidate in self._in_flight_ids):
                     raise StageError("queued request identity corrupted")
+            self._in_flight_ids.remove(request_id)
+            self.in_flight -= 1
+            promoted: str | None = None
+            if candidate is not None:
                 promoted = self._queued_ids.popleft()
                 self.queued -= 1
                 self._in_flight_ids.add(promoted)
