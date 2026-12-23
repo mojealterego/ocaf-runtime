@@ -10,7 +10,10 @@ from scripts.omni_phys_sim import (
 
 class OmniPhysSimulationTests(unittest.TestCase):
     def setUp(self):
-        self.sim = OmniPhysSimulator(b"omni-phys-test-key-material-32-bytes!!")
+        self.sim = OmniPhysSimulator(
+            b"omni-phys-capability-key-material-32!!",
+            b"omni-phys-identity-key-material-32!!!",
+        )
         self.identity = self.sim.issue_device_identity(
             "robot_01", "tenant_a", "a" * 64
         )
@@ -84,6 +87,19 @@ class OmniPhysSimulationTests(unittest.TestCase):
             self.evaluate(command=transplanted_command, identity=transplanted_identity).reason,
             DenyReason.DEVICE_UNAUTHENTICATED.value
         )
+
+    def test_identity_proof_cannot_be_reused_as_capability_signature(self):
+        forged_capability = replace(self.cap, signature=self.identity.identity_signature)
+        forged_command = replace(self.command, capability=forged_capability)
+        self.assertEqual(
+            self.evaluate(command=forged_command).reason,
+            DenyReason.INVALID_CAPABILITY.value
+        )
+
+    def test_simulator_rejects_reused_capability_and_identity_keys(self):
+        shared_key = b"omni-phys-shared-test-key-material-32!!"
+        with self.assertRaises(ValueError):
+            OmniPhysSimulator(shared_key, shared_key)
 
     def test_device_identity_credential_digest_is_validated(self):
         with self.assertRaises(ValueError):
