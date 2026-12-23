@@ -714,6 +714,18 @@ class Stage070ContractChaosTests(unittest.TestCase):
         breaker.in_flight = 1
         self.assertFalse(breaker.allow(2, "request_2"))
 
+    def test_active_request_ledgers_reject_ids_missing_from_seen_history(self):
+        breaker = CircuitBreaker()
+        breaker.in_flight.add("rogue_breaker_request")
+        with self.assertRaises(StageError):
+            breaker.result(True, 1, "rogue_breaker_request")
+
+        shedder = LoadShedder(max_in_flight=1, max_queued=0)
+        shedder._in_flight_ids.add("rogue_shedder_request")
+        shedder.in_flight = 1
+        with self.assertRaises(StageError):
+            shedder.complete("rogue_shedder_request")
+
     def test_bounded_retry_and_open_breaker(self):
         calls = []
         result, n = execute_bounded(ContractPolicy(100, 3, 100, True), b"x",
