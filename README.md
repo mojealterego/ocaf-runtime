@@ -2003,7 +2003,7 @@ The shared float validator recursion defect is fixed; the 0.70 circuit breaker n
 
 ### 2026-12-12 — OmniPhys Zenoh integration source
 
-OmniPhys 0.66 now also contains one authored Rust TCP/Zenoh integration test, `tests/omni_phys_zenoh_sim.rs`, in addition to 16 Python test methods and 15 Rust unit-test functions. It checks the fixed simulation topic, exact digest-only envelope, unauthenticated denial and replay suppression using two local Zenoh sessions. CI now invokes the focused test under `--features zenoh`. This remains authored source, not a reported test PASS; physical device signals, cross-host fencing and HIL are still open.
+OmniPhys 0.66 now also contains one authored Rust TCP/Zenoh integration test, `tests/omni_phys_zenoh_sim.rs`, in addition to 16 Python test methods and 15 Rust unit-test functions. It checks the fixed simulation topic, exact digest-only envelope, unauthenticated, E-STOP and open-interlock denials plus replay suppression using two local Zenoh sessions. CI now invokes the focused test under `--features zenoh`. This remains authored source, not a reported test PASS; physical device signals, cross-host fencing and HIL are still open.
 
 
 ### 2026-12-23 — 0.67 and 0.70 concurrency/idempotency hardening
