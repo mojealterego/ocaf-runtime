@@ -436,7 +436,8 @@ class MemoryConsolidator:
         with self._lock:
             if (type(now) is not int or now <= 0
                 or not _finite_number(min_quality) or not 0 <= min_quality <= 1
-                or any(not self._valid(e) for e in self.entries.values())):
+                or any(not self._valid(e) or e.last_access > now
+                       for e in self.entries.values())):
                 raise StageError("invalid consolidation input")
             baseline = sum(1 for e in self.entries.values() if now-e.last_access <= e.ttl)
             keep=[]; prune=[]
