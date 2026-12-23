@@ -181,7 +181,7 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - **0.67 cross-instance SQLite:** added a regression with two independent `BitemporalGraph` connections targeting the same WAL database. Concurrent identical writes must both return the same digest and persist one visible record; concurrent conflicting contents sharing a tenant/memory/transaction identity must yield exactly one accepted and one denied write. Stage 0.67 now has 20 authored tests.
 - **0.69 deterministic epsilon exploration:** exploration now selects a seed-derived alternative index across all eligible non-primary providers, rather than always selecting the second-ranked offer. The `exploration` result is false when only one provider is eligible. Added a regression proving selection of a lower-ranked third provider with a fixed seed and correct single-provider behavior. Stage 0.69 now has 6 authored tests.
 - **Current 0.67–0.77 source inventory:** 118 stage test methods plus 2 shared numeric-validation tests (120 total). Counts: 0.67=20, 0.68=17, 0.69=6, 0.70=17, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
-- Current source pins: `scripts/omni_ecosystem_sim.py` `7df2697d03bd20271eece0910b238a0d2bcc750a`; `scripts/tests/test_omni_ecosystem_sim.py` `e42f56852b8ac23e88a3863f8cdde5ca3c855bec`.
+- Current source pins: `scripts/omni_ecosystem_sim.py` `7df2697d03bd20271eece0910b238a0d2bcc750a`; `scripts/tests/test_omni_ecosystem_sim.py` `ba862edc600215e1c5372c4847377bfcd0bac8fe`.
 - **Execution status:** no exact-source Python or Cargo test has been executed in this session. The last Rust CI run at `cd93b7737eb44d38ef2249edd7cbc8aa475928b3` failed in approximately six seconds with `runner_id=0`, empty steps and unavailable logs; a remote CPU test job was unavailable due HTTP 402. No PASS is inferred from authored tests.
 - These local models still do not provide cross-host consensus, durable distributed request-ID tombstones, statistically validated online routing or hardware integration. All remain explicit open acceptance items; `production_approved=false`.
 
@@ -211,3 +211,11 @@ No hosted CI result is inferred. No hardware, production service, external provi
 - Moved the 0.66–0.70 Python regression commands to immediately after checkout in `.github/workflows/rust.yml`, before the external Tree-sitter installation. The tests themselves depend only on the Python standard library.
 - Workflow source blob: `edfd4c18c395088bab8da624a8a63861b09f5a98`.
 - The push run for current head `bac4aab91253ccacff506307b7789db7aa23a057` still failed before runner allocation (`runner_id=0`, `steps=[]`); logs are unavailable. This is infrastructure failure, not evidence that the source tests passed or failed.
+
+
+## 2026-12-23 — deterministic read-lock regression synchronization
+
+- The 0.67 shared-connection read-lock test now signals an `Event` immediately before invoking `as_of()`. The test waits for that signal while holding the connection lock, then confirms the read is blocked until release. This removes a false-positive possibility caused by thread startup scheduling.
+- Test inventory is unchanged: 0.67=20, 0.70=17, 118 stage test methods plus 2 shared numeric-validation tests (120 total).
+- Updated test source pin: `scripts/tests/test_omni_ecosystem_sim.py` `ba862edc600215e1c5372c4847377bfcd0bac8fe`.
+- Test remains authored/execution-pending; no Python PASS is claimed.
