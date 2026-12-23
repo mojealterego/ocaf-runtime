@@ -2003,7 +2003,7 @@ The shared float validator recursion defect is fixed; the 0.70 circuit breaker n
 
 ### 2026-12-12 — OmniPhys Zenoh integration source
 
-OmniPhys 0.66 now also contains one authored Rust TCP/Zenoh integration test, `tests/omni_phys_zenoh_sim.rs`, in addition to 16 Python test methods and 15 Rust unit-test functions. It checks the fixed simulation topic, exact digest-only envelope, unauthenticated, E-STOP and open-interlock denials plus replay suppression using two local Zenoh sessions. CI now invokes the focused test under `--features zenoh`. This remains authored source, not a reported test PASS; physical device signals, cross-host fencing and HIL are still open.
+OmniPhys 0.66 now also contains one authored Rust TCP/Zenoh integration test, `tests/omni_phys_zenoh_sim.rs`, in addition to 21 Python test methods and 19 Rust unit-test functions. It checks the fixed simulation topic, exact digest-only envelope, unauthenticated, E-STOP and open-interlock denials plus replay suppression using two local Zenoh sessions. CI now invokes the focused test under `--features zenoh`. This remains authored source, not a reported test PASS; physical device signals, cross-host fencing and HIL are still open.
 
 
 ### 2026-12-23 — 0.67 and 0.70 concurrency/idempotency hardening
@@ -2048,3 +2048,8 @@ The public `CircuitBreaker.in_flight` API now returns an immutable snapshot. The
 ### 2026-12-23 — monotonic timeout budget for 0.70
 
 `execute_bounded` now applies one injected/default monotonic deadline across all retries. It detects overrun when a synchronous adapter returns, rejects clock regressions and invalid clocks, and distinguishes transient connection exceptions from invalid results. Four deterministic test methods cover deadline and retry boundaries. Current 0.70 test inventory: 22; overall 0.67–0.77: 123 stage tests plus 2 shared numeric tests (125 total). This is post-return overrun detection, not forced cancellation.
+
+
+### 2026-12-23 — OmniPhys signed device identity and key separation
+
+OmniPhys 0.66 now has 21 authored Python test methods, 19 Rust unit-test functions and 1 Rust TCP/Zenoh integration test. Device identity proofs bind tenant, device and SHA-256 credential digest under a dedicated identity-verification key. Capability signing uses a different server-only key, and both Rust and Python fixtures reject identical keys. Proofs are simulation HMAC fixtures—not certificate/secure-element attestation. Device-originated telemetry, key provisioning/rotation, cross-host replay consensus and HIL remain open; no test execution PASS is claimed.
