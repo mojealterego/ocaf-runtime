@@ -726,7 +726,7 @@ class CircuitBreaker:
                     self.state=BreakerState.OPEN
                     self.opened_at=now
             elif self.state is BreakerState.CLOSED:
-                if request_id not in self.in_flight:
+                if request_id not in self.in_flight or request_id not in self._seen_request_ids:
                     raise StageError("result without its admitted request")
                 self.in_flight.remove(request_id)
                 if success:
@@ -737,8 +737,8 @@ class CircuitBreaker:
                         self.state=BreakerState.OPEN
                         self.opened_at=now
             elif self.state is BreakerState.OPEN:
-                if (request_id not in self.in_flight or self.opened_at is None
-                    or now < self.opened_at):
+                if (request_id not in self.in_flight or request_id not in self._seen_request_ids
+                    or self.opened_at is None or now < self.opened_at):
                     raise StageError("no matching outstanding request for late open-circuit result")
                 # A pre-open request may complete late; consume only its own ID.
                 # Its result cannot close the breaker or count as a half-open probe.
@@ -854,14 +854,16 @@ class LoadShedder:
         if not _identifier(request_id):
             raise StageError("invalid load shedder completion ID")
         with self._lock:
-            if not self._valid_state() or request_id not in self._in_flight_ids:
+            if (not self._valid_state() or request_id not in self._in_flight_ids
+                or request_id not in self._seen_request_ids):
                 raise StageError("completion does not match an active request")
             self._in_flight_ids.remove(request_id)
             self.in_flight -= 1
             promoted: str | None = None
             if self._queued_ids:
                 candidate = self._queued_ids[0]
-                if not _identifier(candidate) or candidate in self._in_flight_ids:
+                if (not _identifier(candidate) or candidate not in self._seen_request_ids
+                    or candidate in self._in_flight_ids):
                     raise StageError("queued request identity corrupted")
                 promoted = self._queued_ids.popleft()
                 self.queued -= 1
