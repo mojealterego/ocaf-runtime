@@ -166,7 +166,9 @@ impl OmniPhysGate {
         identity_verification_key: Vec<u8>,
         connection: Connection,
     ) -> Result<Self, DenyReason> {
-        if signing_key.len() < 32 || identity_verification_key.len() < 32 {
+        if signing_key.len() < 32
+            || identity_verification_key.len() < 32
+            || signing_key == identity_verification_key {
             return Err(DenyReason::InvalidCapability);
         }
         connection.busy_timeout(Duration::from_secs(5))
@@ -875,6 +877,25 @@ mod tests {
         assert_eq!(
             gate.evaluate(&command, &malformed_credential, &safety, 101),
             Decision::Deny(DenyReason::DeviceUnauthenticated)
+        );
+    }
+
+    #[test]
+    fn identity_proof_key_cannot_sign_physical_capabilities() {
+        let (gate, identity, safety, mut command) = setup();
+        command.capability.signature = identity.identity_proof.clone();
+        assert_eq!(
+            gate.evaluate(&command, &identity, &safety, 101),
+            Decision::Deny(DenyReason::InvalidCapability)
+        );
+    }
+
+    #[test]
+    fn gate_rejects_reused_capability_and_identity_keys() {
+        let shared_key = b"omni-phys-shared-test-key-material-32!!".to_vec();
+        assert_eq!(
+            OmniPhysGate::new(shared_key.clone(), shared_key).err(),
+            Some(DenyReason::InvalidCapability)
         );
     }
 
