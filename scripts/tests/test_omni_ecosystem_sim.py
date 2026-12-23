@@ -293,6 +293,26 @@ class Stage067CogTests(unittest.TestCase):
             graph.close()
 
 
+    def test_as_of_read_waits_for_shared_sqlite_connection_lock(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                with graph._lock:
+                    pending = pool.submit(graph.as_of, "tenant_a", 1, 1)
+                    with self.assertRaises(TimeoutError):
+                        pending.result(timeout=0.05)
+                self.assertEqual(pending.result(timeout=2), [])
+            graph.close()
+
+    def test_neighbor_query_rejects_signed_64_bit_timestamp_overflow(self):
+        with tempfile.TemporaryDirectory() as d:
+            graph = BitemporalGraph(str(Path(d) / "memory.sqlite"))
+            with self.assertRaises(StageError):
+                graph.neighbors("tenant_a", "memory_1", transaction_at=2**63)
+            graph.close()
+
+
+
 class Stage068SleepTests(unittest.TestCase):
     def test_same_consolidation_plan_can_commit_only_once_under_concurrency(self):
         old = CacheEntry("old", "a" * 64, .1, 1, 1, 1)
@@ -522,9 +542,9 @@ class Stage070ContractChaosTests(unittest.TestCase):
 
     def test_load_shed_counter_saturates_without_integer_growth(self):
         shedder = LoadShedder(1, 0)
-        shedder.in_flight = 1
+        self.assertEqual(shedder.submit("active_request"), "ADMIT")
         shedder.shed_count = 2**63 - 1
-        self.assertEqual(shedder.submit(), "DENY_COUNTER_LIMIT")
+        self.assertEqual(shedder.submit("overflow_request"), "DENY_COUNTER_LIMIT")
         self.assertEqual(shedder.shed_count, 2**63 - 1)
 
     def test_load_shedder_validates_capacity_and_atomic_state(self):
@@ -532,14 +552,16 @@ class Stage070ContractChaosTests(unittest.TestCase):
             with self.subTest(args=args), self.assertRaises(StageError):
                 LoadShedder(*args)
         shedder = LoadShedder(1, 0)
+        request_ids = [f"request_{index}" for index in range(64)]
         with ThreadPoolExecutor(max_workers=20) as pool:
-            outcomes = list(pool.map(lambda _: shedder.submit(), range(64)))
+            outcomes = list(pool.map(shedder.submit, request_ids))
         self.assertEqual(outcomes.count("ADMIT"), 1)
         self.assertEqual(outcomes.count("SHED"), 63)
         self.assertEqual(shedder.in_flight, 1)
+        admitted_id = request_ids[outcomes.index("ADMIT")]
         shedder.in_flight = True
         with self.assertRaises(StageError):
-            shedder.complete()
+            shedder.complete(admitted_id)
 
     def test_contract_policy_rejects_bool_fields_and_truthy_dependency_results(self):
         for policy in (
@@ -583,6 +605,13 @@ class Stage070ContractChaosTests(unittest.TestCase):
         with self.assertRaises(StageError):
             breaker.result(False, 2, "request_1")
 
+    def test_breaker_rejects_request_id_replay_after_completed_result(self):
+        breaker = CircuitBreaker()
+        self.assertTrue(breaker.allow(1, "once_only"))
+        breaker.result(True, 1, "once_only")
+        self.assertFalse(breaker.allow(2, "once_only"))
+        self.assertEqual(breaker.in_flight, set())
+
     def test_open_breaker_waits_for_late_requests_and_rejects_stale_probe_results(self):
         breaker = CircuitBreaker(failure_threshold=1, reset_after=1)
         self.assertTrue(breaker.allow(10, "request_fail"))
@@ -610,9 +639,10 @@ class Stage070ContractChaosTests(unittest.TestCase):
         self.assertTrue(breaker.allow(1, "request_1"))
         self.assertFalse(breaker.allow(1, "request_1"))
         breaker.result(True, 1, "request_1")
+        self.assertFalse(breaker.allow(2, "request_1"))
         with self.assertRaises(StageError):
             breaker.result(True, 1, "request_1")
-        breaker.in_flight = True
+        breaker.in_flight = 1
         self.assertFalse(breaker.allow(2, "request_2"))
 
     def test_bounded_retry_and_open_breaker(self):
@@ -635,18 +665,29 @@ class Stage070ContractChaosTests(unittest.TestCase):
         self.assertEqual(execute_bounded(ContractPolicy(10, 1, 1, True), b"xx",
             lambda _: True, now=1)[0], "DENY_INVALID_CONTRACT")
 
-    def test_load_shedding_bounds_inflight_and_queue(self):
-        from scripts.omni_ecosystem_sim import LoadShedder
+    def test_load_shedding_bounds_inflight_queue_and_duplicate_completion(self):
         shedder = LoadShedder(max_in_flight=1, max_queued=1)
-        self.assertEqual(shedder.submit(), "ADMIT")
-        self.assertEqual(shedder.submit(), "QUEUE")
-        self.assertEqual(shedder.submit(), "SHED")
-        shedder.complete()
+        self.assertEqual(shedder.submit("request_a"), "ADMIT")
+        self.assertEqual(shedder.submit("request_b"), "QUEUE")
+        self.assertEqual(shedder.submit("request_c"), "SHED")
+        promoted = shedder.complete("request_a")
+        self.assertEqual(promoted, "request_b")
         self.assertEqual((shedder.in_flight, shedder.queued), (1, 0))
-        shedder.complete()
+        self.assertIsNone(shedder.complete("request_b"))
         with self.assertRaises(StageError):
-            shedder.complete()
+            shedder.complete("request_a")
+        with self.assertRaises(StageError):
+            shedder.complete("request_b")
         self.assertEqual(shedder.shed_count, 1)
+
+    def test_load_shedder_duplicate_request_does_not_consume_capacity_twice(self):
+        shedder = LoadShedder(max_in_flight=1, max_queued=1)
+        self.assertEqual(shedder.submit("request_a"), "ADMIT")
+        self.assertEqual(shedder.submit("request_a"), "DENY_DUPLICATE")
+        self.assertEqual(shedder.in_flight, 1)
+        self.assertEqual(shedder.queued, 0)
+        shedder.complete("request_a")
+        self.assertEqual(shedder.in_flight, 0)
 
 
 class Stage071StrategyTests(unittest.TestCase):
