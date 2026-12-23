@@ -2004,3 +2004,10 @@ The shared float validator recursion defect is fixed; the 0.70 circuit breaker n
 ### 2026-12-12 — OmniPhys Zenoh integration source
 
 OmniPhys 0.66 now also contains one authored Rust TCP/Zenoh integration test, `tests/omni_phys_zenoh_sim.rs`, in addition to 16 Python test methods and 15 Rust unit-test functions. It checks the fixed simulation topic, exact digest-only envelope, unauthenticated denial and replay suppression using two local Zenoh sessions. CI now invokes the focused test under `--features zenoh`. This remains authored source, not a reported test PASS; physical device signals, cross-host fencing and HIL are still open.
+
+
+### 2026-12-23 — 0.67 and 0.70 concurrency/idempotency hardening
+
+The latest source inventory now contains **114 authored stage test methods** across 0.67–0.77 plus 2 shared numeric validator tests (116 total). Updated stage counts: 0.67=19, 0.68=17, 0.69=5, 0.70=15, 0.71=12, 0.72=9, 0.73=8, 0.74=11, 0.75=10, 0.76=5, 0.77=3.
+
+0.67 serializes bitemporal reads against writes/close on a shared SQLite connection and bounds graph query timestamps. 0.70 uses process-lifetime request-ID ledgers in the CircuitBreaker and LoadShedder, and requires completion to match an active request; queue promotion is FIFO. These source and test changes have not yet received an executed Python/Cargo PASS. Request ledgers are simulation-local, not distributed exactly-once infrastructure. All affected stages remain technically open and `production_approved=false`.
